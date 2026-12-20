@@ -643,6 +643,18 @@
         </form>
       </div>
 
+      <!-- Google Ads slot: set window.SHAH_ADSENSE_CLIENT / SLOT after AdSense approval -->
+      <div class="card" id="customer-ad-slot" style="text-align:center;padding:14px">
+        <div style="font-size:11px;color:#888;letter-spacing:1px">ADVERTISEMENT</div>
+        <div id="customer-ad-body" style="min-height:60px;display:flex;align-items:center;justify-content:center;color:#666;font-size:14px">📢 Your ad here — Google ads will show after AdMob/AdSense approval</div>
+      </div>
+      <script>
+      (function(){var c=window.SHAH_ADSENSE_CLIENT||"",s=window.SHAH_ADSENSE_SLOT||"";
+      if(c&&s){var sc=document.createElement("script");sc.async=true;sc.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+c;sc.crossOrigin="anonymous";document.head.appendChild(sc);
+      document.getElementById("customer-ad-body").innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';
+      (window.adsbygoogle=window.adsbygoogle||[]).push({});}})();
+      </script>
+
       <div class="card">
         <h2>My orders</h2>
         <p class="sub">Live tracking appears here after booking. Only you see the delivery code — tell it to the rider when you receive the parcel.</p>
