@@ -591,15 +591,27 @@
 
   /* ---- role switch ---- */
   var roleBtns = document.querySelectorAll(".role-btn");
+  function setRole(role){
+    Array.prototype.forEach.call(roleBtns, function(b){ b.setAttribute("aria-selected", b.getAttribute("data-role")===role ? "true":"false"); });
+    ["customer","rider","admin"].forEach(function(r){
+      $("panel-"+r).classList.toggle("active", r===role);
+    });
+  }
   Array.prototype.forEach.call(roleBtns, function(btn){
     btn.addEventListener("click", function(){
-      Array.prototype.forEach.call(roleBtns, function(b){ b.setAttribute("aria-selected", b===btn ? "true":"false"); });
-      ["customer","rider","admin"].forEach(function(r){
-        $("panel-"+r).classList.toggle("active", r===btn.getAttribute("data-role"));
-      });
+      setRole(btn.getAttribute("data-role"));
       render();
     });
   });
+  /* ---- single-role app mode: ?role=customer|rider|admin ---- */
+  var lockedRole = new URLSearchParams(window.location.search).get("role");
+  if(["customer","rider","admin"].indexOf(lockedRole) !== -1){
+    Array.prototype.forEach.call(roleBtns, function(b){
+      if(b.getAttribute("data-role") !== lockedRole) b.style.display = "none";
+    });
+    setRole(lockedRole);
+    document.title = "Shah " + lockedRole.charAt(0).toUpperCase() + lockedRole.slice(1);
+  }
 
   /* ---- booking ---- */
   $("book-form").addEventListener("submit", function(e){
