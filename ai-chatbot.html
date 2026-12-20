@@ -1,0 +1,118 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Shah AI</title><link rel="icon" href="shah-logo.png">
+<style>
+*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}body{margin:0;background:#0b1220;color:#e8eefc;height:100dvh;display:flex;flex-direction:column}
+header{background:linear-gradient(135deg,#123a8f,#0ea5a4);padding:12px 14px;display:flex;align-items:center;gap:10px}
+header img{width:40px;height:40px;border-radius:50%;background:#fff;object-fit:cover}
+header h1{font-size:19px;margin:0}header small{opacity:.85}
+.iconbtn{margin-left:auto;background:rgba(255,255,255,.18);border:0;color:#fff;font-size:20px;border-radius:10px;padding:7px 11px}
+#modes{display:flex;gap:7px;padding:9px 12px;background:#111c33;overflow-x:auto}
+.chip{border:1px solid #2b3d66;background:#16233f;color:#cfe0ff;padding:7px 13px;border-radius:99px;white-space:nowrap}
+.chip.on{background:#2563eb;color:#fff;border-color:#2563eb;font-weight:700}
+#chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:86%;padding:11px 13px;border-radius:16px;line-height:1.5;white-space:pre-wrap;word-break:break-word;font-size:15px}
+.me{align-self:flex-end;background:#2563eb;color:#fff;border-bottom-right-radius:4px}
+.ai{align-self:flex-start;background:#182642;border:1px solid #24365e;border-bottom-left-radius:4px}
+.copy{display:block;margin-top:7px;background:none;border:0;color:#8fb4ff;font-size:12px;padding:0}
+#sug{display:flex;gap:7px;flex-wrap:wrap;padding:0 12px 8px}
+#sug button{background:#16233f;color:#cfe0ff;border:1px solid #2b3d66;border-radius:12px;padding:8px 10px;text-align:left}
+#bar{display:flex;gap:8px;padding:10px;background:#111c33;border-top:1px solid #22345c}
+#inp{flex:1;background:#0d1730;border:1px solid #2b3d66;color:#fff;border-radius:14px;padding:12px;font-size:16px;resize:none;max-height:110px}
+#send{background:#2563eb;color:#fff;border:0;border-radius:14px;padding:0 20px;font-size:17px;font-weight:700}
+.panel{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:9}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#131f3a;border-radius:20px 20px 0 0;padding:18px;max-height:86dvh;overflow:auto}
+.sheet input,.sheet select{width:100%;padding:12px;border-radius:11px;border:1px solid #2b3d66;background:#0d1730;color:#fff;margin:6px 0 12px;font-size:15px}
+.sheet button{width:100%;padding:13px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-weight:700;margin-top:6px}
+.sheet .ghost{background:#22345c}.note{font-size:13px;color:#a9bde0;line-height:1.5}
+.hist{padding:12px;border:1px solid #2b3d66;border-radius:12px;margin:8px 0;display:flex;gap:8px;align-items:center}
+.hist div{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist button{width:auto;padding:7px 10px;margin:0}
+</style></head><body>
+<header><img src="shah-logo.png" onerror="this.style.display='none'"><div><h1>Shah AI 🤖</h1><small id="status">Smart assistant • Banglish / বাংলা / English</small></div>
+<button class="iconbtn" onclick="showHist()">☰</button><button class="iconbtn" style="margin-left:0" onclick="showSet()">⚙️</button></header>
+<div id="modes"></div><div id="chat"></div><div id="sug"></div>
+<div id="bar"><textarea id="inp" rows="1" placeholder="Message likho..."></textarea><button id="send" onclick="send()">Send</button></div>
+
+<div class="panel" id="setPanel"><div class="sheet"><h3>⚙️ Settings — Real AI</h3>
+<p class="note">Key chara Shah AI smart rule-based reply dibe. <b>Real AI</b> chaile nijer free <b>Gemini API key</b> (aistudio.google.com theke free) ba OpenAI key bosao. Key sudhu tomar phone-e save thakbe, karo kache jabe na.</p>
+<label>Provider</label><select id="prov"><option value="gemini">Gemini (free key)</option><option value="openai">OpenAI</option></select>
+<label>API Key</label><input id="key" type="password" placeholder="API key paste koro">
+<button onclick="saveKey()">Save Key</button><button class="ghost" onclick="clearKey()">Key Remove</button>
+<button class="ghost" onclick="closeP('setPanel')">Close</button></div></div>
+
+<div class="panel" id="histPanel"><div class="sheet"><h3>💬 Saved Chats</h3><div id="histList"></div>
+<button onclick="newChat()">＋ Notun Chat</button><button class="ghost" onclick="closeP('histPanel')">Close</button></div></div>
+
+<script>
+let mode=localStorage.getItem('shahai_mode')||'Normal';
+let chats=JSON.parse(localStorage.getItem('shahai_chats')||'[]');
+let cur=chats[0]?.id||null;
+const MODES=['Normal','Business','YouTube','Coding'];
+const SUGS={Normal:['Assalamu alaikum','Ajker plan baniye daw','Motivation daw'],Business:['Business idea daw','Customer barabo kivabe?','Delivery app marketing plan'],YouTube:['Viral video idea daw','Kids cartoon story idea','Title ar hook likhe daw'],Coding:['Python shikhte chai','App banabo kivabe?','HTML code example daw']};
+function save(){localStorage.setItem('shahai_chats',JSON.stringify(chats.slice(0,30)))}
+function getCur(){let c=chats.find(x=>x.id===cur);if(!c){c={id:Date.now(),title:'Notun chat',msgs:[]};chats.unshift(c);cur=c.id}return c}
+function renderModes(){document.getElementById('modes').innerHTML=MODES.map(m=>`<button class="chip ${m===mode?'on':''}" onclick="setMode('${m}')">${m}</button>`).join('');
+document.getElementById('sug').innerHTML=SUGS[mode].map(s=>`<button onclick="quick('${s}')">${s}</button>`).join('');
+document.getElementById('status').textContent=(localStorage.getItem('shahai_key')?'Real AI connected ✅':'Smart assistant')+' • '+mode+' mode';}
+function setMode(m){mode=m;localStorage.setItem('shahai_mode',m);renderModes()}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function render(){const c=getCur();const el=document.getElementById('chat');
+el.innerHTML=c.msgs.length?c.msgs.map((m,i)=>`<div class="msg ${m.r}">${esc(m.t)}${m.r==='ai'?`<button class="copy" onclick="navigator.clipboard&&navigator.clipboard.writeText(chats.find(x=>x.id===cur).msgs[${i}].t);this.textContent='Copied ✓'">📋 Copy</button>`:''}</div>`).join('')
+:`<div class="msg ai">Assalamu alaikum Shah! Ami Shah AI 🤖\nBanglish, বাংলা ba English-e likho, ami sevabei reply dibo.\nUpre mode select koro: Normal, Business, YouTube, Coding.</div>`;
+el.scrollTop=el.scrollHeight}
+function quick(s){document.getElementById('inp').value=s;send()}
+async function send(){const inp=document.getElementById('inp');const t=inp.value.trim();if(!t)return;inp.value='';
+const c=getCur();c.msgs.push({r:'me',t});if(c.msgs.length===1)c.title=t.slice(0,40);save();render();
+c.msgs.push({r:'ai',t:'…'});render();
+let ans;try{ans=await realAI(t,c)}catch(e){ans=null}
+if(!ans)ans=ruleReply(t);
+c.msgs[c.msgs.length-1].t=ans;save();render()}
+document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+async function realAI(t,c){const key=localStorage.getItem('shahai_key');if(!key)return null;
+const prov=localStorage.getItem('shahai_prov')||'gemini';
+const sys=`You are Shah AI, friendly assistant for Shah Shakil Ahmed in Abu Dhabi. Reply in same language/script as user (Roman Bengali/Banglish, Bengali, or English). Mode: ${mode}. Be helpful, practical, concise.`;
+const hist=c.msgs.slice(-11,-1).map(m=>({r:m.r,t:m.t}));
+if(prov==='gemini'){const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[...hist.map(m=>({role:m.r==='me'?'user':'model',parts:[{text:m.t}]})),{role:'user',parts:[{text:t}]}]})});
+const d=await r.json();return d.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||null}
+const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:'gpt-4o-mini',messages:[{role:'system',content:sys},...hist.map(m=>({role:m.r==='me'?'user':'assistant',content:m.t})),{role:'user',content:t}]})});
+const d=await r.json();return d.choices?.[0]?.message?.content||null}
+function lang(t){if(/[\u0980-\u09FF]/.test(t))return'bn';if(/\b(ami|tumi|kivabe|chai|daw|koro|ache|hobe|ki|keno|valo|dhonnobad|assalamu)\b/i.test(t))return'banglish';return'en'}
+function ruleReply(raw){const t=raw.toLowerCase(),L=lang(raw);
+const R={bn:{hi:'ওয়ালাইকুম আসসালাম শাহ! কেমন আছো? আজ কী নিয়ে সাহায্য করবো?',thx:'তোমাকেও ধন্যবাদ শাহ! 😊 আর কিছু লাগলে বলো।',bye:'আল্লাহ হাফেজ শাহ! ভালো থেকো। 👋'},
+banglish:{hi:'Walaikum Assalam Shah! Kemon acho? Aj ki niye help korbo?',thx:'Tomakeo dhonnobad Shah! 😊 Ar kichu lagle bolo.',bye:'Allah Hafez Shah! Valo theko. 👋'},
+en:{hi:'Hello Shah! How are you? How can I help you today?',thx:"You're welcome, Shah! 😊 Tell me if you need anything else.",bye:'Goodbye Shah! Take care. 👋'}}[L];
+if(/assalamu|salam|hello|hi\b|হাই|সালাম/.test(t))return R.hi;
+if(/dhonnobad|thanks|thank|ধন্যবাদ/.test(t))return R.thx;
+if(/bye|allah hafez|বিদায়/.test(t))return R.bye;
+if(/kemon acho|how are you|কেমন আছো/.test(t))return L==='en'?"I'm doing great, Shah! Ready to help you. What's the plan today?":'Alhamdulillah, ami valo achi Shah! Tumi kemon acho? Ajker plan ki?';
+if(/tomar nam|your name|তোমার নাম/.test(t))return L==='en'?'My name is Shah AI, your personal assistant. 🤖':'Amar nam Shah AI, tomar personal assistant. 🤖';
+if(/time|somoy|সময়|date|tarikh|তারিখ/.test(t)){const d=new Date();return 'Ekhon somoy: '+d.toLocaleString('en-GB',{timeZone:'Asia/Dubai'})+' (Dubai)'}
+const math=raw.replace(/[^0-9+\-*/(). ]/g,'');if(/^[0-9+\-*/(). ]+$/.test(math)&&/[+\-*/]/.test(math)){try{return raw+' = '+Function('return('+math+')')()}catch(e){}}
+if(/business|bebsha|ব্যবসা|idea|আইডিয়া/.test(t)||mode==='Business'&&/customer|marketing|sell|bikri/.test(t))
+return 'Business plan Shah:\n1️⃣ Choto kore shuru koro, ekta service-e focus koro\n2️⃣ Prothom 10 customer-ke best service daw, review nao\n3️⃣ WhatsApp + Facebook-e protidin post koro\n4️⃣ Dam clear rakho, COD rakho — customer trust barbe\n5️⃣ Labh-er hishab protidin likhe rakho\n\nKon business niye details plan chai bolo, sajiye dicchi.';
+if(/youtube|video|viral|subscribe|cartoon|ভিডিও/.test(t)||mode==='YouTube'&&/title|hook|story|golpo/.test(t))
+return 'YouTube viral formula Shah:\n🎯 Prothom 3 second-e shock hook: "Keu janto na...!"\n📺 Title-e question + part number: "Sonar Ghora kar hobe? | Part 1"\n⏰ Upload: sokal 7ta, dupur 1ta, sondha 7ta (IST)\n🔁 Sesh-e cliffhanger + "Part 2 dekhte subscribe koro"\n🎵 Sudhu nijer banano music, copyright-free\n\nKon topic-e video idea chai bolo.';
+if(/code|coding|python|html|app ban|programming|কোড/.test(t)||mode==='Coding')
+return 'Coding shuru koro evabe Shah:\n1️⃣ Python basic: variable, loop, function (7 din)\n2️⃣ HTML/CSS diye choto web page banao\n3️⃣ JavaScript diye button click, form kaj shikho\n4️⃣ Choto project banao: calculator, to-do app\n5️⃣ Protiden 30 minute practice\n\nExample Python:\nprint("Assalamu alaikum Shah!")\n\nKon topic bujhte chao bolo, example diye bujhiye dibo.';
+if(/motivat|mon kharap|hotash|tired|klanto/.test(t))
+return 'Shah, tumi Abu Dhabi-te nijer chesta diye app banaccho, business gorcho — eta sobai pare na. 💪\nChoto choto step-e egiye jao, ekdin boro hobe In Sha Allah.\nAj sudhu ekta kaj shesh koro, kal arekta.';
+if(/plan|routine|রুটিন/.test(t))
+return 'Ajker simple plan Shah:\n🌅 Sokal: namaz + halka exercise + diner 3 ta main kaj likho\n☀️ Dupur: sobcheye boro kajta age shesh koro\n🌇 Bikal: customer/business follow-up\n🌙 Rat: hishab check + kaler plan + taratari ghum\n\nKon kaj niye plan sajabo bolo.';
+if(/delivery|order|rider|customer app/.test(t))
+return 'Delivery app niye help:\n🛵 Customer order → Admin accept → Rider delivery\n💵 Payment: COD + Bank Transfer\n📍 Live location on rakhle customer khushi thake\n⭐ Valo service = repeat customer\n\nApp-er kon part niye problem bolo, bujhiye dicchi.';
+return (L==='en'?'Good question, Shah! ':'Valo proshno Shah! ')+
+(mode==='Business'?'Business mode-e achi. Customer, dam, marketing — jekono bisoye bolo, plan sajiye dibo.':
+mode==='YouTube'?'YouTube mode-e achi. Video idea, title, hook, story — bolo ki chai.':
+mode==='Coding'?'Coding mode-e achi. Python, HTML, app — bolo kotha theke shuru korba.':
+'Amake aro details bolo, ami step by step bujhiye dicchi. Chaile Business, YouTube ba Coding mode select koro upre theke.')+
+'\n\n💡 Real AI reply chaile ⚙️ Settings-e free Gemini key bosao.'}
+function showSet(){document.getElementById('key').value=localStorage.getItem('shahai_key')||'';document.getElementById('prov').value=localStorage.getItem('shahai_prov')||'gemini';document.getElementById('setPanel').style.display='block'}
+function saveKey(){const k=document.getElementById('key').value.trim();if(k)localStorage.setItem('shahai_key',k);localStorage.setItem('shahai_prov',document.getElementById('prov').value);closeP('setPanel');renderModes();alert(k?'Real AI connected ✅':'Key dao age')}
+function clearKey(){localStorage.removeItem('shahai_key');document.getElementById('key').value='';renderModes()}
+function showHist(){document.getElementById('histList').innerHTML=chats.length?chats.map(c=>`<div class="hist"><div onclick="openChat(${c.id})">${esc(c.title)}</div><button onclick="delChat(${c.id})">🗑</button></div>`).join(''):'<p class="note">Kono saved chat nai.</p>';document.getElementById('histPanel').style.display='block'}
+function openChat(id){cur=id;closeP('histPanel');render()}
+function delChat(id){chats=chats.filter(c=>c.id!==id);if(cur===id)cur=chats[0]?.id||null;save();showHist();render()}
+function newChat(){cur=null;getCur();save();closeP('histPanel');render()}
+function closeP(id){document.getElementById(id).style.display='none'}
+renderModes();render();
+</script></body></html>
