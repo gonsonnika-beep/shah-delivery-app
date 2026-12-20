@@ -381,6 +381,18 @@
   .loc-map{display:none;height:260px;border-radius:12px;margin-top:10px;z-index:1;border:1px solid var(--line)}
   .loc-map.show{display:block}
   .loc-hint{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.45}
+
+  /* full maps */
+  .full-map-wrap{margin:0 0 16px}
+  .full-map{height:380px;width:100%;border-radius:16px;border:1px solid var(--line);z-index:1}
+  @media (max-width:560px){.full-map{height:320px}}
+  .order-map{height:300px;width:100%;border-radius:14px;border:1px solid var(--line);margin:10px 0;z-index:1}
+  .map-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .map-mode button{border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:10px;font-weight:800}
+  .map-mode button[aria-pressed="true"]{border-color:var(--teal);background:var(--surface2);color:var(--teal-dark)}
+  .map-pin-label{background:#0e7c66;color:#fff;font-weight:800;font-size:12px;border-radius:999px;padding:5px 10px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.3);text-align:center}
+  .map-pin-label.drop{background:#c0392b}
+  .map-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;font-weight:700;margin-top:8px;color:var(--muted)}
 </style>
 </head>
 <body class="logged-out">
@@ -469,6 +481,16 @@
       <div class="card">
         <h2>Parcel pathao</h2>
         <p class="sub">Pickup ar drop-off select koro, price sathe sathe dekhabe. Exact address rider accept korar age keu dekhbe na.</p>
+        <div class="full-map-wrap">
+          <label class="f">🗺️ Full Map — pin bosiye location dao</label>
+          <div class="map-mode">
+            <button type="button" id="map-mode-pick" aria-pressed="true">🟢 Pickup pin bosao</button>
+            <button type="button" id="map-mode-drop" aria-pressed="false">🔴 Drop-off pin bosao</button>
+          </div>
+          <div class="full-map" id="full-map"></div>
+          <div class="map-legend"><span>🟢 Pickup</span><span>🔴 Drop-off</span><span>Map-e tap koro ba pin tene nao</span></div>
+          <p class="loc-hint" id="full-map-hint">Age Pickup select kore map-e tap koro, tarpor Drop-off select kore tap koro. Address search / GPS diyeo hobe — pin map-e dekhabe.</p>
+        </div>
         <form id="book-form">
           <div class="two">
             <div class="field">
@@ -937,14 +959,14 @@
     chip.classList.add("show");
     $(which+"-gps-status").textContent="✅ Location add hoyeche. Bodlate chaile abar search/map/GPS dao, ba ✕ chap diye muche dao.";
     if(locMaps[which]){ locMaps[which].setView([lat,lng],Math.max(locMaps[which].getZoom(),15)); if(locMarkers[which]) locMarkers[which].setLatLng([lat,lng]); }
-    updateEstimate();
+    updateEstimate(); syncFullMap();
   }
   function clearLoc(which){
     gps[which]=null;
     var chip=$(which+"-chip"); chip.classList.remove("show"); chip.innerHTML="";
     $(which+"-search").value="";
     $(which+"-gps-status").textContent="Location muche geche — search, map ba GPS diye abar dao.";
-    updateEstimate();
+    updateEstimate(); syncFullMap();
   }
   document.addEventListener("click",function(e){
     var b=e.target.closest("[data-clear-loc]");
@@ -1036,6 +1058,84 @@
   }
   $("pick-gps").addEventListener("click",function(){getGps("pick");});
   $("drop-gps").addEventListener("click",function(){getGps("drop");});
+
+
+  /* ---- FULL MAP: customer booking + order maps ---- */
+  var fullMap=null, fullMarkers={}, fullRoute=null, mapMode="pick";
+  function pinIcon(kind,label){
+    return L.divIcon({className:"",html:'<div class="map-pin-label'+(kind==="drop"?" drop":"")+'">'+label+'</div>',iconSize:[90,28],iconAnchor:[45,28]});
+  }
+  function initFullMap(){
+    var el=$("full-map"); if(!el||fullMap) { if(fullMap) setTimeout(function(){fullMap.invalidateSize();},120); return; }
+    if(typeof L==="undefined"){ el.innerHTML='<div class="empty"><strong>Map load hoy nai</strong>Internet check kore page refresh koro. Address search diyeo location hobe.</div>'; return; }
+    fullMap=L.map(el,{scrollWheelZoom:true}).setView([24.4539,54.3773],12);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(fullMap);
+    fullMap.on("click",function(ev){ reverseGeocode(mapMode,ev.latlng.lat,ev.latlng.lng,"map"); });
+    setTimeout(function(){ fullMap.invalidateSize(); syncFullMap(); },150);
+  }
+  function syncFullMap(){
+    if(!fullMap) return;
+    var pts=[];
+    ["pick","drop"].forEach(function(which){
+      if(gps[which]){
+        var ll=[gps[which].lat,gps[which].lng]; pts.push(ll);
+        if(!fullMarkers[which]){
+          fullMarkers[which]=L.marker(ll,{draggable:true,icon:pinIcon(which,which==="pick"?"🟢 Pickup":"🔴 Drop-off")}).addTo(fullMap);
+          (function(w){ fullMarkers[w].on("dragend",function(){ var p=fullMarkers[w].getLatLng(); reverseGeocode(w,p.lat,p.lng,"map"); }); })(which);
+        } else fullMarkers[which].setLatLng(ll);
+      } else if(fullMarkers[which]){ fullMap.removeLayer(fullMarkers[which]); delete fullMarkers[which]; }
+    });
+    if(fullRoute){ fullMap.removeLayer(fullRoute); fullRoute=null; }
+    if(pts.length===2){
+      fullRoute=L.polyline(pts,{color:"#0e7c66",weight:5,dashArray:"8 8"}).addTo(fullMap);
+      fullMap.fitBounds(pts,{padding:[50,50]});
+      $("full-map-hint").textContent="✅ Pickup + Drop-off pin bosano hoyeche — route line dekhacche. Pin tene bodlate paro.";
+    } else if(pts.length===1){
+      fullMap.setView(pts[0],15);
+      $("full-map-hint").textContent=(gps.pick?"Ekhon 🔴 Drop-off select kore map-e tap koro.":"Ekhon 🟢 Pickup select kore map-e tap koro.");
+    }
+  }
+  function setMapMode(m){
+    mapMode=m;
+    $("map-mode-pick").setAttribute("aria-pressed",m==="pick"?"true":"false");
+    $("map-mode-drop").setAttribute("aria-pressed",m==="drop"?"true":"false");
+    initFullMap();
+  }
+  $("map-mode-pick").addEventListener("click",function(){setMapMode("pick");});
+  $("map-mode-drop").addEventListener("click",function(){setMapMode("drop");});
+  setTimeout(initFullMap,300);
+
+  function orderMapHtml(o,approx){
+    var hasP=o.pickLat!=null&&o.pickLng!=null, hasD=o.dropLat!=null&&o.dropLng!=null;
+    if(!hasP&&!hasD) return '<div class="order-map" data-order-map="1" data-nopin="1"></div><p class="loc-hint">📍 Customer map pin dey nai — address diye map kholo niche button-e.</p>';
+    function r(v){ return approx?Math.round(v*100)/100:v; }
+    return '<div class="order-map" data-order-map="1"'+(approx?' data-approx="1"':"")+
+      (hasP?' data-plat="'+r(+o.pickLat)+'" data-plng="'+r(+o.pickLng)+'"':"")+
+      (hasD?' data-dlat="'+r(+o.dropLat)+'" data-dlng="'+r(+o.dropLng)+'"':"")+'></div>'+
+      (approx?'<p class="loc-hint">📍 Motamuti area dekhacche — exact pin accept korar por khulbe.</p>':"");
+  }
+  function initOrderMaps(){
+    if(typeof L==="undefined") return;
+    document.querySelectorAll("[data-order-map]:not(.leaflet-container)").forEach(function(el){
+      if(el.offsetParent===null && !el.closest(".task-card.open")) return; /* hidden admin detail: init on open */
+      var map=L.map(el,{scrollWheelZoom:false});
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
+      el._leafletMap=map;
+      var pts=[];
+      if(el.dataset.plat){ var pp=[+el.dataset.plat,+el.dataset.plng]; pts.push(pp);
+        L.marker(pp,{icon:pinIcon("pick","🟢 Pickup")}).addTo(map);
+        if(el.dataset.approx) L.circle(pp,{radius:900,color:"#0e7c66",fillOpacity:.15}).addTo(map);
+      }
+      if(el.dataset.dlat){ var dp=[+el.dataset.dlat,+el.dataset.dlng]; pts.push(dp);
+        L.marker(dp,{icon:pinIcon("drop","🔴 Drop-off")}).addTo(map);
+        if(el.dataset.approx) L.circle(dp,{radius:900,color:"#c0392b",fillOpacity:.15}).addTo(map);
+      }
+      if(pts.length===2){ L.polyline(pts,{color:"#0e7c66",weight:5,dashArray:"8 8"}).addTo(map); map.fitBounds(pts,{padding:[45,45]}); }
+      else if(pts.length===1) map.setView(pts[0],13);
+      else map.setView([24.4539,54.3773],11);
+      setTimeout(function(){ map.invalidateSize(); },120);
+    });
+  }
 
   /* ---- role switch ---- */
   var roleBtns = document.querySelectorAll(".role-btn");
@@ -1138,6 +1238,7 @@
     if(exact){
       var pq=(o.pickLat!=null)?(o.pickLat+","+o.pickLng):encodeURIComponent((o.pickExact||"")+" "+(o.city||"")+" "+(o.country||""));
       var dq=(o.dropLat!=null)?(o.dropLat+","+o.dropLng):encodeURIComponent((o.dropExact||"")+" "+(o.city||"")+" "+(o.country||""));
+      h += orderMapHtml(o,false);
       h += '<div class="order-actions"><a class="call-btn" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+pq+'">🗺️ Pickup Map</a><a class="call-btn" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination='+dq+'">🧭 Drop-off Direction</a></div>';
     }
     return h + "</div>";
@@ -1204,14 +1305,7 @@
         var h = '<div class="new-order">';
         h += '<div class="no-head"><span class="t">New Order</span><button type="button" class="decline-btn" data-act="decline" data-id="' + o.id + '">Decline</button></div>';
         h += '<div class="no-rate">Your Acceptance Rate is ' + rate + '%</div>';
-        h += '<div class="no-map" aria-hidden="true"><svg viewBox="0 0 400 210" preserveAspectRatio="none">' +
-          '<path d="M0 60 C90 50 150 90 400 70" stroke="#fff" stroke-width="16" fill="none"/>' +
-          '<path d="M40 210 C90 130 60 60 150 0" stroke="#fff" stroke-width="13" fill="none"/>' +
-          '<path d="M400 160 C300 150 260 190 120 210" stroke="#f7e7b8" stroke-width="15" fill="none"/>' +
-          '<path d="M230 210 C240 130 210 70 300 0" stroke="#fff" stroke-width="11" fill="none"/>' +
-          '<path d="M136 130 C180 105 215 88 264 72" stroke="#1c1c22" stroke-width="3" stroke-dasharray="7 7" fill="none" stroke-linecap="round"/>' +
-          '<circle cx="136" cy="130" r="7" fill="#1c1c22"/><circle cx="264" cy="72" r="7" fill="#1c1c22"/></svg>' +
-          '<span class="pin pick">🏪 ' + pickMin + 'min</span><span class="pin drop">📍 ' + dropMin + 'min</span></div>';
+        h += orderMapHtml(o,true);
         h += '<div class="no-body"><h4>Delivery Details</h4>';
         h += '<div class="dd-row"><div><div class="kind">🏪 Pick Up</div><div class="where">' + esc(o.pickArea) + ', Abu Dhabi<br>Exact address accept korar por khulbe</div></div><div class="mins">~ ' + pickMin + 'min</div></div>';
         h += '<div class="dd-row"><div><div class="kind">📍 Drop Off</div><div class="where">' + esc(o.dropArea) + ', Abu Dhabi<br>Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + '</span></div></div><div class="mins">~ ' + dropMin + 'min</div></div>';
@@ -1345,7 +1439,7 @@
     }).join("") || '<div class="empty"><strong>Rider nai</strong>Upor theke notun rider add koro.</div>';
   }
 
-  function render(){ renderCustomer(); renderRider(); renderAdmin(); }
+  function render(){ renderCustomer(); renderRider(); renderAdmin(); setTimeout(initOrderMaps,60); }
 
   /* ---- rider actions (delegated) ---- */
   document.addEventListener("click", function(e){
@@ -1567,7 +1661,7 @@
   document.addEventListener("click",function(e){
     if(e.target.closest("a,button,input,select,textarea")) return;
     var card=e.target.closest(".task-card");
-    if(card) card.classList.toggle("open");
+    if(card){ card.classList.toggle("open"); setTimeout(initOrderMaps,80); }
   });
   $("store-form").addEventListener("submit",function(e){
     e.preventDefault();
