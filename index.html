@@ -417,6 +417,7 @@
   .apply-card{border:2px solid #f5a623!important}
   .pending-box{text-align:center;padding:26px 18px}
   .pending-box .big-ic{font-size:52px}
+  .live-track{border:2px solid #0e7c66;border-radius:16px;padding:12px;margin:12px 0;background:#f2fbf7}.live-track h3{margin:0 0 4px;font-size:19px}.live-track .order-map{height:340px}.live-eta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.live-eta span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 11px;font-weight:800;font-size:13px}
   .live-loc{font-weight:800;color:#0a5c4c;background:#e6f6f0;border-radius:12px;padding:10px 13px;margin-top:10px;font-size:14px;line-height:1.5}
   .map-pin-label.rider{background:#2b2bb8}
   .app-row{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -1174,7 +1175,7 @@
 
   function orderMapHtml(o,approx){
     var hasP=o.pickLat!=null&&o.pickLng!=null, hasD=o.dropLat!=null&&o.dropLng!=null;
-    if(!hasP&&!hasD) return '<div class="order-map" data-order-map="1" data-nopin="1"></div><p class="loc-hint">📍 The customer did not set a map pin — open the map from the address buttons below.</p>';
+    if(!hasP&&!hasD) return '<div class="order-map" data-order-map="1" data-nopin="1"'+((!approx&&o.riderUid&&(o.status===2||o.status===3))?' data-rider-uid="'+esc(o.riderUid)+'"':"")+'></div>';
     function r(v){ return approx?Math.round(v*100)/100:v; }
     return '<div class="order-map" data-order-map="1"'+(approx?' data-approx="1"':"")+((!approx&&o.riderUid&&(o.status===2||o.status===3))?' data-rider-uid="'+esc(o.riderUid)+'"':"")+
       (hasP?' data-plat="'+r(+o.pickLat)+'" data-plng="'+r(+o.pickLng)+'"':"")+
@@ -1311,8 +1312,10 @@
     if(exact){
       var pq=(o.pickLat!=null)?(o.pickLat+","+o.pickLng):encodeURIComponent((o.pickExact||"")+" "+(o.city||"")+" "+(o.country||""));
       var dq=(o.dropLat!=null)?(o.dropLat+","+o.dropLng):encodeURIComponent((o.dropExact||"")+" "+(o.city||"")+" "+(o.country||""));
-      h += orderMapHtml(o,false);
-      if(o.riderUid&&(o.status===2||o.status===3)) h += '<div class="live-loc" id="live-'+o.docId+'">🛵 Finding rider live location… the pin appears here when the rider is online.</div>';
+      if(o.riderUid&&(o.status===2||o.status===3)){
+        h += '<div class="live-track"><h3>🛵 Rider Live Location</h3><div class="order-meta">Your rider is on the map below. It updates automatically.</div>' + orderMapHtml(o,false) +
+        '<div class="live-loc" id="live-'+o.docId+'">⏳ Rider location waiting — the rider must turn on <strong>Start Sharing Location</strong> in the Rider app.</div></div>';
+      } else h += orderMapHtml(o,false);
       h += '<div class="order-actions"><a class="call-btn" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+pq+'">🗺️ Pickup Map</a><a class="call-btn" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination='+dq+'">🧭 Drop-off Direction</a></div>';
     }
     return h + "</div>";
@@ -1609,7 +1612,7 @@
     setTimeout(initAdminRidersMap,80);
   }
 
-  function render(){ renderCustomer(); renderRider(); renderAdmin(); setTimeout(initOrderMaps,60); }
+  function render(){ renderCustomer(); renderRider(); renderAdmin(); setTimeout(initOrderMaps,60); setTimeout(initOrderMaps,500); }
 
   /* ---- rider actions (delegated) ---- */
   document.addEventListener("click", function(e){
@@ -2041,23 +2044,34 @@
     (livePinMaps[uid]||[]).forEach(function(entry){
       if(!loc||loc.lat==null) return;
       if(!entry.marker) entry.marker=L.marker([loc.lat,loc.lng],{icon:pinIcon("rider","🛵 Rider live")}).addTo(entry.map);
-      else entry.marker.setLatLng([loc.lat,loc.lng]);
+      else entry.marker.setLatLng([loc.lat,loc.lng]); if(entry.map) entry.map.panTo([loc.lat,loc.lng]);
     });
     orders.forEach(function(o){
       if(o.riderUid!==uid) return;
       var el=$("live-"+o.docId);
-      if(el) el.innerHTML = (loc&&loc.lat!=null)
-        ? "🛵 <strong>Rider live location</strong> on the map above · updated "+agoText(loc.updatedMs)+(loc.online?"":" · rider is offline now")
-        : "🛵 Rider live location not available yet — rider must be online in the Rider app.";
+      if(!el) return;
+      if(!(loc&&loc.lat!=null)){
+        el.innerHTML="⏳ <strong>Rider location waiting</strong> — the rider must open the Rider app and turn on <strong>Start Sharing Location</strong> (allow GPS). This page updates automatically when it starts.";
+        return;
+      }
+      var target=(o.status===2&&o.pickLat!=null)?{lat:+o.pickLat,lng:+o.pickLng,label:"pickup"}:(o.dropLat!=null?{lat:+o.dropLat,lng:+o.dropLng,label:"drop-off"}:null);
+      var eta="";
+      if(target){ var km=haversineKm({lat:+loc.lat,lng:+loc.lng},target); var mins=Math.max(1,Math.round(km/25*60)); eta='<span>📏 '+km.toFixed(1)+' km to '+target.label+'</span><span>⏱️ About '+mins+' min away</span>'; }
+      var stale=loc.updatedMs&&(Date.now()-loc.updatedMs>180000);
+      el.innerHTML="🛵 <strong>"+esc(loc.name||"Your rider")+"</strong> "+(loc.online&&!stale?"🟢 LIVE":"🟡 Last known location")+
+        '<div class="live-eta"><span>🕐 Updated '+agoText(loc.updatedMs)+"</span>"+eta+"</div>"+
+        (loc.phone?'<div class="order-actions"><a class="call-btn" href="tel:'+esc(loc.phone)+'">📞 Call rider</a></div>':"")+
+        (stale||!loc.online?'<div class="order-meta">Rider sharing looks paused — ask the rider to tap Start Sharing Location in the Rider app.</div>':"");
     });
     updateAdminRiderMarkers();
   }
+  setInterval(function(){ Object.keys(riderLocs).forEach(updateLivePins); document.querySelectorAll('[data-order-map].leaflet-container').forEach(function(el){ if(el._leafletMap&&el.offsetParent!==null) el._leafletMap.invalidateSize(); }); initOrderMaps(); },15000);
   function watchRiderLoc(uid){
     if(!uid||locUnsubs[uid]) return;
     locUnsubs[uid]=db.collection("riders").doc(uid).onSnapshot(function(doc){
       if(doc.exists){ var d=doc.data(); d.updatedMs=d.updatedAt&&d.updatedAt.toMillis?d.updatedAt.toMillis():0; riderLocs[uid]=d; }
       updateLivePins(uid);
-    },function(err){ console.warn("Rider location:",err.message); });
+    },function(err){ console.warn("Rider location:",err.message); orders.forEach(function(o){ if(o.riderUid===uid){ var el=$("live-"+o.docId); if(el) el.innerHTML="⚠️ Could not load rider location: "+esc(err.message); } }); });
   }
   function listenRiderData(){
     riderUnsubs.forEach(function(u){u();}); riderUnsubs=[];
