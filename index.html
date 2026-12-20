@@ -374,7 +374,7 @@
     <div class="hero-chips">
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Firebase free backend</span>
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Privacy-first design</span>
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Abu Dhabi — AED price</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Sob deshe cholbe 🌍</span>
     <div class="store-contact" id="store-contact"></div>
     </div>
   </div>
@@ -437,11 +437,11 @@
         <form id="book-form">
           <div class="two">
             <div class="field">
-              <label class="f" for="pick-area">Pickup area</label>
+              <label class="f" for="pick-area">Pickup area (suggestion)</label>
               <select id="pick-area"></select>
             </div>
             <div class="field">
-              <label class="f" for="drop-area">Drop-off area</label>
+              <label class="f" for="drop-area">Drop-off area (suggestion)</label>
               <select id="drop-area"></select>
             </div>
           </div>
@@ -453,6 +453,15 @@
             <label class="f" for="drop-exact">Drop-off exact address (private)</label>
             <input type="text" id="drop-exact" placeholder="Building, street, flat" autocomplete="off">
           </div>
+          <div class="two">
+            <div class="field"><label class="f">📍 Pickup GPS location</label><button type="button" class="btn btn-teal" id="pick-gps" style="width:100%">📍 Amar Location Dao (Pickup)</button><p class="sub" id="pick-gps-status">GPS dile rider thik jaygay aste parbe.</p></div>
+            <div class="field"><label class="f">📍 Drop-off GPS location</label><button type="button" class="btn btn-teal" id="drop-gps" style="width:100%">📍 Amar Location Dao (Drop-off)</button><p class="sub" id="drop-gps-status">Drop-off jaygay thakle GPS dao, na hole address likhlei hobe.</p></div>
+          </div>
+          <div class="two">
+            <div class="field"><label class="f">City / Shohor (jekono desh)</label><input type="text" id="cust-city" placeholder="Jemon: Abu Dhabi / Dhaka / London"></div>
+            <div class="field"><label class="f">Country / Desh</label><input type="text" id="cust-country" placeholder="Jemon: UAE / Bangladesh / UK"></div>
+          </div>
+          <p class="sub">🌍 Sob deshe use kora jabe — area list Abu Dhabi-r suggestion matro, city/country nijer moto likho.</p>
           <div class="field">
             <label class="f">Package size</label>
             <div class="seg" id="size-seg">
@@ -468,7 +477,7 @@
             </div>
             <div class="field">
               <label class="f" for="cust-phone">Mobile number</label>
-              <input type="tel" id="cust-phone" placeholder="+971 5x xxx xxxx" autocomplete="tel">
+              <input type="tel" id="cust-phone" placeholder="Country code shoho — jemon +971 / +880 ..." autocomplete="tel">
             </div>
           </div>
           <div class="field">
@@ -572,14 +581,14 @@
           <div class="field"><label class="f">Banner / cover chobi</label><img class="img-preview" id="prev-banner" alt=""><input type="file" id="set-banner" accept="image/*"></div>
         </div>
         <div class="two">
-          <div class="field"><label class="f">Phone / WhatsApp</label><input type="tel" id="set-phone" placeholder="+971 5x xxx xxxx"></div>
+          <div class="field"><label class="f">Phone / WhatsApp</label><input type="tel" id="set-phone" placeholder="Country code shoho — jemon +971 / +880 ..."></div>
           <div class="field"><label class="f">Khola thakar time</label><input type="text" id="set-hours" placeholder="Jemon: Sokale 8ta — Raat 12ta"></div>
         </div>
         <div class="field"><label class="f">Store address</label><input type="text" id="set-address" placeholder="Dokaan / office address"></div>
         <div class="field"><label class="f">Announcement (customer-der upore dekhabe)</label><input type="text" id="set-announce" placeholder="Jemon: Ajke first delivery-te offer!"></div>
         <div class="two">
-          <div class="field"><label class="f">Base price (AED)</label><input type="number" id="set-base" min="0" step="0.5" placeholder="12"></div>
-          <div class="field"><label class="f">Proti km price (AED)</label><input type="number" id="set-perkm" min="0" step="0.1" placeholder="1.8"></div>
+          <div class="field"><label class="f">Currency (AED/BDT/USD...)</label><input type="text" id="set-currency" placeholder="AED" maxlength="5"></div></div><div class="two"><div class="field"><label class="f">Base price</label><input type="number" id="set-base" min="0" step="0.5" placeholder="12"></div>
+          <div class="field"><label class="f">Proti km price</label><input type="number" id="set-perkm" min="0" step="0.1" placeholder="1.8"></div>
         </div>
         <div class="preview-box"><div style="font-weight:800;margin-bottom:8px">👀 Customer app-e emon dekhabe (Preview)</div><img id="preview-banner" alt="" style="display:none"><div id="preview-name" style="font-size:26px;font-weight:900;margin-top:8px">Delivery App</div><div id="preview-tagline" class="sub"></div><div id="preview-announce" style="font-weight:700"></div></div>
         <button class="btn btn-primary save-big" type="submit">💾 SAVE KORO — Store update hobe</button>
@@ -794,8 +803,11 @@
     var dx = a.x-b.x, dy = a.y-b.y;
     return Math.max(1.5, Math.sqrt(dx*dx+dy*dy) * 1.25);
   }
+  function cur(){return (store.currency||"AED");}
+  var gps={pick:null,drop:null};
+  function haversineKm(p1,p2){var R=6371,dLa=(p2.lat-p1.lat)*Math.PI/180,dLo=(p2.lng-p1.lng)*Math.PI/180;var a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(p1.lat*Math.PI/180)*Math.cos(p2.lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);return Math.max(0.5,2*R*Math.asin(Math.sqrt(a)));}
   function priceFor(a,b,sz){
-    var km = distanceKm(a,b);
+    var km = (gps.pick&&gps.drop)?haversineKm(gps.pick,gps.drop):distanceKm(a,b);
     var raw = ((+store.basePrice||12) + km*(+store.perKm||1.8)) * SIZES[sz].mult;
     return {km:km, price:Math.round(raw)};
   }
@@ -811,7 +823,7 @@
   function updateEstimate(){
     var a = AREAS[+pickSel.value], b = AREAS[+dropSel.value];
     var r = priceFor(a,b,size);
-    $("est-amt").textContent = "AED " + r.price;
+    $("est-amt").textContent = cur() + " " + r.price;
     $("est-meta").textContent = a.name + " → " + b.name + " · pray " + r.km.toFixed(1) + " km · " + SIZES[size].label;
     return r;
   }
@@ -827,6 +839,19 @@
     updateEstimate();
   });
   updateEstimate();
+  function getGps(which){
+    var st=$(which+"-gps-status");
+    if(!navigator.geolocation){st.textContent="Ei phone-e GPS nai — address likhe dao.";return;}
+    st.textContent="Location khujche... Allow chap dao 📍";
+    navigator.geolocation.getCurrentPosition(function(pos){
+      gps[which]={lat:pos.coords.latitude,lng:pos.coords.longitude};
+      st.innerHTML="✅ Location save hoyeche ("+gps[which].lat.toFixed(5)+", "+gps[which].lng.toFixed(5)+")";
+      toast("📍 Location add hoyeche!");
+      updateEstimate();
+    },function(){ st.textContent="Location paoa jay nai — Allow dao, ba address likhe dao."; },{enableHighAccuracy:true,timeout:15000});
+  }
+  $("pick-gps").addEventListener("click",function(){getGps("pick");});
+  $("drop-gps").addEventListener("click",function(){getGps("drop");});
 
   /* ---- role switch ---- */
   var roleBtns = document.querySelectorAll(".role-btn");
@@ -892,6 +917,10 @@
         id:displayId, customer:name, phone:phone,
         customerUid:currentUser.uid, customerEmail:currentUser.email||"",
         pickArea:a.name, dropArea:b.name, pickExact:pickExact, dropExact:dropExact,
+        city:$("cust-city").value.trim(), country:$("cust-country").value.trim(),
+        pickLat:gps.pick?gps.pick.lat:null, pickLng:gps.pick?gps.pick.lng:null,
+        dropLat:gps.drop?gps.drop.lat:null, dropLng:gps.drop?gps.drop.lng:null,
+        currency:cur(),
         size:size, note:$("cust-note").value.trim(), km:r.km, price:r.price,
         codeHash:hash, status:0, riderUid:"",
         createdAt:firebase.firestore.FieldValue.serverTimestamp()
@@ -920,6 +949,12 @@
     h += '<div><span class="dot pick"></span><strong>' + esc(o.pickArea) + "</strong>" + (exact ? " — " + esc(o.pickExact) : "") + "</div>";
     h += '<div class="arrow">↓ ' + o.km.toFixed(1) + " km</div>";
     h += '<div><span class="dot drop"></span><strong>' + esc(o.dropArea) + "</strong>" + (exact ? " — " + esc(o.dropExact) : "") + "</div>";
+    if(o.city||o.country) h += '<div class="order-meta">🌍 ' + esc([o.city,o.country].filter(Boolean).join(", ")) + "</div>";
+    if(exact){
+      var pq=(o.pickLat!=null)?(o.pickLat+","+o.pickLng):encodeURIComponent((o.pickExact||"")+" "+(o.city||"")+" "+(o.country||""));
+      var dq=(o.dropLat!=null)?(o.dropLat+","+o.dropLng):encodeURIComponent((o.dropExact||"")+" "+(o.city||"")+" "+(o.country||""));
+      h += '<div class="order-actions"><a class="call-btn" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+pq+'">🗺️ Pickup Map</a><a class="call-btn" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination='+dq+'">🧭 Drop-off Direction</a></div>';
+    }
     return h + "</div>";
   }
   function headHtml(o, priceLabel){
@@ -940,7 +975,7 @@
       return;
     }
     box.innerHTML = mine.map(function(o){
-      var h = '<div class="order">' + headHtml(o, "AED " + o.price) + routeHtml(o, true);
+      var h = '<div class="order">' + headHtml(o, (o.currency||cur()) + " " + o.price) + routeHtml(o, true);
       h += '<div class="order-meta">' + esc(SIZES[o.size].label) + " · Cash on delivery / bank transfer" +
            (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
       if(o.status < 3){
@@ -961,7 +996,7 @@
     var earned = mine.filter(function(o){ return o.status===4; })
                        .reduce(function(s,o){ return s + Math.round(o.price*0.8); }, 0);
     var trips = mine.filter(function(o){ return o.status===4; }).length;
-    $("rider-earn").textContent = "AED " + earned;
+    $("rider-earn").textContent = cur() + " " + earned;
     $("rider-trips").textContent = trips;
     $("rider-jobs").textContent = riderOnline ? avail.filter(function(o){ return declinedJobs().indexOf(o.id)===-1; }).length : 0;
     $("online-label").textContent = riderOnline
@@ -1009,7 +1044,7 @@
       mbox.innerHTML = '<div class="empty"><strong>Accept kora job nai</strong>Notun job accept korle delivery ekhan theke complete korte parba.</div>';
     } else {
       mbox.innerHTML = mine.map(function(o){
-        var h = '<div class="order">' + headHtml(o, "Payout AED " + Math.round(o.price*0.8)) + routeHtml(o, true);
+        var h = '<div class="order">' + headHtml(o, "Payout " + (o.currency||cur()) + " " + Math.round(o.price*0.8)) + routeHtml(o, true);
         h += '<div class="order-meta">Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + "</span>" +
              (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
         if(o.status === 2){
@@ -1043,8 +1078,8 @@
     var revenue = orders.filter(function(o){ return o.status===4; })
                         .reduce(function(s,o){ return s+o.price; }, 0);
     $("admin-orders").textContent = orders.length;
-    $("admin-revenue").textContent = "AED " + revenue;
-    $("admin-rev-big").textContent = "AED " + revenue;
+    $("admin-revenue").textContent = cur() + " " + revenue;
+    $("admin-rev-big").textContent = cur() + " " + revenue;
     var doneCount = orders.filter(function(o){return o.status===4;}).length;
     $("admin-rev-small").textContent = doneCount ? (doneCount + " ta delivered order theke") : "Ekhono delivered order nai";
     /* weekly chart: last 7 days */
@@ -1079,7 +1114,7 @@
         var when = o.createdMs ? new Date(o.createdMs).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "";
         var pct = o.status===5?100:Math.round((o.status+1)/5*100);
         var h = '<div class="task-card" data-task="' + o.id + '">';
-        h += '<div class="t-top"><span class="t-id">Task ' + o.id + '</span><span class="t-price">AED ' + o.price + "</span></div>";
+        h += '<div class="t-top"><span class="t-id">Task ' + o.id + '</span><span class="t-price">' + (o.currency||cur()) + ' ' + o.price + "</span></div>";
         h += '<div class="t-meta">🕐 ' + esc(when) + " · " + esc(o.pickArea) + " → " + esc(o.dropArea) + '<br><span class="status' + (o.status===4?" done":"") + '">' + statusLabel(o) + "</span></div>";
         h += '<div class="task-detail">';
         h += '<div class="progress-row"><div class="ring" style="background:conic-gradient(#2b4c9b ' + pct + '%, var(--line) 0)"><span>' + (o.status+1) + "/4</span></div>" +
@@ -1281,6 +1316,7 @@
     $("set-name").value=store.name||""; $("set-tagline").value=store.tagline||"";
     $("set-phone").value=store.phone||""; $("set-hours").value=store.hours||"";
     $("set-address").value=store.address||""; $("set-announce").value=store.announce||"";
+    $("set-currency").value=store.currency||"AED";
     $("set-base").value=store.basePrice!=null?store.basePrice:12;
     $("set-perkm").value=store.perKm!=null?store.perKm:1.8;
     $("prev-logo").src=store.logo||"shah-logo.png"; $("prev-logo").style.display="block";
@@ -1336,7 +1372,7 @@
     if(!currentUser || currentUser.email!==ADMIN_EMAIL){ err.textContent="Save hobe na — tumi "+(currentUser?currentUser.email:"login nai")+" diye acho. Admin email "+ADMIN_EMAIL+" diye login kore save koro."; err.style.display="block"; return; }
     var data={ name:$("set-name").value.trim()||"Delivery App", tagline:$("set-tagline").value.trim(),
       phone:$("set-phone").value.trim(), hours:$("set-hours").value.trim(), address:$("set-address").value.trim(),
-      announce:$("set-announce").value.trim(), basePrice:parseFloat($("set-base").value)||12,
+      announce:$("set-announce").value.trim(), currency:($("set-currency").value.trim().toUpperCase()||"AED"), basePrice:parseFloat($("set-base").value)||12,
       perKm:parseFloat($("set-perkm").value)||1.8,
       logo:pendingLogo!==null?pendingLogo:(store.logo||""), banner:pendingBanner!==null?pendingBanner:(store.banner||""),
       updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
