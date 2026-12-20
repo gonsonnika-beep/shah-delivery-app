@@ -309,6 +309,35 @@
   .task-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:16px}
   .task-tabs button{border:0;background:transparent;border-radius:999px;padding:10px 2px;font-weight:800;font-size:13px;color:var(--muted);min-height:44px}
   .task-tabs button[aria-selected="true"]{background:#2b4c9b;color:#fff}
+
+  /* ===== rider new order (reference style) ===== */
+  .new-order{background:var(--surface);border:1px solid var(--line);border-radius:24px;overflow:hidden;margin-bottom:16px;box-shadow:0 18px 40px rgba(0,0,0,.13)}
+  .no-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 10px}
+  .no-head .t{font-weight:800;font-size:19px}
+  .decline-btn{border:0;background:none;color:var(--muted);font-weight:800;font-size:15px;min-height:40px;padding:6px 4px}
+  .no-rate{text-align:center;color:var(--muted);font-weight:700;font-size:13.5px;padding:0 16px 12px}
+  .no-map{position:relative;height:210px;background:linear-gradient(160deg,#e8f0e4,#dfe9dc 45%,#e6e2d4);overflow:hidden}
+  .no-map svg{position:absolute;inset:0;width:100%;height:100%}
+  .pin{position:absolute;transform:translate(-50%,-100%);background:#1c1c22;color:#fff;font-weight:800;font-size:12.5px;border-radius:999px;padding:6px 11px;white-space:nowrap;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+  .pin::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-bottom:0;border-top-color:#1c1c22}
+  .pin.pick{left:34%;top:62%}.pin.drop{left:66%;top:34%}
+  .no-body{padding:16px 18px 18px}
+  .no-body h4{margin:0 0 12px;color:var(--muted);font-size:13px;letter-spacing:.02em}
+  .dd-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .dd-row:last-of-type{border-bottom:0}
+  .dd-row .kind{font-weight:800;font-size:15.5px}
+  .dd-row .where{color:var(--muted);font-size:13.5px;margin-top:2px;line-height:1.45}
+  .dd-row .mins{font-weight:800;white-space:nowrap;font-size:15px}
+  .count-wrap{margin:14px 0 4px}
+  .count-bar{height:7px;border-radius:99px;background:var(--surface2);overflow:hidden}
+  .count-fill{height:100%;background:#f39c12;border-radius:99px;animation:countdown 30s linear forwards}
+  @keyframes countdown{from{width:100%}to{width:0%}}
+  .count-txt{text-align:center;color:#b85c0e;font-weight:800;font-size:13px;margin-top:7px}
+  .earn-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}
+  .earn-row .lbl{color:var(--muted);font-size:13px;font-weight:700}
+  .earn-row .amt{font-size:27px;font-weight:800;letter-spacing:-.02em}
+  .accept-btn{background:#2b2bb8;color:#fff;border:0;border-radius:15px;padding:16px 34px;font-weight:800;font-size:17px;min-height:56px;box-shadow:0 12px 24px rgba(43,43,184,.3)}
+  .accept-btn:active{transform:translateY(1px)}
   @media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -903,6 +932,10 @@
     }).join("");
   }
 
+  function declinedJobs(){ try{ return JSON.parse(localStorage.getItem("dlv-declined")||"[]"); }catch(e){ return []; } }
+  function riderStats(){ try{ return JSON.parse(localStorage.getItem("dlv-rider-stats")||'{"acc":0,"dec":0}'); }catch(e){ return {acc:0,dec:0}; } }
+  function acceptanceRate(){ var st=riderStats(), t=st.acc+st.dec; return t?Math.round(st.acc/t*100):100; }
+  function bumpRiderStat(k){ var st=riderStats(); st[k]=(st[k]||0)+1; try{localStorage.setItem("dlv-rider-stats",JSON.stringify(st));}catch(e){} }
   function renderRider(){
     var avail = currentUser ? orders.filter(function(o){ return o.status===0 && o.customerUid!==currentUser.uid; }) : [];
     var mine = currentUser ? orders.filter(function(o){ return o.riderUid===currentUser.uid && o.status>0; }) : [];
@@ -911,22 +944,44 @@
     var trips = mine.filter(function(o){ return o.status===3; }).length;
     $("rider-earn").textContent = "AED " + earned;
     $("rider-trips").textContent = trips;
-    $("rider-jobs").textContent = riderOnline ? avail.length : 0;
+    $("rider-jobs").textContent = riderOnline ? avail.filter(function(o){ return declinedJobs().indexOf(o.id)===-1; }).length : 0;
     $("online-label").textContent = riderOnline
       ? "Online acho — notun job ashle dekhabe."
       : "Offline acho — job dekhabe na. Online hole switch on koro.";
 
     var box = $("rider-available");
+    var declined = declinedJobs();
+    var shownAvail = avail.filter(function(o){ return declined.indexOf(o.id)===-1; });
     if(!riderOnline){
       box.innerHTML = '<div class="empty"><strong>Tumi offline</strong>Job pete online switch on koro.</div>';
-    } else if(!avail.length){
-      box.innerHTML = '<div class="empty"><strong>Notun job nai ekhon</strong>Customer tab theke ekta order book kore ekhane fire aso — job ekhane dekhabe.</div>';
+    } else if(!shownAvail.length){
+      box.innerHTML = '<div class="empty"><strong>Notun job nai ekhon</strong>Customer order korlei New Order screen ekhane asbe.' +
+        (declined.length ? '<br><button class="btn btn-ghost btn-sm" data-act="undecline" style="margin-top:10px">Decline kora job abar dekhao (' + declined.length + ')</button>' : "") + "</div>";
     } else {
-      box.innerHTML = avail.map(function(o){
-        return '<div class="order">' + headHtml(o, "Payout AED " + Math.round(o.price*0.8)) + routeHtml(o, false) +
-          '<div class="order-meta">' + esc(SIZES[o.size].label) + ' · Customer: ' + esc(o.customer) +
-          ' · <span class="masked">' + maskPhone(o.phone) + '</span><br>Exact address accept korar por khulbe.</div>' +
-          '<div class="order-actions"><button class="btn btn-teal" data-act="accept" data-id="' + o.id + '">Job accept koro</button></div></div>';
+      var rate = acceptanceRate();
+      box.innerHTML = shownAvail.map(function(o){
+        var pickMin = Math.max(3, Math.round(o.km*0.7));
+        var dropMin = Math.max(5, Math.round(o.km*2.1));
+        var h = '<div class="new-order">';
+        h += '<div class="no-head"><span class="t">New Order</span><button type="button" class="decline-btn" data-act="decline" data-id="' + o.id + '">Decline</button></div>';
+        h += '<div class="no-rate">Your Acceptance Rate is ' + rate + '%</div>';
+        h += '<div class="no-map" aria-hidden="true"><svg viewBox="0 0 400 210" preserveAspectRatio="none">' +
+          '<path d="M0 60 C90 50 150 90 400 70" stroke="#fff" stroke-width="16" fill="none"/>' +
+          '<path d="M40 210 C90 130 60 60 150 0" stroke="#fff" stroke-width="13" fill="none"/>' +
+          '<path d="M400 160 C300 150 260 190 120 210" stroke="#f7e7b8" stroke-width="15" fill="none"/>' +
+          '<path d="M230 210 C240 130 210 70 300 0" stroke="#fff" stroke-width="11" fill="none"/>' +
+          '<path d="M136 130 C180 105 215 88 264 72" stroke="#1c1c22" stroke-width="3" stroke-dasharray="7 7" fill="none" stroke-linecap="round"/>' +
+          '<circle cx="136" cy="130" r="7" fill="#1c1c22"/><circle cx="264" cy="72" r="7" fill="#1c1c22"/></svg>' +
+          '<span class="pin pick">🏪 ' + pickMin + 'min</span><span class="pin drop">📍 ' + dropMin + 'min</span></div>';
+        h += '<div class="no-body"><h4>Delivery Details</h4>';
+        h += '<div class="dd-row"><div><div class="kind">🏪 Pick Up</div><div class="where">' + esc(o.pickArea) + ', Abu Dhabi<br>Exact address accept korar por khulbe</div></div><div class="mins">~ ' + pickMin + 'min</div></div>';
+        h += '<div class="dd-row"><div><div class="kind">📍 Drop Off</div><div class="where">' + esc(o.dropArea) + ', Abu Dhabi<br>Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + '</span></div></div><div class="mins">~ ' + dropMin + 'min</div></div>';
+        h += '<div class="order-meta">' + esc(SIZES[o.size].label) + " · " + o.km.toFixed(1) + " km · Order " + o.id + "</div>";
+        h += '<div class="count-wrap"><div class="count-bar"><div class="count-fill"></div></div><div class="count-txt">30 seconds to auto-decline</div></div>';
+        h += '<div class="earn-row"><div><div class="lbl">You will earn</div><div class="amt">AED ' + Math.round(o.price*0.8) + '</div></div>' +
+             '<button type="button" class="accept-btn" data-act="accept" data-id="' + o.id + '">Accept</button></div>';
+        h += "</div></div>";
+        return h;
       }).join("");
     }
 
@@ -1031,6 +1086,18 @@
   /* ---- rider actions (delegated) ---- */
   document.addEventListener("click", function(e){
     var btn = e.target.closest("button[data-act]");
+    if(btn && btn.getAttribute("data-act")==="decline"){
+      var did=btn.getAttribute("data-id"), list=declinedJobs();
+      if(list.indexOf(did)===-1) list.push(did);
+      try{localStorage.setItem("dlv-declined",JSON.stringify(list));}catch(e){}
+      bumpRiderStat("dec");
+      toast("Job decline korecho. Onno rider nite parbe.");
+      render(); return;
+    }
+    if(btn && btn.getAttribute("data-act")==="undecline"){
+      try{localStorage.removeItem("dlv-declined");}catch(e){}
+      render(); return;
+    }
     if(btn){
       var o = orders.filter(function(x){ return x.id===btn.getAttribute("data-id"); })[0];
       if(!o) return;
@@ -1039,7 +1106,7 @@
       var ref = db.collection("orders").doc(o.docId);
       if(act === "accept"){
         ref.update({status:1, riderUid:currentUser.uid, riderEmail:currentUser.email||""})
-          .then(function(){ toast(o.id + " accept hoyeche — exact address ekhon khuleche."); })
+          .then(function(){ bumpRiderStat("acc"); toast(o.id + " accept hoyeche — exact address ekhon khuleche."); })
           .catch(function(e){ toast("Accept hoy nai: " + e.message); });
       }
       if(act === "pickup"){
