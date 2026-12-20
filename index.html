@@ -550,7 +550,7 @@
       <div class="stat"><div class="v" id="admin-riders">0</div><div class="k">Active rider</div></div>
     </div>
     <div class="stat-row">
-      <div class="stat"><div class="v" id="admin-pending">0</div><div class="k">Rider khujche</div></div>
+      <div class="stat"><div class="v" id="admin-pending">0</div><div class="k">🔔 Admin accept baki (New order)</div></div>
       <div class="stat"><div class="v" id="admin-running">0</div><div class="k">Delivery cholche</div></div>
       <div class="stat"><div class="v" id="admin-done">0</div><div class="k">Delivered</div></div>
     </div>
@@ -706,8 +706,8 @@
     {name:"Yas Island", x:16, y:2}
   ];
   var SIZES = {small:{label:"Chhoto (1 kg porjonto)", mult:1}, medium:{label:"Majhari (5 kg porjonto)", mult:1.35}, large:{label:"Boro (15 kg porjonto)", mult:1.8}};
-  var STATUS = ["Booked","Accepted","Picked up","Delivered"];
-  var STATUS_BN = ["Booked — rider khujche","Rider accept koreche","Rider pickup koreche","Delivered hoye geche"];
+  var STATUS = ["Admin review","Rider khujche","Rider accept","Picked up","Delivered"];
+  var STATUS_BN = ["Order admin-er kache geche — admin accept korle rider pabe","Admin accept koreche — rider khujche","Rider accept koreche","Rider pickup koreche","Delivered hoye geche"]; function statusLabel(o){return o.status===5?"❌ Order cancel hoyeche":(statusLabel(o)||"");}
 
   var orders = [];
   var seq = 1001;
@@ -754,7 +754,7 @@
     if(!currentUser){ rebuildOrders(); return; }
     var queries = [
       db.collection("orders").where("customerUid","==",currentUser.uid),
-      db.collection("orders").where("status","==",0),
+      db.collection("orders").where("status","==",1),
       db.collection("orders").where("riderUid","==",currentUser.uid)
     ];
     if(currentUser.email === ADMIN_EMAIL) queries.push(db.collection("orders"));
@@ -895,7 +895,7 @@
       });
     }).then(function(){
       saveMyCode(displayId, code);
-      toast("Order " + displayId + " booked! Delivery code: " + code + " — customer-ke bolo, mone rekho."); if(lockedRole==="admin"){setTimeout(function(){$("panel-customer").classList.remove("active","admin-order-open");$("panel-admin").classList.add("active");gotoAdminSec("orders");},1200);}
+      toast("Order " + displayId + " admin-er kache geche! Admin accept korle rider asbe. Delivery code: " + code + " — mone rekho."); if(false) toast(" Delivery code: " + code + " — customer-ke bolo, mone rekho."); if(lockedRole==="admin"){setTimeout(function(){$("panel-customer").classList.remove("active","admin-order-open");$("panel-admin").classList.add("active");gotoAdminSec("orders");},1200);}
       $("customer-orders").scrollIntoView({behavior:"smooth", block:"nearest"});
     }).catch(function(e){
       err.textContent = "Order save hoy nai: " + e.message;
@@ -906,6 +906,7 @@
   /* ---- order card builders ---- */
   function timeline(o){
     var h = '<div class="timeline">';
+    if(o.status===5) return '<div class="order-meta" style="color:#c0392b;font-weight:800">❌ Admin order cancel koreche. Dorkar hole store-e call koro.</div>';
     STATUS.forEach(function(s,i){
       h += '<div class="tl' + (i<=o.status ? " on":"") + '">' + s + "</div>";
     });
@@ -920,7 +921,7 @@
   }
   function headHtml(o, priceLabel){
     return '<div class="order-top"><div><span class="order-id">' + o.id + '</span> ' +
-      '<span class="status' + (o.status===3 ? " done":"") + '">' + STATUS_BN[o.status] + "</span></div>" +
+      '<span class="status' + (o.status===4 ? " done":"") + '">' + statusLabel(o) + "</span></div>" +
       '<div class="order-price">' + priceLabel + "</div></div>";
   }
 
@@ -952,11 +953,11 @@
   function acceptanceRate(){ var st=riderStats(), t=st.acc+st.dec; return t?Math.round(st.acc/t*100):100; }
   function bumpRiderStat(k){ var st=riderStats(); st[k]=(st[k]||0)+1; try{localStorage.setItem("dlv-rider-stats",JSON.stringify(st));}catch(e){} }
   function renderRider(){
-    var avail = currentUser ? orders.filter(function(o){ return o.status===0 && o.customerUid!==currentUser.uid; }) : [];
+    var avail = currentUser ? orders.filter(function(o){ return o.status===1 && o.customerUid!==currentUser.uid; }) : [];
     var mine = currentUser ? orders.filter(function(o){ return o.riderUid===currentUser.uid && o.status>0; }) : [];
-    var earned = mine.filter(function(o){ return o.status===3; })
+    var earned = mine.filter(function(o){ return o.status===4; })
                        .reduce(function(s,o){ return s + Math.round(o.price*0.8); }, 0);
-    var trips = mine.filter(function(o){ return o.status===3; }).length;
+    var trips = mine.filter(function(o){ return o.status===4; }).length;
     $("rider-earn").textContent = "AED " + earned;
     $("rider-trips").textContent = trips;
     $("rider-jobs").textContent = riderOnline ? avail.filter(function(o){ return declinedJobs().indexOf(o.id)===-1; }).length : 0;
@@ -1008,13 +1009,13 @@
         var h = '<div class="order">' + headHtml(o, "Payout AED " + Math.round(o.price*0.8)) + routeHtml(o, true);
         h += '<div class="order-meta">Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + "</span>" +
              (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
-        if(o.status === 1){
+        if(o.status === 2){
           h += '<div class="order-actions"><button class="btn btn-teal" data-act="pickup" data-id="' + o.id + '">Pickup korechi</button></div>';
-        } else if(o.status === 2){
+        } else if(o.status === 4){
           h += '<div class="code-entry"><input type="text" inputmode="numeric" maxlength="4" placeholder="••••" aria-label="Delivery code" id="code-' + o.id + '">' +
                '<button class="btn btn-teal" data-act="deliver" data-id="' + o.id + '">Code diye deliver</button></div>' +
                '<p class="err" id="err-' + o.id + '">Code mile nai — customer-er kach theke thik code-ta nao.</p>';
-        } else if(o.status === 3){
+        } else if(o.status === 4){
           h += '<div class="order-meta" style="color:var(--ok);font-weight:700">Delivery complete — payout earnings-e jog hoyeche.</div>';
         }
         return h + "</div>";
@@ -1036,12 +1037,12 @@
         : "⚠️ Age admin email <strong>"+ADMIN_EMAIL+"</strong> diye login koro.";
       return;
     }
-    var revenue = orders.filter(function(o){ return o.status===3; })
+    var revenue = orders.filter(function(o){ return o.status===4; })
                         .reduce(function(s,o){ return s+o.price; }, 0);
     $("admin-orders").textContent = orders.length;
     $("admin-revenue").textContent = "AED " + revenue;
     $("admin-rev-big").textContent = "AED " + revenue;
-    var doneCount = orders.filter(function(o){return o.status===3;}).length;
+    var doneCount = orders.filter(function(o){return o.status===4;}).length;
     $("admin-rev-small").textContent = doneCount ? (doneCount + " ta delivered order theke") : "Ekhono delivered order nai";
     /* weekly chart: last 7 days */
     var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], counts=[0,0,0,0,0,0,0], labels=[];
@@ -1058,14 +1059,14 @@
     $("store-settings-card").style.display = "block";
     $("admin-alert").style.display="none";
     $("admin-pending").textContent = orders.filter(function(o){return o.status===0;}).length;
-    $("admin-running").textContent = orders.filter(function(o){return o.status===1||o.status===2;}).length;
-    $("admin-done").textContent = orders.filter(function(o){return o.status===3;}).length;
+    $("admin-running").textContent = orders.filter(function(o){return o.status===1||o.status===2||o.status===3;}).length;
+    $("admin-done").textContent = orders.filter(function(o){return o.status===4;}).length;
 
     var box = $("admin-order-list");
     var shown = orders.filter(function(o){
       if(adminFilter==="new") return o.status===0;
-      if(adminFilter==="preparing") return o.status===1||o.status===2;
-      if(adminFilter==="delivery") return o.status===3;
+      if(adminFilter==="preparing") return o.status===1||o.status===2||o.status===3;
+      if(adminFilter==="delivery") return o.status===4;
       return true;
     });
     if(!shown.length){
@@ -1073,17 +1074,19 @@
     } else {
       box.innerHTML = shown.map(function(o){
         var when = o.createdMs ? new Date(o.createdMs).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "";
-        var pct = Math.round((o.status+1)/4*100);
+        var pct = o.status===5?100:Math.round((o.status+1)/5*100);
         var h = '<div class="task-card" data-task="' + o.id + '">';
         h += '<div class="t-top"><span class="t-id">Task ' + o.id + '</span><span class="t-price">AED ' + o.price + "</span></div>";
-        h += '<div class="t-meta">🕐 ' + esc(when) + " · " + esc(o.pickArea) + " → " + esc(o.dropArea) + '<br><span class="status' + (o.status===3?" done":"") + '">' + STATUS_BN[o.status] + "</span></div>";
+        h += '<div class="t-meta">🕐 ' + esc(when) + " · " + esc(o.pickArea) + " → " + esc(o.dropArea) + '<br><span class="status' + (o.status===4?" done":"") + '">' + statusLabel(o) + "</span></div>";
         h += '<div class="task-detail">';
         h += '<div class="progress-row"><div class="ring" style="background:conic-gradient(#2b4c9b ' + pct + '%, var(--line) 0)"><span>' + (o.status+1) + "/4</span></div>" +
-             "<div><strong>" + STATUS[o.status] + "</strong><div class=\"t-meta\">" + STATUS_BN[o.status] + (o.riderEmail ? "<br>Rider: " + esc(o.riderEmail) : "<br>Rider ekhono assign hoy nai") + "</div></div></div>";
+             "<div><strong>" + STATUS[o.status] + "</strong><div class=\"t-meta\">" + statusLabel(o) + (o.riderEmail ? "<br>Rider: " + esc(o.riderEmail) : "<br>Rider ekhono assign hoy nai") + "</div></div></div>";
         h += "<h3 style=\"margin:0 0 10px\">Task info</h3>" + routeHtml(o, true);
         h += '<div class="order-meta">Customer: <strong>' + esc(o.customer) + '</strong> · <span class="masked">' + maskPhone(o.phone) + "</span><br>" +
              esc(SIZES[o.size].label) + " · " + o.km.toFixed(1) + " km" + (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
         h += '<div class="order-actions"><a class="call-btn" href="tel:' + esc(o.phone) + '">📞 Call customer</a></div>';
+        if(o.status===0) h += '<div class="order-actions"><button class="btn btn-teal" data-admin-act="accept" data-id="'+o.id+'" style="flex:1;min-height:56px;font-size:17px">✅ Accept — Rider-ke pathao</button><button class="btn" data-admin-act="reject" data-id="'+o.id+'" style="flex:1;min-height:56px;background:#c0392b;color:#fff">❌ Reject / Cancel</button></div>';
+        if(o.status===1) h += '<div class="order-meta" style="font-weight:800;color:var(--ok)">✅ Admin accept koreche — ekhon rider app-e job dekhabe.</div>';
         h += "</div></div>";
         return h;
       }).join("");
@@ -1125,12 +1128,12 @@
       if(!currentUser){ toast("Age login koro."); return; }
       var ref = db.collection("orders").doc(o.docId);
       if(act === "accept"){
-        ref.update({status:1, riderUid:currentUser.uid, riderEmail:currentUser.email||""})
+        ref.update({status:2, riderUid:currentUser.uid, riderEmail:currentUser.email||""})
           .then(function(){ bumpRiderStat("acc"); toast(o.id + " accept hoyeche — exact address ekhon khuleche."); })
           .catch(function(e){ toast("Accept hoy nai: " + e.message); });
       }
       if(act === "pickup"){
-        ref.update({status:2}).then(function(){ toast("Pickup confirm. Delivery-te customer-er code lagbe."); })
+        ref.update({status:3}).then(function(){ toast("Pickup confirm. Delivery-te customer-er code lagbe."); })
           .catch(function(e){ toast("Update hoy nai: " + e.message); });
       }
       if(act === "deliver"){
@@ -1138,13 +1141,28 @@
         var entered = input ? input.value.trim() : "";
         sha256(entered).then(function(hash){
           if(hash === o.codeHash){
-            return ref.update({status:3}).then(function(){ toast("Delivery complete! Payout earnings-e jog holo."); });
+            return ref.update({status:4}).then(function(){ toast("Delivery complete! Payout earnings-e jog holo."); });
           }
           var err = $("err-" + o.id);
           if(err) err.style.display = "block";
         }).catch(function(e){ toast("Update hoy nai: " + e.message); });
       }
       render();
+      return;
+    }
+    var abtn = e.target.closest("button[data-admin-act]");
+    if(abtn){
+      var ao = orders.filter(function(x){ return x.id===abtn.getAttribute("data-id"); })[0];
+      if(!ao || !currentUser || currentUser.email!==ADMIN_EMAIL){ toast("Sudhu admin accept korte parbe."); return; }
+      var aref = db.collection("orders").doc(ao.docId);
+      if(abtn.getAttribute("data-admin-act")==="accept"){
+        aref.update({status:1}).then(function(){ toast("✅ Order accept! Ekhon rider app-e job jabe."); gotoAdminSec("orders"); })
+        .catch(function(e){ toast("Accept hoy nai: "+e.message); });
+      } else {
+        if(confirm("Order cancel korba? Customer cancel dekhbe."))
+          aref.update({status:5}).then(function(){ toast("Order cancel hoyeche."); })
+          .catch(function(e){ toast("Cancel hoy nai: "+e.message); });
+      }
       return;
     }
     var rbtn = e.target.closest("button[data-rider-act]");

@@ -14,14 +14,14 @@ service cloud.firestore {
 
     match /orders/{orderId} {
       // Read: admin, the customer who placed it, the assigned rider,
-      // or any signed-in rider for still-available jobs (status 0).
+      // or any signed-in rider for admin-accepted available jobs (status 1).
       // NOTE: exact address/phone fields exist in the doc; the app hides
       // them in the available-jobs list (app-level). A stricter split
       // (public job doc + private details doc) is the next hardening step.
       allow read: if isAdmin()
         || (signedIn() && resource.data.customerUid == request.auth.uid)
         || (signedIn() && resource.data.riderUid == request.auth.uid)
-        || (signedIn() && resource.data.status == 0);
+        || (signedIn() && resource.data.status == 1);
 
       // Create: signed-in customer creating own order, starting available.
       allow create: if signedIn()
@@ -31,18 +31,19 @@ service cloud.firestore {
 
       // Update:
       //  - admin: anything
-      //  - rider accept: status 0 -> 1, sets own riderUid, nothing else
-      //  - assigned rider: status 1 -> 2 -> 3 only
+      //  - admin accept 0->1 / cancel 0->5 (isAdmin above)
+      //  - rider accept: status 1 -> 2, sets own riderUid, nothing else
+      //  - assigned rider: status 2 -> 3 -> 4 only
       allow update: if isAdmin()
         || (signedIn()
-            && resource.data.status == 0
-            && request.resource.data.status == 1
+            && resource.data.status == 1
+            && request.resource.data.status == 2
             && request.resource.data.riderUid == request.auth.uid
             && onlyChanged(['status', 'riderUid', 'riderEmail']))
         || (signedIn()
             && resource.data.riderUid == request.auth.uid
-            && ((resource.data.status == 1 && request.resource.data.status == 2)
-                || (resource.data.status == 2 && request.resource.data.status == 3))
+            && ((resource.data.status == 2 && request.resource.data.status == 3)
+                || (resource.data.status == 3 && request.resource.data.status == 4))
             && onlyChanged(['status']));
 
       allow delete: if isAdmin();
