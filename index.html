@@ -198,12 +198,33 @@
     background:var(--ink);color:var(--bg);border-radius:999px;padding:12px 20px;font-weight:700;font-size:14px;
     opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:50;max-width:92vw;text-align:center}
   .toast.show{opacity:1;transform:translate(-50%,0)}
+  /* store / admin */
+  .store-banner{width:100%;height:190px;object-fit:cover;display:none;border-radius:0}
+  .store-head{display:flex;gap:14px;align-items:center}
+  .store-logo{width:72px;height:72px;border-radius:18px;object-fit:cover;display:none;border:2px solid rgba(255,255,255,.35);background:#fff}
+  .announce{display:none;background:var(--amber);color:#231600;font-weight:800;text-align:center;padding:11px 16px;font-size:14.5px}
+  .store-contact{display:none;margin-top:14px;font-size:14px;line-height:1.7;color:var(--hero-muted)}
+  .store-contact a{color:var(--amber);font-weight:800;text-decoration:none}
+  .admin-hero{background:linear-gradient(135deg,var(--teal-dark),var(--teal));color:#fff;border-radius:20px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow)}
+  .admin-hero h2{margin:0;font-size:26px}.admin-hero p{margin:6px 0 0;opacity:.9;line-height:1.5}
+  .stat{position:relative;overflow:hidden}.stat::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--amber)}
+  .filter-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+  .filter-row button{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;font-weight:700;font-size:13px;color:var(--muted)}
+  .filter-row button[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .img-preview{width:100%;height:150px;object-fit:cover;border-radius:14px;border:1.5px dashed var(--line);display:none;margin-bottom:8px;background:var(--surface2)}
+  .img-preview.logo{width:110px;height:110px}
+  input[type="file"]{width:100%;padding:10px;border:1.5px dashed var(--line);border-radius:12px;background:var(--surface2)}
+  input[type="number"]{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);font-size:15px}
+  .rider-store{display:none;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:800}
+  .rider-store img{width:38px;height:38px;border-radius:10px;object-fit:cover;display:none}
   @media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 
+<div class="announce" id="store-announce"></div>
 <header class="hero">
+  <img class="store-banner" id="store-banner" alt="Store banner">
   <svg class="route-art" viewBox="0 0 420 300" fill="none" aria-hidden="true">
     <path d="M20 260 C120 260 110 120 210 120 S330 60 400 40" stroke="#2fbf9b" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
     <circle cx="20" cy="260" r="9" fill="#2fbf9b"/>
@@ -211,12 +232,15 @@
     <circle cx="210" cy="120" r="6" fill="#eafff6"/>
   </svg>
   <div class="hero-inner">
-    <h1>Delivery App<br><span class="accent">Abu Dhabi delivery — live</span></h1>
+    <div class="store-head"><img class="store-logo" id="store-logo" alt="Store logo"><div>
+    <h1><span id="store-name">Delivery App</span><br><span class="accent" id="store-tagline">Abu Dhabi delivery — live</span></h1>
+    </div></div>
     <p class="lead">Qmove-er moto delivery app — Customer, Rider ar Admin, 3 role ek file-e. Privacy sobcheye age: number masked, exact address sudhu assigned rider dekhbe, delivery-te code lagbe. <strong>Firebase backend diye live</strong> — login kore order korle asol order save hobe.</p>
     <div class="hero-chips">
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Firebase free backend</span>
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Privacy-first design</span>
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Abu Dhabi — AED price</span>
+    <div class="store-contact" id="store-contact"></div>
     </div>
   </div>
 </header>
@@ -322,6 +346,7 @@
 
   <!-- ================= RIDER ================= -->
   <div class="panel" id="panel-rider">
+    <div class="rider-store" id="rider-store"><img id="rider-store-logo" alt=""><span id="rider-store-name"></span></div>
     <div class="stat-row">
       <div class="stat"><div class="v" id="rider-earn">AED 0</div><div class="k">Ajker earnings</div></div>
       <div class="stat"><div class="v" id="rider-trips">0</div><div class="k">Complete delivery</div></div>
@@ -353,19 +378,59 @@
 
   <!-- ================= ADMIN ================= -->
   <div class="panel" id="panel-admin">
+    <div class="admin-hero"><h2>🏪 Admin Panel — Store Sajao</h2><p>Ekhan theke store-er naam, chobi, banner, phone, time, price — sob sajate parba. Save korlei customer app-e live dekhabe.</p></div>
     <div class="stat-row">
-      <div class="stat"><div class="v" id="admin-orders">0</div><div class="k">Mot order (ei session)</div></div>
-      <div class="stat"><div class="v" id="admin-revenue">AED 0</div><div class="k">Complete delivery theke revenue</div></div>
+      <div class="stat"><div class="v" id="admin-orders">0</div><div class="k">Mot order</div></div>
+      <div class="stat"><div class="v" id="admin-revenue">AED 0</div><div class="k">Complete delivery revenue</div></div>
       <div class="stat"><div class="v" id="admin-riders">0</div><div class="k">Active rider</div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><div class="v" id="admin-pending">0</div><div class="k">Rider khujche</div></div>
+      <div class="stat"><div class="v" id="admin-running">0</div><div class="k">Delivery cholche</div></div>
+      <div class="stat"><div class="v" id="admin-done">0</div><div class="k">Delivered</div></div>
+    </div>
+    <div class="card" id="store-settings-card" style="margin-bottom:16px">
+      <h2>🎨 Store Settings</h2>
+      <p class="sub">Chobi select korle auto chhoto kore save hobe, taka lagbe na. Save button chaplei customer-ra notun sajano store dekhbe.</p>
+      <form id="store-form">
+        <div class="two">
+          <div class="field"><label class="f">Store naam</label><input type="text" id="set-name" placeholder="Jemon: Shah Delivery / Noor Flowers"></div>
+          <div class="field"><label class="f">Tagline</label><input type="text" id="set-tagline" placeholder="Jemon: Abu Dhabi fast delivery"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label class="f">Logo chobi</label><img class="img-preview logo" id="prev-logo" alt=""><input type="file" id="set-logo" accept="image/*"></div>
+          <div class="field"><label class="f">Banner / cover chobi</label><img class="img-preview" id="prev-banner" alt=""><input type="file" id="set-banner" accept="image/*"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label class="f">Phone / WhatsApp</label><input type="tel" id="set-phone" placeholder="+971 5x xxx xxxx"></div>
+          <div class="field"><label class="f">Khola thakar time</label><input type="text" id="set-hours" placeholder="Jemon: Sokale 8ta — Raat 12ta"></div>
+        </div>
+        <div class="field"><label class="f">Store address</label><input type="text" id="set-address" placeholder="Dokaan / office address"></div>
+        <div class="field"><label class="f">Announcement (customer-der upore dekhabe)</label><input type="text" id="set-announce" placeholder="Jemon: Ajke first delivery-te offer!"></div>
+        <div class="two">
+          <div class="field"><label class="f">Base price (AED)</label><input type="number" id="set-base" min="0" step="0.5" placeholder="12"></div>
+          <div class="field"><label class="f">Proti km price (AED)</label><input type="number" id="set-perkm" min="0" step="0.1" placeholder="1.8"></div>
+        </div>
+        <button class="btn btn-primary" type="submit">💾 Store save koro</button>
+        <p class="err" id="store-err"></p>
+        <p class="sub" id="store-ok" style="display:none;color:var(--ok);font-weight:700;margin-top:10px"></p>
+      </form>
     </div>
     <div class="grid">
       <div class="card">
-        <h2>Sob order</h2>
-        <p class="sub">Admin sudhu admin email login-e khulbe. Customer-er full number ekhaneo masked, exact address order detail-e thake na.</p>
+        <h2>📦 Sob order</h2>
+        <p class="sub">Status diye filter kore dekho.</p>
+        <div class="filter-row" id="admin-filters">
+          <button type="button" data-filter="all" aria-pressed="true">Sob</button>
+          <button type="button" data-filter="0" aria-pressed="false">Rider khujche</button>
+          <button type="button" data-filter="1" aria-pressed="false">Accepted</button>
+          <button type="button" data-filter="2" aria-pressed="false">Pickup hoyeche</button>
+          <button type="button" data-filter="3" aria-pressed="false">Delivered</button>
+        </div>
         <div id="admin-order-list"></div>
       </div>
       <div class="card">
-        <h2>Rider manage</h2>
+        <h2>🛵 Rider manage</h2>
         <p class="sub">Notun rider add koro, dorkar hole pause ba remove koro.</p>
         <form id="add-rider-form" style="display:flex;gap:8px;margin-bottom:8px">
           <input type="text" id="new-rider" placeholder="Rider-er naam" aria-label="Rider-er naam" style="flex:1">
@@ -499,6 +564,9 @@
   var auth = firebase.auth();
   var db = firebase.firestore();
   var currentUser = null;
+  var store = {name:"Delivery App",tagline:"Abu Dhabi delivery — live",logo:"",banner:"",phone:"",hours:"",address:"",announce:"",basePrice:12,perKm:1.8};
+  var adminFilter = "all";
+  var pendingLogo = null, pendingBanner = null;
   var unsubs = [];
   var orderMap = {};
   function myCodes(){ try{ return JSON.parse(localStorage.getItem("dlv-codes")||"{}"); }catch(e){ return {}; } }
@@ -557,7 +625,7 @@
   }
   function priceFor(a,b,sz){
     var km = distanceKm(a,b);
-    var raw = (12 + km*1.8) * SIZES[sz].mult;
+    var raw = ((+store.basePrice||12) + km*(+store.perKm||1.8)) * SIZES[sz].mult;
     return {km:km, price:Math.round(raw)};
   }
 
@@ -760,6 +828,8 @@
       $("admin-order-list").innerHTML = '<div class="empty"><strong>Admin sudhu Shah-r jonno</strong>Admin email diye login korlei sob order dekhabe.</div>';
       $("admin-rider-list").innerHTML = "";
       $("admin-riders").textContent = "0";
+      ["admin-pending","admin-running","admin-done"].forEach(function(id){ $(id).textContent="0"; });
+      $("store-settings-card").style.display = "none";
       return;
     }
     var revenue = orders.filter(function(o){ return o.status===3; })
@@ -767,12 +837,17 @@
     $("admin-orders").textContent = orders.length;
     $("admin-revenue").textContent = "AED " + revenue;
     $("admin-riders").textContent = riders.filter(function(r){ return r.status==="Online"; }).length;
+    $("store-settings-card").style.display = "block";
+    $("admin-pending").textContent = orders.filter(function(o){return o.status===0;}).length;
+    $("admin-running").textContent = orders.filter(function(o){return o.status===1||o.status===2;}).length;
+    $("admin-done").textContent = orders.filter(function(o){return o.status===3;}).length;
 
     var box = $("admin-order-list");
-    if(!orders.length){
+    var shown = adminFilter==="all" ? orders : orders.filter(function(o){ return o.status===+adminFilter; });
+    if(!shown.length){
       box.innerHTML = '<div class="empty"><strong>Order nai ekhono</strong>Customer booking korlei sob order ekhane dekhabe.</div>';
     } else {
-      box.innerHTML = orders.map(function(o){
+      box.innerHTML = shown.map(function(o){
         return '<div class="order">' + headHtml(o, "AED " + o.price) + routeHtml(o, false) +
           '<div class="order-meta">Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + "</span> · " +
           esc(SIZES[o.size].label) + "</div></div>";
@@ -860,7 +935,7 @@
     /* Pristine copy: strip every session-generated value (orders, names,
        addresses, codes, rider names) so nothing personal is uploaded. */
     var clone = document.documentElement.cloneNode(true);
-    ["customer-orders","rider-available","rider-mine","admin-order-list","admin-rider-list","toast"]
+    ["customer-orders","rider-available","rider-mine","admin-order-list","admin-rider-list","toast","store-contact","store-announce"]
       .forEach(function(id){ var el = clone.querySelector("#"+id); if(el) el.innerHTML = ""; });
     clone.querySelectorAll("input").forEach(function(el){
       el.removeAttribute("value");
@@ -881,7 +956,7 @@
     ["rider-earn","admin-revenue"].forEach(function(id){
       var el = clone.querySelector("#"+id); if(el) el.textContent = "AED 0";
     });
-    ["rider-trips","rider-jobs","admin-orders","admin-riders"].forEach(function(id){
+    ["rider-trips","rider-jobs","admin-orders","admin-riders","admin-pending","admin-running","admin-done"].forEach(function(id){
       var el = clone.querySelector("#"+id); if(el) el.textContent = "0";
     });
     var est = clone.querySelector("#est-amt"); if(est) est.textContent = "AED 0";
@@ -903,6 +978,87 @@
       toast("Repository naam: delivery-app");
     }
   });
+
+
+  /* ---- store settings ---- */
+  function applyStore(){
+    $("store-name").textContent = store.name || "Delivery App";
+    $("store-tagline").textContent = store.tagline || "Abu Dhabi delivery — live";
+    var logo=$("store-logo"), banner=$("store-banner");
+    if(store.logo){ logo.src=store.logo; logo.style.display="block"; } else logo.style.display="none";
+    if(store.banner){ banner.src=store.banner; banner.style.display="block"; } else banner.style.display="none";
+    var ann=$("store-announce");
+    if(store.announce){ ann.textContent="📢 "+store.announce; ann.style.display="block"; } else ann.style.display="none";
+    var contact=[];
+    if(store.phone) contact.push('📞 <a href="tel:'+esc(store.phone)+'">'+esc(store.phone)+'</a> · <a target="_blank" href="https://wa.me/'+esc(store.phone.replace(/\D/g,""))+'">WhatsApp</a>');
+    if(store.hours) contact.push("🕐 "+esc(store.hours));
+    if(store.address) contact.push("📍 "+esc(store.address));
+    var c=$("store-contact");
+    if(contact.length){ c.innerHTML=contact.join("<br>"); c.style.display="block"; } else c.style.display="none";
+    var rs=$("rider-store");
+    rs.style.display="flex"; $("rider-store-name").textContent=store.name||"Delivery App";
+    var rl=$("rider-store-logo");
+    if(store.logo){ rl.src=store.logo; rl.style.display="block"; } else rl.style.display="none";
+    /* fill admin form (only if not typing) */
+    if(document.activeElement && document.activeElement.closest && document.activeElement.closest("#store-form")) return;
+    $("set-name").value=store.name||""; $("set-tagline").value=store.tagline||"";
+    $("set-phone").value=store.phone||""; $("set-hours").value=store.hours||"";
+    $("set-address").value=store.address||""; $("set-announce").value=store.announce||"";
+    $("set-base").value=store.basePrice!=null?store.basePrice:12;
+    $("set-perkm").value=store.perKm!=null?store.perKm:1.8;
+    if(store.logo){ $("prev-logo").src=store.logo; $("prev-logo").style.display="block"; }
+    if(store.banner){ $("prev-banner").src=store.banner; $("prev-banner").style.display="block"; }
+    updateEstimate();
+  }
+  function listenStore(){
+    db.collection("settings").doc("store").onSnapshot(function(doc){
+      if(doc.exists){ var d=doc.data(); Object.keys(d).forEach(function(k){ store[k]=d[k]; }); }
+      applyStore();
+    }, function(err){ console.warn("Store settings:",err.message); applyStore(); });
+  }
+  function compressImage(file, maxW, cb){
+    var img=new Image(), url=URL.createObjectURL(file);
+    img.onload=function(){
+      var scale=Math.min(1, maxW/img.width), w=Math.round(img.width*scale), h=Math.round(img.height*scale);
+      var cv=document.createElement("canvas"); cv.width=w; cv.height=h;
+      cv.getContext("2d").drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url);
+      var q=0.82, out=cv.toDataURL("image/jpeg",q);
+      while(out.length>700*1024 && q>0.35){ q-=0.12; out=cv.toDataURL("image/jpeg",q); }
+      if(out.length>700*1024){ toast("Chobi-ta onek boro — chhoto chobi dao."); cb(null); return; }
+      cb(out);
+    };
+    img.onerror=function(){ toast("Chobi pora jay nai."); cb(null); };
+    img.src=url;
+  }
+  $("set-logo").addEventListener("change",function(){ if(this.files[0]) compressImage(this.files[0],400,function(d){ if(d){pendingLogo=d;$("prev-logo").src=d;$("prev-logo").style.display="block";} }); });
+  $("set-banner").addEventListener("change",function(){ if(this.files[0]) compressImage(this.files[0],1200,function(d){ if(d){pendingBanner=d;$("prev-banner").src=d;$("prev-banner").style.display="block";} }); });
+  $("admin-filters").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-filter]"); if(!b) return;
+    adminFilter=b.getAttribute("data-filter");
+    Array.prototype.forEach.call(this.querySelectorAll("button"),function(x){ x.setAttribute("aria-pressed",x===b?"true":"false"); });
+    renderAdmin();
+  });
+  $("store-form").addEventListener("submit",function(e){
+    e.preventDefault();
+    var err=$("store-err"), ok=$("store-ok"); err.style.display="none"; ok.style.display="none";
+    if(!currentUser || currentUser.email!==ADMIN_EMAIL){ err.textContent="Admin email diye login kore save koro."; err.style.display="block"; return; }
+    var data={ name:$("set-name").value.trim()||"Delivery App", tagline:$("set-tagline").value.trim(),
+      phone:$("set-phone").value.trim(), hours:$("set-hours").value.trim(), address:$("set-address").value.trim(),
+      announce:$("set-announce").value.trim(), basePrice:parseFloat($("set-base").value)||12,
+      perKm:parseFloat($("set-perkm").value)||1.8,
+      logo:pendingLogo!==null?pendingLogo:(store.logo||""), banner:pendingBanner!==null?pendingBanner:(store.banner||""),
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
+    db.collection("settings").doc("store").set(data,{merge:true}).then(function(){
+      pendingLogo=null; pendingBanner=null;
+      ok.textContent="✅ Store save hoyeche! Customer app-e ekhon-i dekhabe."; ok.style.display="block";
+      toast("Store sajano save hoyeche 🎉");
+    }).catch(function(e){
+      err.textContent="Save hoy nai — Firestore rules update korte hobe, Shah-ke bolo admin rules publish korte. ("+e.message+")";
+      err.style.display="block";
+    });
+  });
+  listenStore();
 
   function authErr(e){ var el=$("auth-err"); el.textContent=e.message; el.style.display="block"; }
   $("auth-login").addEventListener("click", function(){

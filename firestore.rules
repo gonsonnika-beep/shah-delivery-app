@@ -48,6 +48,12 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Store settings: sobai dekhte parbe, sudhu admin bodlate parbe.
+    match /settings/store {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Everything else: no access.
     match /{document=**} {
       allow read, write: if false;
