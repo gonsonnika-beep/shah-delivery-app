@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Delivery App — GitHub Free Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef4f1; --surface:#ffffff; --surface2:#e3efe9; --ink:#0c2420; --muted:#5a7269;
+    --line:#cfded6; --teal:#0e7c66; --teal-dark:#0a5c4c; --amber:#f2a007; --amber-ink:#7a5200;
+    --danger:#c0392b; --ok:#0e7c66; --chip:#e3efe9; --shadow:0 18px 40px rgba(12,36,32,.12);
+    --hero:#0c2420; --hero-ink:#eafff6; --hero-muted:#a9c8bc;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a1512; --surface:#12211c; --surface2:#183029; --ink:#e8f5ef; --muted:#9db8ad;
+      --line:#24443a; --teal:#2fbf9b; --teal-dark:#25a583; --amber:#ffb020; --amber-ink:#ffd27a;
+      --danger:#ff8a7a; --ok:#2fbf9b; --chip:#183029; --shadow:0 18px 40px rgba(0,0,0,.45);
+      --hero:#07100d; --hero-ink:#eafff6; --hero-muted:#93b3a6;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{min-height:44px;cursor:pointer}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 16px 56px}
+
+  /* ---------- hero ---------- */
+  .hero{background:var(--hero);color:var(--hero-ink);position:relative;overflow:hidden}
+  .hero-inner{max-width:1160px;margin:0 auto;padding:34px 16px 30px;position:relative;z-index:1}
+  .hero h1{margin:0 0 8px;font-size:clamp(28px,5vw,44px);line-height:1.08;font-weight:800;letter-spacing:-.02em}
+  .hero h1 .accent{color:var(--amber)}
+  .hero p.lead{margin:0;max-width:620px;color:var(--hero-muted);font-size:16px;line-height:1.55}
+  .hero-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .hero-chips span{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:7px 13px;
+    font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
+  .hero-chips svg{width:15px;height:15px;flex:none}
+  .route-art{position:absolute;right:-30px;top:0;height:100%;opacity:.5;pointer-events:none}
+  @media (max-width:720px){.route-art{opacity:.22}}
+
+  /* ---------- role switch ---------- */
+  .roles{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 0 10px}
+  .roles-box{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--surface);
+    border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:var(--shadow)}
+  .role-btn{border:0;background:transparent;border-radius:11px;padding:10px 6px;font-weight:700;
+    font-size:15px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px}
+  .role-btn small{font-weight:500;font-size:11.5px}
+  .role-btn[aria-selected="true"]{background:var(--teal);color:#fff}
+  .role-btn[aria-selected="true"] small{color:rgba(255,255,255,.85)}
+  .session-note{font-size:12.5px;color:var(--muted);text-align:center;margin:8px 0 0}
+
+  /* ---------- panels / cards ---------- */
+  .panel{display:none}
+  .panel.active{display:block}
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:start}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 4px;font-size:20px;font-weight:800;letter-spacing:-.01em}
+  .card h3{margin:0 0 10px;font-size:16px;font-weight:800}
+  .sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 16px}
+  label.f{display:block;font-size:13px;font-weight:700;margin:0 0 6px}
+  .field{margin-bottom:14px}
+  input[type="text"],input[type="tel"],select,textarea{width:100%;min-height:46px;border:1.5px solid var(--line);
+    border-radius:12px;padding:10px 12px;background:var(--surface);font-size:15px}
+  textarea{min-height:64px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:520px){.two{grid-template-columns:1fr}}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;
+    padding:8px 15px;font-weight:600;font-size:14px;color:var(--muted)}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .estimate{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--surface2);border-radius:14px;padding:14px 16px;margin:4px 0 14px}
+  .estimate .amt{font-size:26px;font-weight:800;letter-spacing:-.02em}
+  .estimate .meta{font-size:13px;color:var(--muted);line-height:1.45}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:13px;
+    padding:12px 20px;font-weight:800;font-size:15px;text-decoration:none}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn-primary{background:var(--amber);color:#231600;width:100%}
+  .btn-primary:active{transform:translateY(1px)}
+  .btn-teal{background:var(--teal);color:#fff}
+  .btn-ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+  .btn-sm{padding:8px 14px;font-size:13.5px;border-radius:10px;min-height:40px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .empty{border:1.5px dashed var(--line);border-radius:14px;padding:26px 18px;text-align:center;color:var(--muted);font-size:14px;line-height:1.55}
+  .empty strong{color:var(--ink);display:block;font-size:15px;margin-bottom:4px}
+
+  /* ---------- orders ---------- */
+  .order{border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:12px;background:var(--surface)}
+  .order-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+  .order-id{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:14px}
+  .order-price{font-weight:800;font-size:17px;white-space:nowrap}
+  .status{font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;background:var(--chip);color:var(--teal-dark);white-space:nowrap}
+  @media (prefers-color-scheme: dark){.status{color:var(--teal)}}
+  .status.done{background:var(--teal);color:#fff}
+  .route{font-size:14.5px;line-height:1.5}
+  .route .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:1px}
+  .dot.pick{background:var(--teal)} .dot.drop{background:var(--amber)}
+  .route .arrow{color:var(--muted);margin:2px 0 2px 3px;font-size:12px}
+  .order-meta{font-size:13px;color:var(--muted);margin-top:9px;line-height:1.55}
+  .masked{font-family:"IBM Plex Mono",monospace;font-size:13px}
+  .code-box{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface2);
+    border-radius:12px;padding:11px 14px;margin-top:12px}
+  .code-box .code{font-family:"IBM Plex Mono",monospace;font-size:22px;font-weight:600;letter-spacing:.28em}
+  .code-box .lbl{font-size:12px;color:var(--muted);line-height:1.4;max-width:55%}
+  .timeline{display:flex;gap:0;margin-top:14px}
+  .tl{flex:1;text-align:center;font-size:11px;font-weight:700;color:var(--muted);position:relative;padding-top:16px}
+  .tl::before{content:"";position:absolute;top:4px;left:50%;transform:translateX(-50%);
+    width:10px;height:10px;border-radius:50%;background:var(--line)}
+  .tl::after{content:"";position:absolute;top:8px;left:calc(-50% + 8px);right:calc(50% + 8px);height:2px;background:var(--line)}
+  .tl:first-child::after{display:none}
+  .tl.on{color:var(--teal-dark)}
+  @media (prefers-color-scheme: dark){.tl.on{color:var(--teal)}}
+  .tl.on::before{background:var(--teal)}
+  .tl.on::after{background:var(--teal)}
+  .order-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+  .order-actions .btn{flex:1;min-width:130px}
+  .code-entry{display:flex;gap:8px;margin-top:13px}
+  .code-entry input{flex:1;text-align:center;font-family:"IBM Plex Mono",monospace;font-size:19px;letter-spacing:.3em;min-height:48px}
+  .err{color:var(--danger);font-size:13px;font-weight:600;margin-top:8px;display:none}
+
+  /* ---------- rider / admin ---------- */
+  .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  @media (max-width:560px){.stat-row{grid-template-columns:1fr 1fr 1fr;gap:8px}}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:15px 14px;box-shadow:var(--shadow)}
+  .stat .v{font-size:clamp(19px,4vw,26px);font-weight:800;letter-spacing:-.02em}
+  .stat .k{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px;line-height:1.35}
+  .online-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .switch{position:relative;width:58px;height:34px;flex:none}
+  .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .switch .track{position:absolute;inset:0;background:var(--line);border-radius:999px;transition:background .2s;pointer-events:none}
+  .switch .track::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  .switch input:checked + .track{background:var(--teal)}
+  .switch input:checked + .track::after{left:28px}
+  .switch input:focus-visible + .track{outline:2px solid var(--teal);outline-offset:2px}
+  .rider-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .rider-row:last-child{border-bottom:0}
+  .avatar{width:42px;height:42px;border-radius:50%;background:var(--surface2);color:var(--teal-dark);
+    display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+  @media (prefers-color-scheme: dark){.avatar{color:var(--teal)}}
+  .rider-info{flex:1;min-width:0}
+  .rider-info .n{font-weight:700;font-size:15px}
+  .rider-info .m{font-size:12.5px;color:var(--muted)}
+  .pill{font-size:11.5px;font-weight:800;border-radius:999px;padding:4px 9px;background:var(--chip);color:var(--teal-dark);white-space:nowrap}
+  @media (prefers-color-scheme: dark){.pill{color:var(--teal)}}
+  .pill.off{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .icon-btn{border:1.5px solid var(--line);background:transparent;border-radius:10px;min-width:40px;min-height:40px;
+    font-size:13px;font-weight:700;padding:6px 10px}
+  .icon-btn.danger{color:var(--danger)}
+
+  /* ---------- sections below app ---------- */
+  section.block{margin-top:34px}
+  section.block > h2{font-size:clamp(22px,4vw,30px);font-weight:800;letter-spacing:-.02em;margin:0 0 6px}
+  section.block > p.intro{color:var(--muted);line-height:1.6;margin:0 0 18px;max-width:720px;font-size:15px}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media (max-width:900px){.steps{grid-template-columns:1fr 1fr}}
+  @media (max-width:520px){.steps{grid-template-columns:1fr}}
+  .step{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .step .num{width:34px;height:34px;border-radius:50%;background:var(--amber);color:#231600;
+    display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:12px}
+  .step h3{margin:0 0 6px;font-size:15.5px;font-weight:800}
+  .step p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.6}
+  .step code{font-family:"IBM Plex Mono",monospace;font-size:12.5px;background:var(--surface2);
+    padding:2px 7px;border-radius:6px;color:var(--ink)}
+  .live-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .live-actions .btn{flex:1;min-width:220px}
+  .warn{margin-top:14px;border:1.5px solid var(--amber);border-radius:14px;padding:14px 16px;
+    font-size:14px;line-height:1.6;background:var(--surface)}
+  .warn strong{color:var(--amber-ink)}
+  .privacy-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media (max-width:700px){.privacy-grid{grid-template-columns:1fr}}
+  .privacy-item{display:flex;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:17px}
+  .privacy-item .ic{width:42px;height:42px;border-radius:12px;background:var(--surface2);flex:none;
+    display:flex;align-items:center;justify-content:center;color:var(--teal-dark)}
+  @media (prefers-color-scheme: dark){.privacy-item .ic{color:var(--teal)}}
+  .privacy-item .ic svg{width:21px;height:21px}
+  .privacy-item h3{margin:1px 0 4px;font-size:15px;font-weight:800}
+  .privacy-item p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.6}
+  .cost-list{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .cost-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 18px;border-bottom:1px solid var(--line)}
+  .cost-row:last-child{border-bottom:0}
+  .cost-row .what{font-weight:700;font-size:15px}
+  .cost-row .why{font-size:13px;color:var(--muted);line-height:1.5;margin-top:2px}
+  .cost-row .price{font-weight:800;white-space:nowrap;color:var(--teal-dark)}
+  @media (prefers-color-scheme: dark){.cost-row .price{color:var(--teal)}}
+  .cost-row .price.paid{color:var(--amber-ink)}
+  footer{margin-top:40px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+  .toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--ink);color:var(--bg);border-radius:999px;padding:12px 20px;font-weight:700;font-size:14px;
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:50;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <svg class="route-art" viewBox="0 0 420 300" fill="none" aria-hidden="true">
+    <path d="M20 260 C120 260 110 120 210 120 S330 60 400 40" stroke="#2fbf9b" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
+    <circle cx="20" cy="260" r="9" fill="#2fbf9b"/>
+    <circle cx="400" cy="40" r="11" fill="#f2a007"/>
+    <circle cx="210" cy="120" r="6" fill="#eafff6"/>
+  </svg>
+  <div class="hero-inner">
+    <h1>Delivery App<br><span class="accent">GitHub-e free live korar jonno ready</span></h1>
+    <p class="lead">Qmove-er moto delivery app — Customer, Rider ar Admin, 3 role ek file-e. Privacy sobcheye age: number masked, exact address sudhu assigned rider dekhbe, delivery-te code lagbe. <strong>Ekhono GitHub-e live hoy nai</strong> — niche-r 4 step follow korlei free live hobe.</p>
+    <div class="hero-chips">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>GitHub Pages — free hosting</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Privacy-first design</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Abu Dhabi — AED price</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="roles">
+    <div class="roles-box" role="tablist" aria-label="App role">
+      <button class="role-btn" role="tab" aria-selected="true" data-role="customer">Customer<small>Booking &amp; tracking</small></button>
+      <button class="role-btn" role="tab" aria-selected="false" data-role="rider">Rider<small>Job &amp; earnings</small></button>
+      <button class="role-btn" role="tab" aria-selected="false" data-role="admin">Admin<small>Orders &amp; riders</small></button>
+    </div>
+    <p class="session-note">Public demo — ekhono login nai, tai 3 role-i ek screen theke dekha jay. Asol app-e backend login diye role alada hobe. Demo data page refresh dile reset hoye jabe.</p>
+  </div>
+
+  <!-- ================= CUSTOMER ================= -->
+  <div class="panel active" id="panel-customer">
+    <div class="grid">
+      <div class="card">
+        <h2>Parcel pathao</h2>
+        <p class="sub">Pickup ar drop-off select koro, price sathe sathe dekhabe. Exact address rider accept korar age keu dekhbe na.</p>
+        <form id="book-form">
+          <div class="two">
+            <div class="field">
+              <label class="f" for="pick-area">Pickup area</label>
+              <select id="pick-area"></select>
+            </div>
+            <div class="field">
+              <label class="f" for="drop-area">Drop-off area</label>
+              <select id="drop-area"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="f" for="pick-exact">Pickup exact address (private)</label>
+            <input type="text" id="pick-exact" placeholder="Building, street, flat — jemon: Hamdan St, Building 12, Flat 304" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="f" for="drop-exact">Drop-off exact address (private)</label>
+            <input type="text" id="drop-exact" placeholder="Building, street, flat" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="f">Package size</label>
+            <div class="seg" id="size-seg">
+              <button type="button" data-size="small" aria-pressed="true">Chhoto · 1 kg porjonto</button>
+              <button type="button" data-size="medium" aria-pressed="false">Majhari · 5 kg</button>
+              <button type="button" data-size="large" aria-pressed="false">Boro · 15 kg</button>
+            </div>
+          </div>
+          <div class="two">
+            <div class="field">
+              <label class="f" for="cust-name">Tomar naam</label>
+              <input type="text" id="cust-name" placeholder="Naam" autocomplete="name">
+            </div>
+            <div class="field">
+              <label class="f" for="cust-phone">Mobile number</label>
+              <input type="tel" id="cust-phone" placeholder="+971 5x xxx xxxx" autocomplete="tel">
+            </div>
+          </div>
+          <div class="field">
+            <label class="f" for="cust-note">Note (optional)</label>
+            <textarea id="cust-note" placeholder="Rider-er jonno kichu bolte chao? Jemon: gate-e security ke bolo"></textarea>
+          </div>
+          <div class="estimate">
+            <div>
+              <div class="amt" id="est-amt">AED 0</div>
+              <div class="meta" id="est-meta">—</div>
+            </div>
+            <div class="meta" style="text-align:right">Cash on delivery<br>ba bank transfer</div>
+          </div>
+          <button class="btn btn-primary" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+            Rider book koro
+          </button>
+          <p class="err" id="book-err"></p>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Amar order</h2>
+        <p class="sub">Booking hole ekhane live tracking dekhabe. Delivery code-ta sudhu tumi dekhbe — parcel peye rider-ke bolo.</p>
+        <div id="customer-orders"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= RIDER ================= -->
+  <div class="panel" id="panel-rider">
+    <div class="stat-row">
+      <div class="stat"><div class="v" id="rider-earn">AED 0</div><div class="k">Ajker earnings</div></div>
+      <div class="stat"><div class="v" id="rider-trips">0</div><div class="k">Complete delivery</div></div>
+      <div class="stat"><div class="v" id="rider-jobs">0</div><div class="k">Notun job opekkha korche</div></div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="online-row">
+          <div>
+            <h2 style="margin:0">Rider mode</h2>
+            <p class="sub" style="margin:2px 0 0" id="online-label">Online acho — notun job ashle dekhabe.</p>
+          </div>
+          <label class="switch" aria-label="Online / offline">
+            <input type="checkbox" id="online-toggle" checked>
+            <span class="track"></span>
+          </label>
+        </div>
+        <h3>Notun job</h3>
+        <p class="sub">Accept korar age sudhu area ar payout dekhabe. Customer-er number masked thakbe, exact address accept korar por khulbe.</p>
+        <div id="rider-available"></div>
+      </div>
+      <div class="card">
+        <h2>Amar delivery</h2>
+        <p class="sub">Accept kora job ekhane asbe. Pickup kore, delivery-r somoy customer-er 4-digit code niye confirm koro.</p>
+        <div id="rider-mine"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ADMIN ================= -->
+  <div class="panel" id="panel-admin">
+    <div class="stat-row">
+      <div class="stat"><div class="v" id="admin-orders">0</div><div class="k">Mot order (ei session)</div></div>
+      <div class="stat"><div class="v" id="admin-revenue">AED 0</div><div class="k">Complete delivery theke revenue</div></div>
+      <div class="stat"><div class="v" id="admin-riders">0</div><div class="k">Active rider</div></div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Sob order</h2>
+        <p class="sub">Asol app-e admin sudhu tomar login-e khulbe (ei demo-te login nai). Customer-er full number ekhaneo masked, exact address order detail-e thake na.</p>
+        <div id="admin-order-list"></div>
+      </div>
+      <div class="card">
+        <h2>Rider manage</h2>
+        <p class="sub">Notun rider add koro, dorkar hole pause ba remove koro.</p>
+        <form id="add-rider-form" style="display:flex;gap:8px;margin-bottom:8px">
+          <input type="text" id="new-rider" placeholder="Rider-er naam" aria-label="Rider-er naam" style="flex:1">
+          <button class="btn btn-teal btn-sm" type="submit" style="min-height:46px;padding:10px 18px">Add</button>
+        </form>
+        <div id="admin-rider-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= GITHUB LIVE ================= -->
+  <section class="block" id="github">
+    <h2>GitHub-e free live koro — 4 step</h2>
+    <p class="intro">Ei puro app-ta ekta matro <strong>index.html</strong> file. GitHub Pages-e upload korlei free-te live hoye jabe, card lagbe na, monthly khoroch nai. Tomar GitHub account already connect kora ache — ekhon sudhu niche-r step gula follow koro.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>Repository banao</h3>
+        <p>github.com-e giye <strong>New repository</strong> te tap koro. Name dao <code>delivery-app</code>, <strong>Public</strong> select kore <strong>Create repository</strong> dao.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>index.html download koro</h3>
+        <p>Niche-r button diye ei app-er file-ta download koro. File-er naam obosshoi <code>index.html</code> thakte hobe.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>File upload koro</h3>
+        <p>Repository-te <strong>Add file → Upload files</strong> giye <code>index.html</code> select koro, tarpor <strong>Commit changes</strong> dao.</p>
+      </div>
+      <div class="step">
+        <div class="num">4</div>
+        <h3>Pages on koro</h3>
+        <p><strong>Settings → Pages</strong> giye Branch: <code>main</code>, folder: <code>/ (root)</code> select kore <strong>Save</strong> dao. 1–2 minute pore live link pabe: <code>username.github.io/delivery-app</code></p>
+      </div>
+    </div>
+    <div class="live-actions">
+      <button class="btn btn-primary" id="download-btn" style="width:auto">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
+        index.html download koro
+      </button>
+      <button class="btn btn-ghost" id="copy-repo-btn">Repository naam copy: delivery-app</button>
+    </div>
+    <div class="warn">
+      <strong>Privacy warning:</strong> Public repository-te password, API key ba customer-er asol data kokhono upload koro na — sobai dekhte parbe. GitHub Pages-e app-er design/front-end live hobe; asol order save, rider login ar admin data-r jonno pore free backend (Supabase free plan) jog korte hobe. Ekhon demo data sudhu browser session-e thake.
+    </div>
+  </section>
+
+  <!-- ================= PRIVACY ================= -->
+  <section class="block">
+    <h2>Privacy jekhane sobcheye besi gurutto</h2>
+    <p class="intro">Tumi bolechile privacy-te sobcheye besi gurutto dite hobe — tai design-ta evabe sajano. Mone rekho: ei public demo-te login nai bole protection gula ekhon puropuri enforce hoy na; free backend login jog holei egulo asol-e kaj korbe.</p>
+    <div class="privacy-grid">
+      <div class="privacy-item">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-6.5 10-6.5c2 0 3.8.7 5.3 1.8M22 12s-3.5 6.5-10 6.5c-2 0-3.8-.7-5.3-1.8"/><path d="m3 3 18 18"/></svg></div>
+        <div><h3>Number masked</h3><p>Customer-er mobile number rider ar admin — karor kachei full dekhay na. Sudhu sesh 2 digit dekha jay, call app-er vitor diye hobe.</p></div>
+      </div>
+      <div class="privacy-item">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></div>
+        <div><h3>Address accept korar por khule</h3><p>Job list-e sudhu area dekhay. Exact building/flat sudhu je rider job accept koreche, tar kachei khule.</p></div>
+      </div>
+      <div class="privacy-item">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="currentColor"/></svg></div>
+        <div><h3>Delivery code</h3><p>Prottek order-e 4-digit code thake, sudhu customer jane. Code na dile delivery complete hobe na — vul manus parcel pabe na.</p></div>
+      </div>
+      <div class="privacy-item">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 5.8v5.4c0 4.6 3 7.8 7 9.8 4-2 7-5.2 7-9.8V5.8L12 3Z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/></svg></div>
+        <div><h3>Admin sudhu tomar (login hole)</h3><p>Backend login jog hole sob order, revenue ar rider control sudhu tomar admin account-e thakbe. Customer ba rider onno karor data dekhte parbe na.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= COST ================= -->
+  <section class="block">
+    <h2>Khoroch kothay, kothay free</h2>
+    <p class="intro">Sotyi hishab-ta age thekei jana valo, jate pore surprise na hoy:</p>
+    <div class="cost-list">
+      <div class="cost-row"><div><div class="what">GitHub Pages hosting</div><div class="why">App live thakbe, link share korte parba</div></div><div class="price">FREE</div></div>
+      <div class="cost-row"><div><div class="what">Backend (order save, login)</div><div class="why">Supabase / Firebase free plan diye shuru kora jabe</div></div><div class="price">FREE plan</div></div>
+      <div class="cost-row"><div><div class="what">Nijer domain (optional)</div><div class="why">Na nileo cholbe, github.io link-i kaj korbe</div></div><div class="price paid">Bochore ~AED 40+</div></div>
+      <div class="cost-row"><div><div class="what">Play Store-e app</div><div class="why">Google developer account, ekbar-i lage</div></div><div class="price paid">$25 ekbar</div></div>
+      <div class="cost-row"><div><div class="what">Apple App Store</div><div class="why">Apple developer account, prottek bochor</div></div><div class="price paid">$99 / bochor</div></div>
+    </div>
+  </section>
+
+  <footer>Delivery App — Abu Dhabi · Customer · Rider · Admin<br>GitHub Pages-e free live korar jonno ready ek file-er app.</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var AREAS = [
+    {name:"Hamdan Street", x:0, y:0},
+    {name:"Al Khalidiyah", x:-2.5, y:1},
+    {name:"Corniche Road", x:-1, y:2.5},
+    {name:"Al Reem Island", x:3.5, y:3},
+    {name:"Mussafah", x:-4, y:-9},
+    {name:"Khalifa City", x:9, y:-8},
+    {name:"Baniyas", x:13, y:-3},
+    {name:"Yas Island", x:16, y:2}
+  ];
+  var SIZES = {small:{label:"Chhoto (1 kg porjonto)", mult:1}, medium:{label:"Majhari (5 kg porjonto)", mult:1.35}, large:{label:"Boro (15 kg porjonto)", mult:1.8}};
+  var STATUS = ["Booked","Accepted","Picked up","Delivered"];
+  var STATUS_BN = ["Booked — rider khujche","Rider accept koreche","Rider pickup koreche","Delivered hoye geche"];
+
+  var orders = [];
+  var seq = 1001;
+  var size = "small";
+  var riderOnline = true;
+  var riders = [
+    {name:"Tumi (main rider)", status:"Online", trips:0},
+    {name:"Demo Rider 2", status:"Online", trips:0},
+    {name:"Demo Rider 3", status:"Paused", trips:0}
+  ];
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3200);
+  }
+  function maskPhone(p){
+    var d = String(p||"").replace(/\D/g,"");
+    if(d.length < 2) return "••• ••• ••";
+    return "+971 5• ••• ••" + d.slice(-2);
+  }
+  function distanceKm(a,b){
+    var dx = a.x-b.x, dy = a.y-b.y;
+    return Math.max(1.5, Math.sqrt(dx*dx+dy*dy) * 1.25);
+  }
+  function priceFor(a,b,sz){
+    var km = distanceKm(a,b);
+    var raw = (12 + km*1.8) * SIZES[sz].mult;
+    return {km:km, price:Math.round(raw)};
+  }
+
+  /* ---- area selects ---- */
+  var pickSel = $("pick-area"), dropSel = $("drop-area");
+  AREAS.forEach(function(a,i){
+    pickSel.add(new Option(a.name, i));
+    dropSel.add(new Option(a.name, i));
+  });
+  pickSel.value = "0"; dropSel.value = "3";
+
+  function updateEstimate(){
+    var a = AREAS[+pickSel.value], b = AREAS[+dropSel.value];
+    var r = priceFor(a,b,size);
+    $("est-amt").textContent = "AED " + r.price;
+    $("est-meta").textContent = a.name + " → " + b.name + " · pray " + r.km.toFixed(1) + " km · " + SIZES[size].label;
+    return r;
+  }
+  pickSel.addEventListener("change", updateEstimate);
+  dropSel.addEventListener("change", updateEstimate);
+  $("size-seg").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-size]");
+    if(!btn) return;
+    size = btn.getAttribute("data-size");
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", b===btn ? "true" : "false");
+    });
+    updateEstimate();
+  });
+  updateEstimate();
+
+  /* ---- role switch ---- */
+  var roleBtns = document.querySelectorAll(".role-btn");
+  Array.prototype.forEach.call(roleBtns, function(btn){
+    btn.addEventListener("click", function(){
+      Array.prototype.forEach.call(roleBtns, function(b){ b.setAttribute("aria-selected", b===btn ? "true":"false"); });
+      ["customer","rider","admin"].forEach(function(r){
+        $("panel-"+r).classList.toggle("active", r===btn.getAttribute("data-role"));
+      });
+      render();
+    });
+  });
+
+  /* ---- booking ---- */
+  $("book-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = $("cust-name").value.trim();
+    var phone = $("cust-phone").value.trim();
+    var pickExact = $("pick-exact").value.trim();
+    var dropExact = $("drop-exact").value.trim();
+    var err = $("book-err");
+    if(!name || phone.replace(/\D/g,"").length < 7){
+      err.textContent = "Naam ar thik mobile number dao — rider jogajog korte parbe, kintu number masked thakbe.";
+      err.style.display = "block"; return;
+    }
+    if(!pickExact || !dropExact){
+      err.textContent = "Pickup ar drop-off exact address dao. Eta sudhu assigned rider accept korar por dekhbe.";
+      err.style.display = "block"; return;
+    }
+    if(pickSel.value === dropSel.value && pickExact === dropExact){
+      err.textContent = "Pickup ar drop-off ek-i jayga hoye geche — drop-off address bodle dao.";
+      err.style.display = "block"; return;
+    }
+    err.style.display = "none";
+    var a = AREAS[+pickSel.value], b = AREAS[+dropSel.value];
+    var r = priceFor(a,b,size);
+    var order = {
+      id:"DLV-" + (seq++),
+      customer:name, phone:phone,
+      pickArea:a.name, dropArea:b.name,
+      pickExact:pickExact, dropExact:dropExact,
+      size:size, note:$("cust-note").value.trim(),
+      km:r.km, price:r.price,
+      code:String(Math.floor(1000 + Math.random()*9000)),
+      status:0
+    };
+    orders.unshift(order);
+    render();
+    toast("Order " + order.id + " booked! Rider tab-e giye job-ta accept kore dekho.");
+    $("customer-orders").scrollIntoView({behavior:"smooth", block:"nearest"});
+  });
+
+  /* ---- order card builders ---- */
+  function timeline(o){
+    var h = '<div class="timeline">';
+    STATUS.forEach(function(s,i){
+      h += '<div class="tl' + (i<=o.status ? " on":"") + '">' + s + "</div>";
+    });
+    return h + "</div>";
+  }
+  function routeHtml(o, exact){
+    var h = '<div class="route">';
+    h += '<div><span class="dot pick"></span><strong>' + esc(o.pickArea) + "</strong>" + (exact ? " — " + esc(o.pickExact) : "") + "</div>";
+    h += '<div class="arrow">↓ ' + o.km.toFixed(1) + " km</div>";
+    h += '<div><span class="dot drop"></span><strong>' + esc(o.dropArea) + "</strong>" + (exact ? " — " + esc(o.dropExact) : "") + "</div>";
+    return h + "</div>";
+  }
+  function headHtml(o, priceLabel){
+    return '<div class="order-top"><div><span class="order-id">' + o.id + '</span> ' +
+      '<span class="status' + (o.status===3 ? " done":"") + '">' + STATUS_BN[o.status] + "</span></div>" +
+      '<div class="order-price">' + priceLabel + "</div></div>";
+  }
+
+  function renderCustomer(){
+    var box = $("customer-orders");
+    if(!orders.length){
+      box.innerHTML = '<div class="empty"><strong>Ekhono kono order nai</strong>Baam diker form theke prothom parcel book koro, tracking ekhane dekhabe.</div>';
+      return;
+    }
+    box.innerHTML = orders.map(function(o){
+      var h = '<div class="order">' + headHtml(o, "AED " + o.price) + routeHtml(o, true);
+      h += '<div class="order-meta">' + esc(SIZES[o.size].label) + " · Cash on delivery / bank transfer" +
+           (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
+      if(o.status < 3){
+        h += '<div class="code-box"><div class="lbl">Delivery code — parcel peye rider-ke bolo. Onno kauke dio na.</div><div class="code">' + o.code + "</div></div>";
+      }
+      h += timeline(o) + "</div>";
+      return h;
+    }).join("");
+  }
+
+  function renderRider(){
+    var avail = orders.filter(function(o){ return o.status===0; });
+    var mine = orders.filter(function(o){ return o.status>0; });
+    var earned = orders.filter(function(o){ return o.status===3; })
+                       .reduce(function(s,o){ return s + Math.round(o.price*0.8); }, 0);
+    var trips = orders.filter(function(o){ return o.status===3; }).length;
+    $("rider-earn").textContent = "AED " + earned;
+    $("rider-trips").textContent = trips;
+    $("rider-jobs").textContent = riderOnline ? avail.length : 0;
+    $("online-label").textContent = riderOnline
+      ? "Online acho — notun job ashle dekhabe."
+      : "Offline acho — job dekhabe na. Online hole switch on koro.";
+
+    var box = $("rider-available");
+    if(!riderOnline){
+      box.innerHTML = '<div class="empty"><strong>Tumi offline</strong>Job pete online switch on koro.</div>';
+    } else if(!avail.length){
+      box.innerHTML = '<div class="empty"><strong>Notun job nai ekhon</strong>Customer tab theke ekta order book kore ekhane fire aso — job ekhane dekhabe.</div>';
+    } else {
+      box.innerHTML = avail.map(function(o){
+        return '<div class="order">' + headHtml(o, "Payout AED " + Math.round(o.price*0.8)) + routeHtml(o, false) +
+          '<div class="order-meta">' + esc(SIZES[o.size].label) + ' · Customer: ' + esc(o.customer) +
+          ' · <span class="masked">' + maskPhone(o.phone) + '</span><br>Exact address accept korar por khulbe.</div>' +
+          '<div class="order-actions"><button class="btn btn-teal" data-act="accept" data-id="' + o.id + '">Job accept koro</button></div></div>';
+      }).join("");
+    }
+
+    var mbox = $("rider-mine");
+    if(!mine.length){
+      mbox.innerHTML = '<div class="empty"><strong>Accept kora job nai</strong>Notun job accept korle delivery ekhan theke complete korte parba.</div>';
+    } else {
+      mbox.innerHTML = mine.map(function(o){
+        var h = '<div class="order">' + headHtml(o, "Payout AED " + Math.round(o.price*0.8)) + routeHtml(o, true);
+        h += '<div class="order-meta">Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + "</span>" +
+             (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
+        if(o.status === 1){
+          h += '<div class="order-actions"><button class="btn btn-teal" data-act="pickup" data-id="' + o.id + '">Pickup korechi</button></div>';
+        } else if(o.status === 2){
+          h += '<div class="code-entry"><input type="text" inputmode="numeric" maxlength="4" placeholder="••••" aria-label="Delivery code" id="code-' + o.id + '">' +
+               '<button class="btn btn-teal" data-act="deliver" data-id="' + o.id + '">Code diye deliver</button></div>' +
+               '<p class="err" id="err-' + o.id + '">Code mile nai — customer-er kach theke thik code-ta nao.</p>';
+        } else if(o.status === 3){
+          h += '<div class="order-meta" style="color:var(--ok);font-weight:700">Delivery complete — payout earnings-e jog hoyeche.</div>';
+        }
+        return h + "</div>";
+      }).join("");
+    }
+  }
+
+  function renderAdmin(){
+    var revenue = orders.filter(function(o){ return o.status===3; })
+                        .reduce(function(s,o){ return s+o.price; }, 0);
+    $("admin-orders").textContent = orders.length;
+    $("admin-revenue").textContent = "AED " + revenue;
+    $("admin-riders").textContent = riders.filter(function(r){ return r.status==="Online"; }).length;
+
+    var box = $("admin-order-list");
+    if(!orders.length){
+      box.innerHTML = '<div class="empty"><strong>Order nai ekhono</strong>Customer booking korlei sob order ekhane dekhabe.</div>';
+    } else {
+      box.innerHTML = orders.map(function(o){
+        return '<div class="order">' + headHtml(o, "AED " + o.price) + routeHtml(o, false) +
+          '<div class="order-meta">Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + "</span> · " +
+          esc(SIZES[o.size].label) + "</div></div>";
+      }).join("");
+    }
+
+    $("admin-rider-list").innerHTML = riders.map(function(r,i){
+      var initials = r.name.replace(/\(.*?\)/g,"").trim().split(/\s+/).slice(0,2)
+                        .map(function(w){ return w.charAt(0).toUpperCase(); }).join("") || "R";
+      return '<div class="rider-row"><div class="avatar">' + esc(initials) + '</div>' +
+        '<div class="rider-info"><div class="n">' + esc(r.name) + '</div>' +
+        '<div class="m">' + r.trips + " complete delivery</div></div>" +
+        '<span class="pill' + (r.status!=="Online" ? " off":"") + '">' + r.status + "</span>" +
+        '<button class="icon-btn" data-rider-act="toggle" data-i="' + i + '">' + (r.status==="Online" ? "Pause" : "Resume") + "</button>" +
+        '<button class="icon-btn danger" data-rider-act="remove" data-i="' + i + '" aria-label="Remove ' + esc(r.name) + '">Remove</button></div>';
+    }).join("") || '<div class="empty"><strong>Rider nai</strong>Upor theke notun rider add koro.</div>';
+  }
+
+  function render(){ renderCustomer(); renderRider(); renderAdmin(); }
+
+  /* ---- rider actions (delegated) ---- */
+  document.addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-act]");
+    if(btn){
+      var o = orders.filter(function(x){ return x.id===btn.getAttribute("data-id"); })[0];
+      if(!o) return;
+      var act = btn.getAttribute("data-act");
+      if(act === "accept"){ o.status = 1; toast(o.id + " accept hoyeche — exact address ekhon khuleche."); }
+      if(act === "pickup"){ o.status = 2; toast("Pickup confirm. Delivery-te customer-er code lagbe."); }
+      if(act === "deliver"){
+        var input = $("code-" + o.id);
+        if(input && input.value.trim() === o.code){
+          o.status = 3;
+          if(riders[0]) riders[0].trips++;
+          toast("Delivery complete! Payout earnings-e jog holo.");
+        } else {
+          var err = $("err-" + o.id);
+          if(err) err.style.display = "block";
+          return;
+        }
+      }
+      render();
+      return;
+    }
+    var rbtn = e.target.closest("button[data-rider-act]");
+    if(rbtn){
+      var i = +rbtn.getAttribute("data-i");
+      if(rbtn.getAttribute("data-rider-act") === "toggle"){
+        riders[i].status = riders[i].status === "Online" ? "Paused" : "Online";
+        toast(riders[i].name + " ekhon " + riders[i].status + ".");
+      } else {
+        toast(riders[i].name + " remove hoyeche.");
+        riders.splice(i,1);
+      }
+      render();
+    }
+  });
+
+  $("online-toggle").addEventListener("change", function(){
+    riderOnline = this.checked;
+    render();
+    toast(riderOnline ? "Online acho — job ashle dekhabe." : "Offline hoye gele.");
+  });
+
+  $("add-rider-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = $("new-rider").value.trim();
+    if(!name){ toast("Age rider-er naam likho."); return; }
+    riders.push({name:name, status:"Online", trips:0});
+    $("new-rider").value = "";
+    render();
+    toast(name + " rider hishebe add hoyeche.");
+  });
+
+  /* ---- GitHub download + copy ---- */
+  $("download-btn").addEventListener("click", function(){
+    /* Pristine copy: strip every session-generated value (orders, names,
+       addresses, codes, rider names) so nothing personal is uploaded. */
+    var clone = document.documentElement.cloneNode(true);
+    ["customer-orders","rider-available","rider-mine","admin-order-list","admin-rider-list","toast"]
+      .forEach(function(id){ var el = clone.querySelector("#"+id); if(el) el.innerHTML = ""; });
+    clone.querySelectorAll("input").forEach(function(el){
+      el.removeAttribute("value");
+      if(el.type === "checkbox") el.setAttribute("checked","");
+    });
+    clone.querySelectorAll("textarea").forEach(function(el){ el.textContent = ""; });
+    clone.querySelectorAll("select").forEach(function(el){ el.innerHTML = ""; });
+    clone.querySelectorAll(".err").forEach(function(el){ el.textContent = ""; el.removeAttribute("style"); });
+    clone.querySelectorAll(".panel").forEach(function(el){
+      el.classList.toggle("active", el.id === "panel-customer");
+    });
+    clone.querySelectorAll(".role-btn").forEach(function(el){
+      el.setAttribute("aria-selected", el.getAttribute("data-role") === "customer" ? "true" : "false");
+    });
+    clone.querySelectorAll("#size-seg button").forEach(function(el){
+      el.setAttribute("aria-pressed", el.getAttribute("data-size") === "small" ? "true" : "false");
+    });
+    ["rider-earn","admin-revenue"].forEach(function(id){
+      var el = clone.querySelector("#"+id); if(el) el.textContent = "AED 0";
+    });
+    ["rider-trips","rider-jobs","admin-orders","admin-riders"].forEach(function(id){
+      var el = clone.querySelector("#"+id); if(el) el.textContent = "0";
+    });
+    var est = clone.querySelector("#est-amt"); if(est) est.textContent = "AED 0";
+    var estMeta = clone.querySelector("#est-meta"); if(estMeta) estMeta.textContent = "—";
+    var html = "<!doctype html>\n" + clone.outerHTML;
+    var blob = new Blob([html], {type:"text/html"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "index.html";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    toast("index.html download holo — ekhon GitHub repo-te upload koro.");
+  });
+  $("copy-repo-btn").addEventListener("click", function(){
+    var done = function(){ toast("Repository naam copy hoyeche: delivery-app"); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText("delivery-app").then(done, function(){ toast("Copy hoy nai — naam-ta: delivery-app"); });
+    } else {
+      toast("Repository naam: delivery-app");
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
