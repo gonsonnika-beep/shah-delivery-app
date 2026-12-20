@@ -217,7 +217,10 @@
   .filter-row button[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
   .img-preview{width:100%;height:150px;object-fit:cover;border-radius:14px;border:1.5px dashed var(--line);display:none;margin-bottom:8px;background:var(--surface2)}
   .img-preview.logo{width:110px;height:110px}
-  input[type="file"]{width:100%;padding:10px;border:1.5px dashed var(--line);border-radius:12px;background:var(--surface2)}
+  input[type="file"]{width:100%;padding:14px 10px;border:2px dashed var(--teal);border-radius:12px;background:var(--surface2);font-size:15px;min-height:52px}
+  .img-status{font-size:13px;font-weight:700;margin-top:6px;min-height:18px;color:var(--muted)}
+  .img-status.ok{color:var(--ok)} .img-status.err{color:var(--danger)}
+  .img-url{margin-top:8px}
   input[type="number"]{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);font-size:15px}
   .rider-store{display:none;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:800}
   .rider-store img{width:38px;height:38px;border-radius:10px;object-fit:cover;display:none}
@@ -716,8 +719,8 @@
           <div class="field"><label class="f">Tagline</label><input type="text" id="set-tagline" placeholder="e.g. Fast delivery in Abu Dhabi"></div>
         </div>
         <div class="two">
-          <div class="field"><label class="f">Logo image</label><img class="img-preview logo" id="prev-logo" alt=""><input type="file" id="set-logo" accept="image/*"></div>
-          <div class="field"><label class="f">Banner / cover image</label><img class="img-preview" id="prev-banner" alt=""><input type="file" id="set-banner" accept="image/*"></div>
+          <div class="field"><label class="f">Logo image — tap to choose from gallery or camera</label><img class="img-preview logo" id="prev-logo" alt=""><input type="file" id="set-logo" accept="image/*"><div class="img-status" id="status-logo"></div><input type="url" class="img-url" id="set-logo-url" placeholder="…or paste image link (https://…)"></div>
+          <div class="field"><label class="f">Banner / cover image — tap to choose from gallery or camera</label><img class="img-preview" id="prev-banner" alt=""><input type="file" id="set-banner" accept="image/*"><div class="img-status" id="status-banner"></div><input type="url" class="img-url" id="set-banner-url" placeholder="…or paste image link (https://…)"></div>
         </div>
         <div class="two">
           <div class="field"><label class="f">Phone / WhatsApp</label><input type="tel" id="set-phone" placeholder="With country code — e.g. +971 / +880 ..."></div>
@@ -745,7 +748,7 @@
           <div class="field"><label class="f">Post text</label><textarea id="post-text" placeholder="e.g. Free delivery charge on your first order..."></textarea></div>
           <div class="two">
             <div class="field"><label class="f">Type</label><select id="post-type"><option value="Offer">🎁 Offer</option><option value="Announcement">📢 Announcement</option><option value="New Service">🆕 New Service</option></select></div>
-            <div class="field"><label class="f">Image (optional)</label><img class="img-preview" id="prev-post" alt=""><input type="file" id="post-image" accept="image/*"></div>
+            <div class="field"><label class="f">Image (optional) — gallery or camera</label><img class="img-preview" id="prev-post" alt=""><input type="file" id="post-image" accept="image/*"><div class="img-status" id="status-post"></div><input type="url" class="img-url" id="post-image-url" placeholder="…or paste image link (https://…)"></div>
           </div>
           <button class="btn btn-primary save-big" type="submit" id="post-submit">📢 POST NOW — customers will see it</button>
           <p class="err" id="post-err"></p>
@@ -1362,6 +1365,8 @@
       return;
     }
     var rejected = myApplication && myApplication.status==="rejected";
+    if(gate.querySelector("#rider-apply-form") && gate.getAttribute("data-rejected")===(rejected?"1":"0")) return;
+    gate.setAttribute("data-rejected", rejected?"1":"0");
     gate.innerHTML='<div class="card apply-card"><h2>🛵 Apply to become a rider</h2><p class="sub">'+
       (rejected?'<strong style="color:var(--danger)">Your previous application was not approved. You can apply again.</strong><br>':"")+
       'Anyone can apply. Fill in your details — <strong>only after admin approval</strong> will your Rider ID open and jobs appear.</p>'+
@@ -1371,7 +1376,7 @@
       '<div class="field"><label class="f">Vehicle *</label><select id="app-vehicle"><option>Motorcycle</option><option>Bicycle</option><option>Car</option><option>Van</option><option>On foot</option></select></div></div>'+
       '<div class="two"><div class="field"><label class="f">City *</label><input type="text" id="app-city" placeholder="City"></div>'+
       '<div class="field"><label class="f">Country *</label><input type="text" id="app-country" placeholder="Country"></div></div>'+
-      '<div class="field"><label class="f">Your photo (optional)</label><img class="img-preview logo" id="prev-rider-photo" alt=""><input type="file" id="app-photo" accept="image/*"></div>'+
+      '<div class="field"><label class="f">Your photo (optional) — gallery or camera</label><img class="img-preview logo" id="prev-rider-photo" alt=""'+(pendingRiderPhoto?' src="'+pendingRiderPhoto+'" style="display:block"':'')+'><input type="file" id="app-photo" accept="image/*"><div class="img-status" id="status-rider-photo">'+(pendingRiderPhoto?'✅ Photo ready':'')+'</div></div>'+
       '<button class="btn btn-primary save-big" type="submit">📨 Send application to admin</button>'+
       '<p class="err" id="app-err"></p></form>'+
       (isAdminUser(currentUser)?'<div class="order-actions"><button type="button" class="btn btn-teal" id="self-approve">✅ I am admin — approve myself as rider</button></div>':"")+
@@ -1380,6 +1385,7 @@
     if(form) form.addEventListener("submit",function(e){
       e.preventDefault();
       var err=$("app-err"); err.style.display="none";
+      if(imgProcessing>0){ err.textContent="⏳ Photo is still preparing — wait for the green ✅ Photo ready message, then send again."; err.style.display="block"; return; }
       var name=$("app-name").value.trim(), phone=$("app-phone").value.trim(),
           city=$("app-city").value.trim(), country=$("app-country").value.trim();
       if(!name||phone.replace(/\D/g,"").length<7||!city||!country){
@@ -1394,7 +1400,7 @@
         .catch(function(e){ err.textContent="Application failed: "+e.message; err.style.display="block"; });
     });
     var ph=$("app-photo");
-    if(ph) ph.addEventListener("change",function(){ if(this.files[0]) compressImage(this.files[0],400,function(d){ if(d){pendingRiderPhoto=d;$("prev-rider-photo").src=d;$("prev-rider-photo").style.display="block";} }); });
+    if(ph) ph.addEventListener("change",function(){ pickImage(this,"prev-rider-photo","status-rider-photo",512,350*1024,function(d){pendingRiderPhoto=d;}); });
     var sa=$("self-approve");
     if(sa) sa.addEventListener("click",function(){
       db.collection("riders").doc(currentUser.uid).set({
@@ -1799,8 +1805,10 @@
     $("set-currency").value=store.currency||"AED";
     $("set-base").value=store.basePrice!=null?store.basePrice:12;
     $("set-perkm").value=store.perKm!=null?store.perKm:1.8;
-    $("prev-logo").src=store.logo||"shah-logo.png"; $("prev-logo").style.display="block";
-    if(store.banner){ $("prev-banner").src=store.banner; $("prev-banner").style.display="block"; }
+    if(pendingLogo===null){ $("prev-logo").src=store.logo||"shah-logo.png"; $("prev-logo").style.display="block"; }
+    if(pendingBanner===null && store.banner){ $("prev-banner").src=store.banner; $("prev-banner").style.display="block"; }
+    if(store.logo && /^https?:/.test(store.logo)) $("set-logo-url").value=store.logo;
+    if(store.banner && /^https?:/.test(store.banner)) $("set-banner-url").value=store.banner;
     updateEstimate(); if(window.__pv)window.__pv();
   }
   function listenStore(){
@@ -1809,23 +1817,77 @@
       applyStore();
     }, function(err){ storeErr=err.message; console.warn("Store settings:",err.message); applyStore(); renderDiag(); });
   }
-  function compressImage(file, maxW, cb){
-    var img=new Image(), url=URL.createObjectURL(file);
-    img.onload=function(){
-      var scale=Math.min(1, maxW/img.width), w=Math.round(img.width*scale), h=Math.round(img.height*scale);
-      var cv=document.createElement("canvas"); cv.width=w; cv.height=h;
-      cv.getContext("2d").drawImage(img,0,0,w,h);
-      URL.revokeObjectURL(url);
-      var q=0.82, out=cv.toDataURL("image/jpeg",q);
-      while(out.length>700*1024 && q>0.35){ q-=0.12; out=cv.toDataURL("image/jpeg",q); }
-      if(out.length>700*1024){ toast("That image is too large — please use a smaller image."); cb(null); return; }
+  var imgProcessing = 0;
+  function imgStatus(id,msg,cls){ var el=$(id); if(el){ el.textContent=msg||""; el.className="img-status"+(cls?" "+cls:""); } }
+  function compressImage(file, maxDim, maxChars, cb, statusId){
+    if(!file){ cb(null); return; }
+    if(file.type && file.type.indexOf("image/")!==0 && !/\.(heic|heif|jpg|jpeg|png|webp)$/i.test(file.name||"")){
+      imgStatus(statusId,"❌ That is not an image file. Please choose a JPG or PNG photo.","err");
+      toast("❌ Not an image file — choose a JPG/PNG photo."); cb(null); return;
+    }
+    imgProcessing++;
+    imgStatus(statusId,"⏳ Preparing photo… please wait","");
+    var url=URL.createObjectURL(file);
+    var done=false;
+    function finish(out,errMsg){
+      if(done) return; done=true; imgProcessing--; URL.revokeObjectURL(url);
+      if(out){ imgStatus(statusId,"✅ Photo ready ("+Math.round(out.length*3/4096)+" KB) — now press SAVE / POST below.","ok"); }
+      else { imgStatus(statusId,"❌ "+(errMsg||"Photo could not be read. Try a JPG/PNG photo, or paste an image link below."),"err"); toast("❌ Photo failed — try JPG/PNG or paste a link."); }
       cb(out);
-    };
-    img.onerror=function(){ toast("Could not read that image."); cb(null); };
-    img.src=url;
+    }
+    function draw(src,w0,h0){
+      try{
+        var dim=maxDim, out="";
+        for(var attempt=0; attempt<6; attempt++){
+          var scale=Math.min(1, dim/Math.max(w0,h0));
+          var w=Math.max(1,Math.round(w0*scale)), h=Math.max(1,Math.round(h0*scale));
+          var cv=document.createElement("canvas"); cv.width=w; cv.height=h;
+          var ctx=cv.getContext("2d"); ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,w,h);
+          ctx.drawImage(src,0,0,w,h);
+          var q=0.85; out=cv.toDataURL("image/jpeg",q);
+          while(out.length>maxChars && q>0.3){ q-=0.1; out=cv.toDataURL("image/jpeg",q); }
+          if(out.length<=maxChars) break;
+          dim=Math.round(dim*0.7);
+        }
+        if(!out || out.length>maxChars){ finish(null,"Photo is still too large after shrinking. Please use a smaller photo or paste an image link."); return; }
+        finish(out);
+      }catch(e){ finish(null,"Photo could not be processed ("+e.message+"). Try another photo."); }
+    }
+    function viaImage(){
+      var img=new Image();
+      img.onload=function(){ draw(img,img.naturalWidth||img.width,img.naturalHeight||img.height); };
+      img.onerror=function(){ finish(null,"This photo type could not be opened (HEIC photos sometimes fail). Take a screenshot of it, or choose a JPG/PNG."); };
+      img.src=url;
+    }
+    if(window.createImageBitmap){
+      createImageBitmap(file,{imageOrientation:"from-image"}).then(function(bmp){ draw(bmp,bmp.width,bmp.height); }).catch(viaImage);
+    } else viaImage();
   }
-  $("set-logo").addEventListener("change",function(){ if(this.files[0]) compressImage(this.files[0],400,function(d){ if(d){pendingLogo=d;$("prev-logo").src=d;$("prev-logo").style.display="block";} }); });
-  $("set-banner").addEventListener("change",function(){ if(this.files[0]) compressImage(this.files[0],1200,function(d){ if(d){pendingBanner=d;$("prev-banner").src=d;$("prev-banner").style.display="block";} }); });
+  function pickImage(input, previewId, statusId, maxDim, maxChars, setter){
+    var file=input.files && input.files[0];
+    input.value=""; /* allow picking the same file again */
+    if(!file) return;
+    var prev=$(previewId);
+    try{ var u=URL.createObjectURL(file); prev.src=u; prev.style.display="block"; }catch(e){}
+    imgStatus(statusId,"⏳ Preparing photo… please wait","");
+    compressImage(file,maxDim,maxChars,function(d){
+      if(d){ setter(d); prev.src=d; prev.style.display="block"; }
+    },statusId);
+  }
+  function urlImage(input, previewId, statusId, setter){
+    var v=input.value.trim();
+    if(!v) return;
+    if(!/^(https?:\/\/|data:image\/)/i.test(v)){
+      imgStatus(statusId,"❌ Link must start with https:// — or choose a photo above.","err"); return;
+    }
+    setter(v);
+    var prev=$(previewId); prev.src=v; prev.style.display="block";
+    imgStatus(statusId,"✅ Image link set — now press SAVE / POST below.","ok");
+  }
+  $("set-logo").addEventListener("change",function(){ pickImage(this,"prev-logo","status-logo",512,350*1024,function(d){pendingLogo=d;}); });
+  $("set-banner").addEventListener("change",function(){ pickImage(this,"prev-banner","status-banner",800,500*1024,function(d){pendingBanner=d;}); });
+  $("set-logo-url").addEventListener("change",function(){ urlImage(this,"prev-logo","status-logo",function(d){pendingLogo=d;}); });
+  $("set-banner-url").addEventListener("change",function(){ urlImage(this,"prev-banner","status-banner",function(d){pendingBanner=d; updatePreview();}); });
   $("admin-filters").addEventListener("click",function(e){
     var b=e.target.closest("button[data-filter]"); if(!b) return;
     adminFilter=b.getAttribute("data-filter");
@@ -1850,6 +1912,9 @@
   $("store-form").addEventListener("submit",function(e){
     e.preventDefault();
     var err=$("store-err"), ok=$("store-ok"); err.style.display="none"; ok.style.display="none";
+    if(imgProcessing>0){ err.textContent="⏳ Photo is still preparing — wait for the green ✅ Photo ready message, then press SAVE again."; err.style.display="block"; return; }
+    var _logoLen=(pendingLogo!==null?pendingLogo:(store.logo||"")).length, _bannerLen=(pendingBanner!==null?pendingBanner:(store.banner||"")).length;
+    if(_logoLen+_bannerLen>850*1024){ err.textContent="❌ Logo + banner together are too large to save. Use a smaller banner photo, or paste an image link instead."; err.style.display="block"; return; }
     if(!currentUser || !isAdminUser(currentUser)){ err.textContent="Cannot save — you are logged in as "+(currentUser?currentUser.email:"nobody")+". Log in with the admin email "+ADMIN_EMAIL+" to save."; err.style.display="block"; return; }
     var data={ name:$("set-name").value.trim()||"Shah Delivery", tagline:$("set-tagline").value.trim(),
       phone:$("set-phone").value.trim(), hours:$("set-hours").value.trim(), address:$("set-address").value.trim(),
@@ -1858,7 +1923,7 @@
       logo:pendingLogo!==null?pendingLogo:(store.logo||""), banner:pendingBanner!==null?pendingBanner:(store.banner||""),
       updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
     db.collection("settings").doc("store").set(data,{merge:true}).then(function(){
-      pendingLogo=null; pendingBanner=null;
+      pendingLogo=null; pendingBanner=null; imgStatus("status-logo","✅ Saved","ok"); imgStatus("status-banner","✅ Saved","ok");
       ok.textContent="✅ Store saved! Customers see it right away."; ok.style.display="block";
       toast("Store settings saved 🎉");
     }).catch(function(e){
@@ -1921,7 +1986,8 @@
       renderPosts();
     },function(err){ console.warn("Posts:",err.message); toast("⚠️ Posts failed to load: "+err.message); });
   }
-  $("post-image").addEventListener("change",function(){ if(this.files[0]) compressImage(this.files[0],1000,function(d){ if(d){pendingPostImage=d;$("prev-post").src=d;$("prev-post").style.display="block";} }); });
+  $("post-image").addEventListener("change",function(){ pickImage(this,"prev-post","status-post",800,500*1024,function(d){pendingPostImage=d;}); });
+  $("post-image-url").addEventListener("change",function(){ urlImage(this,"prev-post","status-post",function(d){pendingPostImage=d;}); });
   $("post-form").addEventListener("submit",function(e){
     e.preventDefault();
     var err=$("post-err"), ok=$("post-ok"); err.style.display="none"; ok.style.display="none";
@@ -1929,6 +1995,7 @@
       err.textContent="❌ Cannot post — you are logged in as "+(currentUser?currentUser.email:"nobody")+". Log in with an admin email: arafi3366@gmail.com / gonsonnika@gmail.com.";
       err.style.display="block"; toast("❌ Post failed — admin login needed."); return;
     }
+    if(imgProcessing>0){ err.textContent="⏳ Photo is still preparing — wait for the green ✅ Photo ready message, then press POST again."; err.style.display="block"; return; }
     var title=$("post-title").value.trim();
     if(!title){ err.textContent="Please write a post title first."; err.style.display="block"; return; }
     var btn=$("post-submit"); btn.disabled=true; btn.textContent="Posting…";
@@ -1937,7 +2004,7 @@
       authorEmail:currentUser.email||""})
     .then(function(){
       btn.disabled=false; btn.textContent="📢 POST NOW — customers will see it";
-      pendingPostImage=null; $("post-form").reset(); $("prev-post").style.display="none";
+      pendingPostImage=null; $("post-form").reset(); $("prev-post").style.display="none"; imgStatus("status-post","✅ Posted","ok");
       ok.textContent="✅ Posted! Customers see it right away."; ok.style.display="block";
       toast("📢 Post is live — customers can see it 🎉");
     }).catch(function(e){
