@@ -490,7 +490,7 @@
   body.role-rider .new-order{border-radius:28px;border-color:#e2eaf3}
   body.role-rider .new-order .no-map,body.role-rider .job-map{height:300px!important}
   body.role-rider .decline-btn{color:#d92d20;font-weight:900}
-  body.role-rider .rider-tabs button[aria-selected="true"]{background:#0b63e5;color:#fff;border-color:#0b63e5}
+  body.role-rider .rider-tabs button[aria-selected="true"],body.role-customer .rider-tabs button[aria-selected="true"]{background:#0b63e5;color:#fff;border-color:#0b63e5}
   @media(max-width:560px){body.role-customer .full-map{height:300px}}
 
 /* ===== Q-Move reference redesign ===== */
@@ -773,6 +773,15 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
       <div class="card">
         <h2>My orders</h2>
         <p class="sub">Live tracking appears here after booking. Only you see the delivery code — tell it to the rider when you receive the parcel.</p>
+        <div class="rider-tabs" id="customer-tabs" role="tablist">
+          <button type="button" data-ctab="live" aria-selected="true">🔴 Live Orders (<span id="ctab-live-n">0</span>)</button>
+          <button type="button" data-ctab="history" aria-selected="false">🗂️ Completed / History (<span id="ctab-history-n">0</span>)</button>
+        </div>
+        <div class="rider-tabs" id="customer-history-tabs" role="tablist" style="display:none;margin-top:0">
+          <button type="button" data-chist="all" aria-selected="true">All (<span id="chist-all-n">0</span>)</button>
+          <button type="button" data-chist="delivered" aria-selected="false">✅ Delivered (<span id="chist-delivered-n">0</span>)</button>
+          <button type="button" data-chist="cancelled" aria-selected="false">❌ Cancelled (<span id="chist-cancelled-n">0</span>)</button>
+        </div>
         <div id="customer-orders"></div>
       </div>
     </div>
@@ -1093,6 +1102,8 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
   var size = "small";
   var riderOnline = true;
   var riderTab = "new";
+  var customerTab = "live";
+  var customerHist = "all";
   var riders = [
     {name:"You (main rider)", status:"Online", trips:0},
     {name:"Demo Rider 2", status:"Online", trips:0},
@@ -1644,14 +1655,30 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
     var box = $("customer-orders");
     var mine = currentUser ? orders.filter(function(o){ return o.customerUid===currentUser.uid; }) : [];
     if(!currentUser){
+      ["ctab-live-n","ctab-history-n","chist-all-n","chist-delivered-n","chist-cancelled-n"].forEach(function(id){ if($(id)) $(id).textContent="0"; });
       box.innerHTML = '<div class="empty"><strong>Please log in</strong>Your orders appear here after login — nobody else can see them.</div>';
       return;
     }
-    if(!mine.length){
-      box.innerHTML = '<div class="empty"><strong>No orders yet</strong>Book your first parcel from the form — tracking will appear here.</div>';
+    var live = mine.filter(function(o){ return o.status>=0 && o.status<=3; });
+    var delivered = mine.filter(function(o){ return o.status===4; });
+    var cancelled = mine.filter(function(o){ return o.status===5; });
+    var history = delivered.concat(cancelled);
+    if($("ctab-live-n")) $("ctab-live-n").textContent = live.length;
+    if($("ctab-history-n")) $("ctab-history-n").textContent = history.length;
+    if($("chist-all-n")) $("chist-all-n").textContent = history.length;
+    if($("chist-delivered-n")) $("chist-delivered-n").textContent = delivered.length;
+    if($("chist-cancelled-n")) $("chist-cancelled-n").textContent = cancelled.length;
+    Array.prototype.forEach.call(document.querySelectorAll("#customer-tabs button"),function(x){x.setAttribute("aria-selected",x.getAttribute("data-ctab")===customerTab?"true":"false");});
+    Array.prototype.forEach.call(document.querySelectorAll("#customer-history-tabs button"),function(x){x.setAttribute("aria-selected",x.getAttribute("data-chist")===customerHist?"true":"false");});
+    var histBox=$("customer-history-tabs"); if(histBox) histBox.style.display = customerTab==="history" ? "" : "none";
+    var shown = customerTab==="live" ? live : (customerHist==="delivered" ? delivered : customerHist==="cancelled" ? cancelled : history);
+    if(!shown.length){
+      box.innerHTML = customerTab==="live"
+        ? '<div class="empty"><strong>No live orders</strong>Book a parcel from the form — live tracking will appear here. Finished orders are in Completed / History.</div>'
+        : '<div class="empty"><strong>Nothing in history yet</strong>Delivered and cancelled orders will appear here.</div>';
       return;
     }
-    box.innerHTML = mine.map(function(o){
+    box.innerHTML = shown.map(function(o){
       var h = '<div class="order">' + headHtml(o, (o.currency||cur()) + " " + o.price) + routeHtml(o, true);
       h += '<div class="order-meta">' + esc((SIZES[o.size]||SIZES.small).label) +
            (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
@@ -1993,6 +2020,10 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
 
   /* ---- rider actions (delegated) ---- */
   document.addEventListener("click", function(e){
+    var ctab = e.target.closest("button[data-ctab]");
+    if(ctab){ customerTab = ctab.getAttribute("data-ctab"); renderCustomer(); setTimeout(initOrderMaps,80); return; }
+    var chist = e.target.closest("button[data-chist]");
+    if(chist){ customerHist = chist.getAttribute("data-chist"); renderCustomer(); setTimeout(initOrderMaps,80); return; }
     var rtab = e.target.closest("button[data-rtab]");
     if(rtab){ riderTab = rtab.getAttribute("data-rtab"); renderRider(); setTimeout(initOrderMaps,80); return; }
     var cbtn = e.target.closest("button[data-customer-cancel]");
