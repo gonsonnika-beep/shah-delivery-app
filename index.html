@@ -328,7 +328,7 @@
   .ring::before{content:"";position:absolute;inset:6px;background:var(--surface);border-radius:50%}
   .ring span{position:relative;z-index:1}
   .call-btn{display:inline-flex;align-items:center;gap:8px;background:#25d366;color:#fff;font-weight:800;border-radius:999px;padding:10px 18px;text-decoration:none;font-size:14px}
-  .task-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:16px}
+  .rider-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.rider-tabs button{flex:1;min-width:120px;padding:13px 8px;border-radius:14px;border:2px solid #d7e3e0;background:#fff;font-weight:800;cursor:pointer}.rider-tabs button[aria-selected="true"]{background:#f97316;color:#fff;border-color:#f97316}.bank-card{background:linear-gradient(135deg,#0f2a5c,#1d6fb8);color:#fff;border-radius:20px;padding:20px}.bank-card input{background:#fff}.task-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:16px}
   .task-tabs button{border:0;background:transparent;border-radius:999px;padding:10px 2px;font-weight:800;font-size:13px;color:var(--muted);min-height:44px}
   .task-tabs button[aria-selected="true"]{background:#2b4c9b;color:#fff}
 
@@ -695,13 +695,19 @@
             <span class="track"></span>
           </label>
         </div>
-        <h3>New jobs</h3>
-        <p class="sub">Before accepting you only see the area and payout. The customer number stays masked; the exact address opens after you accept.</p>
+        <h3>My Orders</h3>
+        <p class="sub">Choose a tab: new jobs, running deliveries, delivered, or cancelled.</p>
+        <div class="rider-tabs" id="rider-tabs" role="tablist">
+          <button type="button" data-rtab="new" aria-selected="true">🆕 New Jobs (<span id="rtab-new-n">0</span>)</button>
+          <button type="button" data-rtab="running" aria-selected="false">🛵 Running (<span id="rtab-running-n">0</span>)</button>
+          <button type="button" data-rtab="delivered" aria-selected="false">✅ Delivered (<span id="rtab-delivered-n">0</span>)</button>
+          <button type="button" data-rtab="cancelled" aria-selected="false">❌ Cancelled (<span id="rtab-cancelled-n">0</span>)</button>
+        </div>
         <div id="rider-available"></div>
       </div>
-      <div class="card">
-        <h2>My deliveries</h2>
-        <p class="sub">Accepted jobs appear here. Pick up, then confirm delivery with the customer's 4-digit code.</p>
+      <div class="card" id="rider-mine-card">
+        <h2 id="rider-mine-title">My deliveries</h2>
+        <p class="sub" id="rider-mine-sub">Accepted jobs appear here. Pick up, then confirm delivery with the customer's 4-digit code.</p>
         <div id="rider-mine"></div>
       </div>
     </div>
@@ -716,12 +722,14 @@
       <button type="button" data-sec="orders" aria-selected="false"><span class="ic">📦</span><span>Orders<span class="nav-badge" id="admin-orders-badge" style="display:none">0</span></span></button>
       <button type="button" data-sec="riders" aria-selected="false"><span class="ic">🛵</span>Riders</button>
       <button type="button" data-sec="posts" aria-selected="false"><span class="ic">📢</span>Create Post</button>
+      <button type="button" data-sec="bank" aria-selected="false"><span class="ic">🏦</span>Bank Account</button>
       <button type="button" data-sec="settings" aria-selected="false"><span class="ic">🎨</span>Store Settings</button>
     </nav>
     <div class="admin-alert" id="admin-alert" style="display:none"></div>
     <div class="big-actions">
       <button type="button" id="admin-place-order" style="background:#f97316;color:#fff">➕ Place an Order</button>
       <button type="button" id="admin-goto-store" style="background:#2b4c9b;color:#fff">🎨 Store Settings / Settings</button>
+      <button type="button" id="admin-goto-bank" style="background:#0f766e;color:#fff">🏦 Bank Account Details</button>
       <button type="button" id="admin-goto-posts" class="wide" style="background:#e67e22;color:#fff">📢 Create Post — customers will see it</button>
     </div>
     <div class="admin-sec active" id="admin-sec-dashboard">
@@ -747,6 +755,27 @@
       <div class="stat"><div class="v" id="admin-done">0</div><div class="k">Delivered</div></div>
     </div>
       <div class="recent-card"><h3 style="margin:0 0 4px;font-size:18px">📦 Recent orders</h3><p class="sub">Latest 5 orders — go to Orders to see all</p><div id="admin-recent"></div></div>
+    </div>
+    <div class="admin-sec" id="admin-sec-bank">
+      <div class="card bank-card">
+        <h2>🏦 Bank Account</h2>
+        <p class="sub" style="color:#dbeafe">Add your bank account here. Customers who choose <strong>Bank Transfer</strong> will see these details after placing an order.</p>
+        <form id="bank-form">
+          <div class="two">
+            <div class="field"><label class="f" style="color:#fff">Bank name</label><input type="text" id="bank-name" placeholder="e.g. Emirates NBD / City Bank"></div>
+            <div class="field"><label class="f" style="color:#fff">Account holder name</label><input type="text" id="bank-holder" placeholder="Name on the account"></div>
+          </div>
+          <div class="field"><label class="f" style="color:#fff">Account number / IBAN</label><input type="text" id="bank-number" placeholder="e.g. AE07 0331 2345 6789 0123 456"></div>
+          <div class="two">
+            <div class="field"><label class="f" style="color:#fff">Branch (optional)</label><input type="text" id="bank-branch" placeholder="Branch name"></div>
+            <div class="field"><label class="f" style="color:#fff">SWIFT / BIC (optional)</label><input type="text" id="bank-swift" placeholder="SWIFT code"></div>
+          </div>
+          <div class="field"><label class="f" style="color:#fff">Payment instructions</label><textarea id="bank-note" placeholder="e.g. Transfer before delivery and send receipt on WhatsApp with order ID."></textarea></div>
+          <div class="preview-box" style="background:#fff;color:#123"><div style="font-weight:800;margin-bottom:8px">👀 Customer will see</div><div id="bank-preview">Bank details are not set yet.</div></div>
+          <button class="btn btn-primary save-big" type="submit" style="margin-top:14px;background:#f97316">💾 SAVE BANK ACCOUNT</button>
+          <p class="err" id="bank-err"></p><p class="sub" id="bank-ok" style="display:none;color:#bbf7d0;font-weight:800"></p>
+        </form>
+      </div>
     </div>
     <div class="admin-sec" id="admin-sec-settings">
     <div class="card" id="store-settings-card" style="margin-bottom:16px">
@@ -781,6 +810,7 @@
           <div class="field"><label class="f">Account name</label><input type="text" id="set-bank-accname" placeholder="Account holder name"></div>
         </div>
         <div class="field"><label class="f">Account number / IBAN</label><input type="text" id="set-bank-acc" placeholder="e.g. AE07 0331 2345 6789 0123 456"></div>
+        <div class="two"><div class="field"><label class="f">Branch (optional)</label><input type="text" id="set-bank-branch" placeholder="Branch name"></div><div class="field"><label class="f">SWIFT / BIC (optional)</label><input type="text" id="set-bank-swift" placeholder="SWIFT code"></div></div>
         <div class="field"><label class="f">Payment instructions (shown to customer)</label><textarea id="set-pay-note" placeholder="e.g. Transfer before delivery and send the receipt on WhatsApp with your order ID."></textarea></div>
         <p class="sub" style="background:#fff8e6;border:1.5px solid #f5a623;border-radius:12px;padding:11px 13px"><strong>Note:</strong> Online card payment inside the app needs a payment gateway account (Stripe / Telr / etc.) with fees and business documents. That can be added later — COD, bank transfer and card-on-delivery work now with no extra cost.</p>
         <div class="preview-box"><div style="font-weight:800;margin-bottom:8px">👀 Customer preview</div><img id="preview-banner" alt="" style="display:none"><div id="preview-name" style="font-size:26px;font-weight:900;margin-top:8px">Delivery App</div><div id="preview-tagline" class="sub"></div><div id="preview-announce" style="font-weight:700"></div></div>
@@ -940,6 +970,7 @@
   var seq = 1001;
   var size = "small";
   var riderOnline = true;
+  var riderTab = "new";
   var riders = [
     {name:"You (main rider)", status:"Online", trips:0},
     {name:"Demo Rider 2", status:"Online", trips:0},
@@ -959,7 +990,7 @@
   var auth = firebase.auth();
   var db = firebase.firestore();
   var currentUser = null;
-  var store = {name:"Shah Delivery",tagline:"Fast delivery — worldwide 🌍",logo:"",banner:"",phone:"",hours:"",address:"",announce:"",basePrice:12,perKm:1.8,payCod:true,payBank:true,payCard:false,bankName:"",bankAccName:"",bankAcc:"",payNote:""};
+  var store = {name:"Shah Delivery",tagline:"Fast delivery — worldwide 🌍",logo:"",banner:"",phone:"",hours:"",address:"",announce:"",basePrice:12,perKm:1.8,payCod:true,payBank:true,payCard:false,bankName:"",bankAccName:"",bankAcc:"",bankBranch:"",bankSwift:"",payNote:""};
   var adminFilter = "all";
   var pendingLogo = null, pendingBanner = null, pendingPostImage = null;
   var posts = []; var listenErr = ""; var storeErr = "";
@@ -1043,6 +1074,8 @@
     if(store.bankName) lines.push("Bank: <strong>"+esc(store.bankName)+"</strong>");
     if(store.bankAccName) lines.push("Account name: <strong>"+esc(store.bankAccName)+"</strong>");
     if(store.bankAcc) lines.push("Account / IBAN: <strong>"+esc(store.bankAcc)+"</strong>");
+    if(store.bankBranch) lines.push("Branch: <strong>"+esc(store.bankBranch)+"</strong>");
+    if(store.bankSwift) lines.push("SWIFT / BIC: <strong>"+esc(store.bankSwift)+"</strong>");
     if(!lines.length) lines.push("Bank details are not set yet — please contact the store"+(store.phone?" ("+esc(store.phone)+")":"")+".");
     if(store.payNote) lines.push(esc(store.payNote));
     lines.push("Use your order ID <strong>"+esc(o.id)+"</strong> as the transfer reference.");
@@ -1390,7 +1423,7 @@
   /* ---- order card builders ---- */
   function timeline(o){
     var h = '<div class="timeline">';
-    if(o.status===5) return '<div class="order-meta" style="color:#c0392b;font-weight:800">❌ Admin cancelled this order. Call the store if needed.</div>';
+    if(o.status===5) return '<div class="order-meta" style="color:#c0392b;font-weight:800">❌ This order was cancelled.</div>';
     STATUS.forEach(function(s,i){
       h += '<div class="tl' + (i<=o.status ? " on":"") + '">' + s + "</div>";
     });
@@ -1443,6 +1476,9 @@
       h += "</div>";
       if(o.status <= 3){
         h += '<div class="code-box"><div class="lbl">Delivery code — tell it to the rider when you receive the parcel. Do not share it with anyone else.</div><div class="code">' + (o.code || "••••") + "</div></div>";
+      }
+      if(o.status===0 || o.status===1){
+        h += '<div class="order-actions"><button type="button" class="btn" data-customer-cancel="'+o.id+'" style="flex:1;min-height:52px;background:#c0392b;color:#fff;font-weight:800">❌ Cancel Order</button></div><div class="order-meta">Wrong order? You can cancel before a rider accepts it.</div>';
       }
       h += timeline(o) + "</div>";
       return h;
@@ -1529,8 +1565,22 @@
       ? "You are online — new jobs will appear and your live location is shared with admin and your customer."
       : "You are offline — no jobs, and your live location is not shared.";
 
+    var running = mine.filter(function(o){return o.status===2||o.status===3;});
+    var delivered = mine.filter(function(o){return o.status===4;});
+    var cancelledMine = mine.filter(function(o){return o.status===5;});
+    var declinedIds = declinedJobs();
+    var cancelledCount = cancelledMine.length + declinedIds.length;
+    if($("rtab-new-n")) $("rtab-new-n").textContent = riderOnline ? avail.filter(function(o){return declinedIds.indexOf(o.id)===-1;}).length : 0;
+    if($("rtab-running-n")) $("rtab-running-n").textContent = running.length;
+    if($("rtab-delivered-n")) $("rtab-delivered-n").textContent = delivered.length;
+    if($("rtab-cancelled-n")) $("rtab-cancelled-n").textContent = cancelledCount;
+    Array.prototype.forEach.call(document.querySelectorAll("#rider-tabs button"),function(x){x.setAttribute("aria-selected",x.getAttribute("data-rtab")===riderTab?"true":"false");});
     var box = $("rider-available");
     var declined = declinedJobs();
+    box.style.display = riderTab==="new" ? "" : "none";
+    var mineCard=$("rider-mine-card"); if(mineCard) mineCard.style.display = riderTab==="new" ? "none" : "";
+    if($("rider-mine-title")) $("rider-mine-title").textContent = riderTab==="running"?"🛵 Running deliveries":riderTab==="delivered"?"✅ Delivered orders":riderTab==="cancelled"?"❌ Cancelled orders":"My deliveries";
+    if($("rider-mine-sub")) $("rider-mine-sub").textContent = riderTab==="running"?"Pick up, then confirm delivery with the customer code.":riderTab==="delivered"?"Completed deliveries and payout.":riderTab==="cancelled"?"Orders cancelled by customer/admin, plus jobs you declined.":"";
     var shownAvail = avail.filter(function(o){ return declined.indexOf(o.id)===-1; });
     if(!riderOnline){
       box.innerHTML = '<div class="empty"><strong>You are offline</strong>Turn the online switch on to get jobs.</div>';
@@ -1560,10 +1610,11 @@
     }
 
     var mbox = $("rider-mine");
-    if(!mine.length){
-      mbox.innerHTML = '<div class="empty"><strong>No accepted jobs</strong>Accept a new job and complete the delivery from here.</div>';
+    var tabMine = riderTab==="running"?running:riderTab==="delivered"?delivered:riderTab==="cancelled"?cancelledMine:mine;
+    if(!tabMine.length){
+      mbox.innerHTML = '<div class="empty"><strong>Nothing here yet</strong>'+(riderTab==="cancelled"&&declinedIds.length?declinedIds.length+" job(s) you declined. <br><button class=\"btn btn-ghost btn-sm\" data-act=\"undecline\" style=\"margin-top:10px\">Show declined jobs again</button>":"Orders in this tab will appear here.")+'</div>';
     } else {
-      mbox.innerHTML = mine.map(function(o){
+      mbox.innerHTML = tabMine.map(function(o){
         var h = '<div class="order">' + headHtml(o, "Payout " + (o.currency||cur()) + " " + Math.round(o.price*0.8)) + routeHtml(o, true);
         h += '<div class="order-meta">Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + "</span><br>" + payBadgeHtml(o) +
              (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
@@ -1583,7 +1634,8 @@
                '<button class="btn btn-teal" data-act="deliver" data-id="' + o.id + '">Deliver with code</button></div>' +
                '<p class="err" id="err-' + o.id + '">Wrong code — ask the customer for the correct code.</p>';
         } else if(o.status === 4){
-          h += '<div class="order-meta" style="color:var(--ok);font-weight:700">Delivery complete — payout added to your earnings.</div>';
+          h += '<div class="order-meta" style="color:var(--ok);font-weight:700">✅ Delivery complete — payout added to your earnings.</div>';
+        } else if(o.status === 5){
         }
         return h + "</div>";
       }).join("");
@@ -1742,6 +1794,19 @@
 
   /* ---- rider actions (delegated) ---- */
   document.addEventListener("click", function(e){
+    var rtab = e.target.closest("button[data-rtab]");
+    if(rtab){ riderTab = rtab.getAttribute("data-rtab"); renderRider(); setTimeout(initOrderMaps,80); return; }
+    var cbtn = e.target.closest("button[data-customer-cancel]");
+    if(cbtn){
+      var co = orders.filter(function(x){ return x.id===cbtn.getAttribute("data-customer-cancel"); })[0];
+      if(!co || !currentUser || co.customerUid!==currentUser.uid){ toast("You can only cancel your own order."); return; }
+      if(co.status!==0 && co.status!==1){ toast("This order can no longer be cancelled — a rider has accepted it. Please call the store."); return; }
+      if(confirm("Cancel this order?\n\nOrder: "+co.id+"\nAdmin and riders will see it as cancelled. This cannot be undone."))
+        db.collection("orders").doc(co.docId).update({status:5})
+          .then(function(){ toast("❌ Order cancelled."); })
+          .catch(function(err){ toast("Cancel failed: "+err.message); });
+      return;
+    }
     var btn = e.target.closest("button[data-act]");
     if(btn && btn.getAttribute("data-act")==="decline"){
       var did=btn.getAttribute("data-id"), list=declinedJobs();
@@ -1943,7 +2008,7 @@
     var rl=$("rider-store-logo");
     rl.src=store.logo||"shah-logo.png"; rl.style.display="block";
     /* fill admin form (only if not typing) */
-    if(document.activeElement && document.activeElement.closest && document.activeElement.closest("#store-form")) return;
+    if(document.activeElement && document.activeElement.closest && (document.activeElement.closest("#store-form")||document.activeElement.closest("#bank-form"))) { updateBankPreview(); return; }
     $("set-name").value=store.name||"Shah Delivery"; $("set-tagline").value=store.tagline||"";
     $("set-phone").value=store.phone||""; $("set-hours").value=store.hours||"";
     $("set-address").value=store.address||""; $("set-announce").value=store.announce||"";
@@ -1954,7 +2019,10 @@
     $("set-bank-name").value=store.bankName||"";
     $("set-bank-accname").value=store.bankAccName||"";
     $("set-bank-acc").value=store.bankAcc||"";
+    if($("set-bank-branch")) $("set-bank-branch").value=store.bankBranch||"";
+    if($("set-bank-swift")) $("set-bank-swift").value=store.bankSwift||"";
     $("set-pay-note").value=store.payNote||"";
+    if($("bank-name")){ $("bank-name").value=store.bankName||""; $("bank-holder").value=store.bankAccName||""; $("bank-number").value=store.bankAcc||""; $("bank-branch").value=store.bankBranch||""; $("bank-swift").value=store.bankSwift||""; $("bank-note").value=store.payNote||""; updateBankPreview(); }
     $("set-base").value=store.basePrice!=null?store.basePrice:12;
     $("set-perkm").value=store.perKm!=null?store.perKm:1.8;
     if(pendingLogo===null){ $("prev-logo").src=store.logo||"shah-logo.png"; $("prev-logo").style.display="block"; }
@@ -2051,7 +2119,7 @@
     var b=e.target.closest("button[data-sec]"); if(!b) return;
     var sec=b.getAttribute("data-sec");
     Array.prototype.forEach.call(this.querySelectorAll("button"),function(x){ x.setAttribute("aria-selected",x===b?"true":"false"); });
-    ["dashboard","orders","riders","posts","settings"].forEach(function(k){
+    ["dashboard","orders","riders","posts","bank","settings"].forEach(function(k){
       $("admin-sec-"+k).classList.toggle("active", k===sec);
     });
     window.scrollTo({top:0,behavior:"smooth"});
@@ -2077,7 +2145,7 @@
       logo:pendingLogo!==null?pendingLogo:(store.logo||""), banner:pendingBanner!==null?pendingBanner:(store.banner||""),
       payCod:$("set-pay-cod").checked, payBank:$("set-pay-bank").checked, payCard:$("set-pay-card").checked,
       bankName:$("set-bank-name").value.trim(), bankAccName:$("set-bank-accname").value.trim(),
-      bankAcc:$("set-bank-acc").value.trim(), payNote:$("set-pay-note").value.trim(),
+      bankAcc:$("set-bank-acc").value.trim(), bankBranch:($("set-bank-branch")?$("set-bank-branch").value.trim():""), bankSwift:($("set-bank-swift")?$("set-bank-swift").value.trim():""), payNote:$("set-pay-note").value.trim(),
       updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
     db.collection("settings").doc("store").set(data,{merge:true}).then(function(){
       pendingLogo=null; pendingBanner=null; imgStatus("status-logo","✅ Saved","ok"); imgStatus("status-banner","✅ Saved","ok");
@@ -2096,13 +2164,40 @@
     if(src){$("preview-banner").src=src;$("preview-banner").style.display="block";}
   }
   ["set-name","set-tagline","set-announce"].forEach(function(id){ $(id).addEventListener("input",updatePreview); });
+  function updateBankPreview(){
+    var el=$("bank-preview"); if(!el) return;
+    var tmp={bankName:$("bank-name")?$("bank-name").value.trim():store.bankName,bankAccName:$("bank-holder")?$("bank-holder").value.trim():store.bankAccName,bankAcc:$("bank-number")?$("bank-number").value.trim():store.bankAcc,bankBranch:$("bank-branch")?$("bank-branch").value.trim():store.bankBranch,bankSwift:$("bank-swift")?$("bank-swift").value.trim():store.bankSwift};
+    var lines=[];
+    if(tmp.bankName) lines.push("Bank: <strong>"+esc(tmp.bankName)+"</strong>");
+    if(tmp.bankAccName) lines.push("Account name: <strong>"+esc(tmp.bankAccName)+"</strong>");
+    if(tmp.bankAcc) lines.push("Account / IBAN: <strong>"+esc(tmp.bankAcc)+"</strong>");
+    if(tmp.bankBranch) lines.push("Branch: <strong>"+esc(tmp.bankBranch)+"</strong>");
+    if(tmp.bankSwift) lines.push("SWIFT / BIC: <strong>"+esc(tmp.bankSwift)+"</strong>");
+    el.innerHTML=lines.length?lines.join("<br>"):"Bank details are not set yet — fill the form above and press SAVE BANK ACCOUNT.";
+  }
+  ["bank-name","bank-holder","bank-number","bank-branch","bank-swift"].forEach(function(id){ var el=$(id); if(el) el.addEventListener("input",updateBankPreview); });
+  var bankForm=$("bank-form");
+  if(bankForm) bankForm.addEventListener("submit",function(e){
+    e.preventDefault();
+    var err=$("bank-err"), ok=$("bank-ok"); err.style.display="none"; ok.style.display="none";
+    if(!currentUser || !isAdminUser(currentUser)){ err.textContent="Cannot save — log in with an admin email first."; err.style.display="block"; return; }
+    var data={bankName:$("bank-name").value.trim(),bankAccName:$("bank-holder").value.trim(),bankAcc:$("bank-number").value.trim(),
+      bankBranch:$("bank-branch").value.trim(),bankSwift:$("bank-swift").value.trim(),payNote:$("bank-note").value.trim(),payBank:true,
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+    if(!data.bankName||!data.bankAcc){ err.textContent="Please enter at least Bank name and Account number / IBAN."; err.style.display="block"; return; }
+    db.collection("settings").doc("store").set(data,{merge:true}).then(function(){
+      ok.textContent="✅ Bank account saved! Customers choosing Bank Transfer will see it."; ok.style.display="block";
+      toast("🏦 Bank account saved");
+    }).catch(function(e){ err.textContent="❌ Bank account could not be saved: "+e.message; err.style.display="block"; });
+  });
   function gotoAdminSec(sec){
     Array.prototype.forEach.call($("admin-nav").querySelectorAll("button"),function(x){x.setAttribute("aria-selected",x.getAttribute("data-sec")===sec?"true":"false");});
-    ["dashboard","orders","riders","posts","settings"].forEach(function(k){$("admin-sec-"+k).classList.toggle("active",k===sec);});
+    ["dashboard","orders","riders","posts","bank","settings"].forEach(function(k){$("admin-sec-"+k).classList.toggle("active",k===sec);});
     window.scrollTo({top:0,behavior:"smooth"});
     if(sec==="riders"){ setTimeout(initAdminRidersMap,80); setTimeout(initAdminRidersMap,350); }
   }
   $("admin-goto-store").addEventListener("click",function(){gotoAdminSec("settings");setTimeout(function(){$("set-name").focus();},300);});
+  var gotoBank=$("admin-goto-bank"); if(gotoBank) gotoBank.addEventListener("click",function(){gotoAdminSec("bank");setTimeout(function(){$("bank-name").focus();},300);});
   $("admin-place-order").addEventListener("click",function(){
     if(lockedRole==="admin"){
       $("panel-customer").classList.add("active","admin-order-open");

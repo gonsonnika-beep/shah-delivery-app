@@ -38,11 +38,17 @@ service cloud.firestore {
       // Update:
       //  - admin: anything (incl. mark paid/unpaid)
       //  - admin accept 0->1 / cancel 0->5 (isAdmin above)
+      //  - customer cancel own order 0/1 -> 5, only status
       //  - rider accept: status 1 -> 2, sets own riderUid, nothing else
       //  - assigned rider: status 2 -> 3 only
       //  - assigned rider delivery 3 -> 4: may also set
       //    paymentStatus='paid' + cashCollected=true (COD/card collected)
       allow update: if isAdmin()
+        || (signedIn()
+            && resource.data.customerUid == request.auth.uid
+            && (resource.data.status == 0 || resource.data.status == 1)
+            && request.resource.data.status == 5
+            && onlyChanged(['status']))
         || (isApprovedRider()
             && resource.data.status == 1
             && request.resource.data.status == 2
