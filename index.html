@@ -422,6 +422,11 @@
   #admin-riders-map{height:320px;border-radius:18px;border:1px solid var(--line);z-index:1;margin:12px 0}
   .online-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#bbb;margin-right:6px}
   .online-dot.on{background:#25d366}
+  .live-card{border:2px solid #25d366!important;background:linear-gradient(180deg,#f2fff7,#fff)}
+  .live-status{font-size:16px;font-weight:900;line-height:1.55;background:#e6f6f0;border-radius:14px;padding:13px 15px;margin:10px 0}
+  .live-status.off{background:#fff3e0;color:#7a3b00}.live-status.err{background:#fdecea;color:#8b1a1a}
+  .live-detail{font-size:14px;color:var(--muted);font-weight:700;line-height:1.65;word-break:break-word}
+  #admin-riders-status{font-weight:800;background:#e6f6f0;border-radius:12px;padding:11px 13px;line-height:1.55}
 </style>
 </head>
 <body class="logged-out">
@@ -627,6 +632,16 @@
       <div class="stat"><div class="v" id="rider-jobs">0</div><div class="k">New jobs waiting</div></div>
     </div>
     <div id="rider-gate"></div>
+    <div class="card live-card" id="live-location-card">
+      <h2 style="margin:0">📍 Live Location</h2>
+      <p class="sub">Admin and your customer can see your live pin only while sharing is ON.</p>
+      <div class="live-status off" id="live-status">Sharing OFF — tap Start Sharing.</div>
+      <div class="live-detail" id="live-detail">No location sent yet.</div>
+      <div class="order-actions">
+        <button type="button" class="btn btn-teal" id="start-sharing" style="flex:1;min-height:54px;font-size:16px">📍 Start Sharing Location</button>
+        <button type="button" class="btn btn-ghost" id="stop-sharing" style="flex:1;min-height:54px">Stop Sharing</button>
+      </div>
+    </div>
     <div class="grid" id="rider-main">
       <div class="card">
         <div class="online-row">
@@ -760,7 +775,7 @@
       <div class="card">
         <h2>🛵 Approved rider + live location</h2>
         <p class="sub">Online riders' live pins show on the map. Pause or remove a rider if needed.</p>
-        <div id="admin-riders-map"></div>
+        <div id="admin-riders-status">Checking riders…</div><div id="admin-riders-map"></div>
         <div id="admin-rider-list"></div>
       </div>
     </div>
@@ -896,6 +911,7 @@
   var posts = []; var listenErr = ""; var storeErr = "";
   var myRider=null, myApplication=null, riderApps=[], approvedRiders=[], riderLocs={};
   var riderUnsubs=[], locUnsubs={}, watchId=null, lastLocWrite=0, pendingRiderPhoto=null;
+  var liveState={sharing:false,lastLat:null,lastLng:null,lastSentMs:0,error:"",starting:false};
   var livePinMaps={}, adminRidersMap=null, adminRiderMarkers={};
   function isApprovedRider(){ return !!(myRider && myRider.approved===true && myRider.paused!==true); }
   var unsubs = [];
@@ -1385,7 +1401,7 @@
         uid:currentUser.uid,email:currentUser.email||"",name:(currentUser.displayName||"Shah (Admin Rider)"),
         phone:"",vehicle:"Motorcycle",city:"",country:"",photo:"",approved:true,paused:false,online:false,
         approvedAt:firebase.firestore.FieldValue.serverTimestamp()
-      },{merge:true}).then(function(){ toast("✅ You are approved as a rider. Jobs will now appear."); })
+      },{merge:true}).then(function(){ toast("✅ Rider ID open. Now tap Start Sharing Location."); setTimeout(function(){startLiveLocation(true);},600); })
         .catch(function(e){ toast("Approve failed: "+e.message); });
     });
   }
@@ -1399,6 +1415,7 @@
     $("rider-earn").textContent = cur() + " " + earned;
     $("rider-trips").textContent = trips;
     $("rider-jobs").textContent = riderOnline ? avail.filter(function(o){ return declinedJobs().indexOf(o.id)===-1; }).length : 0;
+    renderLiveCard();
     $("online-label").textContent = riderOnline
       ? "You are online — new jobs will appear and your live location is shared with admin and your customer."
       : "You are offline — no jobs, and your live location is not shared.";
@@ -1564,16 +1581,24 @@
       return h+"</div>";
     }).join("") : '<div class="empty"><strong>No rider applications yet</strong>When someone applies from the Rider app, it will appear here for your approval.</div>';
     /* approved riders */
+    var liveCount=approvedRiders.filter(function(r){var loc=riderLocs[r.uid||r.docId]||r;return r.online===true&&loc.updatedMs&&(Date.now()-loc.updatedMs<180000)&&loc.lat!=null;}).length;
+    var ars=$("admin-riders-status");
+    if(ars) ars.innerHTML = approvedRiders.length
+      ? (liveCount ? "🟢 <strong>"+liveCount+" rider live now</strong> — pin is on the map below. Last known pins also stay visible." : "⚪ <strong>No rider is live right now.</strong> Ask the rider to open the Rider app, turn Online ON, tap <strong>Start Sharing Location</strong> and allow GPS. Their last known pin will appear here.")
+      : "⚪ <strong>No approved riders yet.</strong> Approve a rider application above first.";
     $("admin-rider-list").innerHTML = approvedRiders.length ? approvedRiders.map(function(r){
-      var loc=riderLocs[r.uid]||r;
-      var fresh = loc.updatedMs && (Date.now()-loc.updatedMs<120000);
-      var online = r.online===true && fresh;
+      var uid=r.uid||r.docId; var loc=riderLocs[uid]||r;
+      var fresh = loc.updatedMs && (Date.now()-loc.updatedMs<180000);
+      var online = r.online===true && fresh && loc.lat!=null;
+      var lastSeen = loc.updatedMs ? new Date(loc.updatedMs).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",second:"2-digit"})+" ("+agoText(loc.updatedMs)+")" : "Never";
+      var coords = (loc.lat!=null&&loc.lng!=null) ? Number(loc.lat).toFixed(6)+", "+Number(loc.lng).toFixed(6) : "No coordinates yet";
+      var hint = online ? "🟢 LIVE — pin on map" : (loc.lat!=null ? "🟡 Last known location on map — rider is offline or location is old. Ask rider to tap Start Sharing Location." : "⚪ No location yet — rider must open Rider app, turn Online ON, tap Start Sharing Location and allow GPS.");
       return '<div class="app-row">'+(r.photo?'<img src="'+r.photo+'" alt="">':'<div class="avatar">'+esc((r.name||"R").charAt(0).toUpperCase())+"</div>")+
-        '<div class="rider-info"><div class="n"><span class="online-dot'+(online?" on":"")+'"></span>'+esc(r.name||"")+(r.paused?' <span class="pill off">Paused</span>':"")+'</div>'+
+        '<div class="rider-info"><div class="n"><span class="online-dot'+(online?" on":"")+'"></span>'+esc(r.name||"Rider")+(r.paused?' <span class="pill off">Paused</span>':"")+'</div>'+
         '<div class="m">📞 '+esc(r.phone||"—")+' · '+esc(r.email||"")+'<br>🛵 '+esc(r.vehicle||"")+' · 🌍 '+esc([r.city,r.country].filter(Boolean).join(", "))+
-        '<br>'+(online?"🟢 Live location on map":"⚪ Offline / no live location")+"</div></div>"+
-        '<button class="icon-btn" data-approved-act="toggle" data-uid="'+r.uid+'">'+(r.paused?"Resume":"Pause")+"</button>"+
-        '<button class="icon-btn danger" data-approved-act="remove" data-uid="'+r.uid+'">Remove</button></div>';
+        '<br><strong>'+hint+'</strong><br>🕐 Last seen: '+esc(lastSeen)+'<br>📍 Coordinates: '+esc(coords)+"</div></div>"+
+        '<button class="icon-btn" data-approved-act="toggle" data-uid="'+uid+'">'+(r.paused?"Resume":"Pause")+"</button>"+
+        '<button class="icon-btn danger" data-approved-act="remove" data-uid="'+uid+'">Remove</button></div>';
     }).join("") : '<div class="empty"><strong>No approved riders yet</strong>Approve an application above and the rider will appear here with live location.</div>';
     setTimeout(initAdminRidersMap,80);
   }
@@ -1679,6 +1704,8 @@
     }
   });
 
+  $("start-sharing").addEventListener("click",function(){ startLiveLocation(true); renderRider(); });
+  $("stop-sharing").addEventListener("click",function(){ riderOnline=false; $("online-toggle").checked=false; stopLiveLocation(true); renderRider(); toast("Live location sharing stopped."); });
   $("online-toggle").addEventListener("change", function(){
     riderOnline = this.checked;
     if(riderOnline) startLiveLocation(); else stopLiveLocation(true);
@@ -1813,6 +1840,7 @@
       $("admin-sec-"+k).classList.toggle("active", k===sec);
     });
     window.scrollTo({top:0,behavior:"smooth"});
+    if(sec==="riders"){ renderAdmin(); setTimeout(initAdminRidersMap,80); setTimeout(initAdminRidersMap,350); }
   });
   document.addEventListener("click",function(e){
     if(e.target.closest("a,button,input,select,textarea")) return;
@@ -1850,6 +1878,7 @@
     Array.prototype.forEach.call($("admin-nav").querySelectorAll("button"),function(x){x.setAttribute("aria-selected",x.getAttribute("data-sec")===sec?"true":"false");});
     ["dashboard","orders","riders","posts","settings"].forEach(function(k){$("admin-sec-"+k).classList.toggle("active",k===sec);});
     window.scrollTo({top:0,behavior:"smooth"});
+    if(sec==="riders"){ setTimeout(initAdminRidersMap,80); setTimeout(initAdminRidersMap,350); }
   }
   $("admin-goto-store").addEventListener("click",function(){gotoAdminSec("settings");setTimeout(function(){$("set-name").focus();},300);});
   $("admin-place-order").addEventListener("click",function(){
@@ -1993,57 +2022,101 @@
       },function(err){ toast("⚠️ Riders failed to load: "+err.message); }));
     }
   }
-  function writeMyLocation(lat,lng){
-    if(!currentUser||!isApprovedRider()) return;
+  function renderLiveCard(){
+    var st=$("live-status"), de=$("live-detail"); if(!st||!de) return;
+    var approved=isApprovedRider();
+    if(!currentUser){ st.className="live-status off"; st.textContent="Sharing OFF — log in first."; de.textContent="Log in to the Rider app to share live location."; return; }
+    if(!approved){ st.className="live-status off"; st.textContent="Sharing OFF — rider approval needed."; de.textContent="Admin must approve your Rider ID first. Then tap Start Sharing Location."; return; }
+    if(liveState.error){ st.className="live-status err"; st.textContent="⚠️ Sharing problem: "+liveState.error; }
+    else if(liveState.sharing&&liveState.lastSentMs){ st.className="live-status"; st.textContent="🟢 Sharing ON — admin can see your live pin."; }
+    else if(liveState.starting||liveState.sharing){ st.className="live-status off"; st.textContent="⏳ Starting GPS… please allow Location if your phone asks."; }
+    else { st.className="live-status off"; st.textContent="Sharing OFF — tap Start Sharing Location."; }
+    de.innerHTML = liveState.lastSentMs
+      ? "Last sent: <strong>"+esc(new Date(liveState.lastSentMs).toLocaleTimeString("en-GB"))+"</strong> ("+esc(agoText(liveState.lastSentMs))+")<br>Coordinates: <strong>"+Number(liveState.lastLat).toFixed(6)+", "+Number(liveState.lastLng).toFixed(6)+"</strong><br>Keep this app open and Online ON while delivering."
+      : "No location sent yet. Tap Start Sharing Location and allow GPS permission.";
+  }
+  function writeMyLocation(lat,lng,force){
+    if(!currentUser||!isApprovedRider()){ liveState.error="Rider ID is not approved yet."; renderLiveCard(); return; }
     var now=Date.now();
-    if(now-lastLocWrite<10000) return;
+    liveState.lastLat=lat; liveState.lastLng=lng;
+    if(!force&&now-lastLocWrite<8000){ renderLiveCard(); return; }
     lastLocWrite=now;
     db.collection("riders").doc(currentUser.uid).set({
       lat:lat,lng:lng,online:true,name:(myRider&&myRider.name)||"",email:currentUser.email||"",
       updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-    },{merge:true}).catch(function(e){ console.warn("Location write:",e.message); });
+    },{merge:true}).then(function(){
+      liveState.sharing=true; liveState.starting=false; liveState.error=""; liveState.lastSentMs=Date.now(); renderLiveCard();
+    }).catch(function(e){
+      liveState.error="Could not save location: "+e.message; liveState.starting=false; renderLiveCard();
+      toast("⚠️ Live location save failed: "+e.message);
+    });
+    renderLiveCard();
   }
-  function startLiveLocation(){
-    if(watchId!==null||!currentUser||!isApprovedRider()||!riderOnline) return;
-    if(!navigator.geolocation){ toast("⚠️ GPS is not available on this device — live location cannot be shared."); return; }
-    watchId=navigator.geolocation.watchPosition(function(pos){
-      writeMyLocation(pos.coords.latitude,pos.coords.longitude);
+  function onLivePos(pos){ liveState.sharing=true; liveState.starting=false; liveState.error=""; writeMyLocation(pos.coords.latitude,pos.coords.longitude,false); }
+  function onLiveErr(err){
+    liveState.starting=false;
+    liveState.error=gpsErrorText(err);
+    renderLiveCard();
+    toast("⚠️ Live location: "+liveState.error);
+  }
+  function startLiveLocation(explicit){
+    renderLiveCard();
+    if(!currentUser){ liveState.error="Log in first."; renderLiveCard(); return; }
+    if(!isApprovedRider()){ liveState.error="Admin approval needed before sharing."; renderLiveCard(); if(explicit) toast("Admin must approve your Rider ID first."); return; }
+    riderOnline=true; var t=$("online-toggle"); if(t) t.checked=true;
+    if(!navigator.geolocation){ liveState.error="GPS is not available on this device/browser."; renderLiveCard(); return; }
+    liveState.starting=true; liveState.error=""; renderLiveCard();
+    navigator.geolocation.getCurrentPosition(function(pos){
+      writeMyLocation(pos.coords.latitude,pos.coords.longitude,true);
     },function(err){
-      toast("⚠️ Live location is off: "+gpsErrorText(err));
-    },{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
+      /* still start watch; it may recover, but show the reason now */
+      onLiveErr(err);
+    },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+    if(watchId===null){
+      watchId=navigator.geolocation.watchPosition(onLivePos,onLiveErr,{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
+    }
+    liveState.sharing=true; renderLiveCard();
   }
   function stopLiveLocation(markOffline){
     if(watchId!==null&&navigator.geolocation){ navigator.geolocation.clearWatch(watchId); watchId=null; }
+    liveState.sharing=false; liveState.starting=false;
     if(markOffline&&currentUser&&myRider){
       lastLocWrite=0;
       db.collection("riders").doc(currentUser.uid).set({online:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
-        .catch(function(){});
+        .catch(function(e){ liveState.error="Could not mark offline: "+e.message; renderLiveCard(); });
     }
+    renderLiveCard();
   }
   window.addEventListener("beforeunload",function(){ stopLiveLocation(true); });
   function initAdminRidersMap(){
     var el=$("admin-riders-map"); if(!el||typeof L==="undefined") return;
     if(!adminRidersMap){
-      if(el.offsetParent===null) return;
+      var sec=$("admin-sec-riders");
+      if(!sec||!sec.classList.contains("active")||el.clientWidth===0) return;
       adminRidersMap=L.map(el,{scrollWheelZoom:false}).setView([24.4539,54.3773],11);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(adminRidersMap);
     }
-    setTimeout(function(){ if(adminRidersMap) adminRidersMap.invalidateSize(); },120);
+    [60,250,600].forEach(function(ms){ setTimeout(function(){ if(adminRidersMap){ adminRidersMap.invalidateSize(); updateAdminRiderMarkers(); } },ms); });
     updateAdminRiderMarkers();
   }
   function updateAdminRiderMarkers(){
     if(!adminRidersMap) return;
     var pts=[];
     approvedRiders.forEach(function(r){
-      var loc=riderLocs[r.uid]||r;
-      var fresh=loc.updatedMs&&(Date.now()-loc.updatedMs<120000);
-      if(r.online===true&&fresh&&loc.lat!=null){
+      var uid=r.uid||r.docId;
+      var loc=riderLocs[uid]||r;
+      var fresh=loc.updatedMs&&(Date.now()-loc.updatedMs<180000);
+      var live=r.online===true&&fresh&&loc.lat!=null;
+      if(loc.lat!=null&&loc.lng!=null){
         pts.push([loc.lat,loc.lng]);
-        if(!adminRiderMarkers[r.uid]) adminRiderMarkers[r.uid]=L.marker([loc.lat,loc.lng],{icon:pinIcon("rider","🛵 "+esc(r.name||"Rider"))}).addTo(adminRidersMap);
-        else adminRiderMarkers[r.uid].setLatLng([loc.lat,loc.lng]);
-      } else if(adminRiderMarkers[r.uid]){ adminRidersMap.removeLayer(adminRiderMarkers[r.uid]); delete adminRiderMarkers[r.uid]; }
+        var label=(live?"🛵 LIVE ":"🛵 Last known ")+(r.name||"Rider");
+        if(!adminRiderMarkers[uid]) adminRiderMarkers[uid]=L.marker([loc.lat,loc.lng],{icon:pinIcon("rider",label)}).addTo(adminRidersMap);
+        else { adminRiderMarkers[uid].setLatLng([loc.lat,loc.lng]); adminRiderMarkers[uid].setIcon(pinIcon("rider",label)); }
+        adminRiderMarkers[uid].bindPopup("<strong>"+esc(r.name||"Rider")+"</strong><br>"+(live?"🟢 Live now":"🟡 Last known location")+"<br>Last seen: "+esc(loc.updatedMs?agoText(loc.updatedMs):"never")+"<br>"+Number(loc.lat).toFixed(6)+", "+Number(loc.lng).toFixed(6));
+      } else if(adminRiderMarkers[uid]){ adminRidersMap.removeLayer(adminRiderMarkers[uid]); delete adminRiderMarkers[uid]; }
     });
-    if(pts.length) adminRidersMap.fitBounds(pts,{padding:[45,45],maxZoom:15});
+    if(pts.length===1) adminRidersMap.setView(pts[0],Math.max(adminRidersMap.getZoom(),14));
+    else if(pts.length>1) adminRidersMap.fitBounds(pts,{padding:[45,45],maxZoom:15});
   }
   /* admin search + dashboard tiles */
   function adminSearchGo(){
