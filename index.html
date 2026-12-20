@@ -725,18 +725,11 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
             <label class="f">💳 Payment method</label>
             <div class="pay-seg" id="pay-seg">
               <button type="button" class="pay-opt" data-pay="cod" aria-pressed="true"><span style="font-size:22px">💵</span><span>Cash on Delivery (COD)<small>Pay cash to the rider when you receive the parcel</small></span></button>
-              <button type="button" class="pay-opt" data-pay="online" aria-pressed="false"><span style="font-size:22px">🌐</span><span>Online Payment<small>Bank Transfer · Card Payment · Google Pay</small></span></button>
-              <button type="button" class="pay-opt" data-pay="card" aria-pressed="false" id="pay-opt-card" style="display:none"><span style="font-size:22px">💳</span><span>Card on Delivery<small>Pay by card on the rider's card machine</small></span></button>
+              <button type="button" class="pay-opt" data-pay="bank" aria-pressed="false"><span style="font-size:22px">🏦</span><span>Bank Transfer<small>Transfer to the store bank account shown below</small></span></button>
             </div>
-            <div class="online-pay-panel" id="online-pay-panel" style="display:none">
-              <h4>🌐 Online payment options</h4>
-              <p class="sub" style="margin:0">Choose how you want to pay online:</p>
-              <div class="online-sub" id="online-sub">
-                <button type="button" class="pay-opt" data-online="bank" aria-pressed="false"><span style="font-size:22px">🏦</span><span>Bank Transfer<small>Bank details are shown after you place the order</small></span></button>
-                <button type="button" class="pay-opt" data-online="card_online" aria-pressed="false"><span style="font-size:22px">💳</span><span>Card Payment<small>Pay online by debit / credit card</small></span></button>
-                <button type="button" class="pay-opt" data-online="google_pay" aria-pressed="false"><span style="font-size:22px">🇬</span><span>Google Pay<small>Pay online with Google Pay</small></span></button>
-              </div>
-              <p class="sub" id="online-pay-note" style="margin:10px 0 0;font-weight:700"></p>
+            <div class="online-pay-panel" id="bank-pay-panel" style="display:none">
+              <h4>🏦 Bank transfer details</h4>
+              <p class="sub" id="bank-pay-details" style="margin:0;line-height:1.6"></p>
             </div>
             <p class="sub" id="pay-hint" style="margin-top:8px">💵 Keep the cash ready — pay the rider on delivery.</p>
           </div>
@@ -928,13 +921,13 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
           <div class="field"><label class="f">Price per km</label><input type="number" id="set-perkm" min="0" step="0.1" placeholder="1.8"></div>
         </div>
         <h3 style="margin:20px 0 6px;font-size:18px">💳 Payment Settings</h3>
-        <p class="sub">Choose how customers can pay. Cash on Delivery (COD) is on by default.</p>
+        <p class="sub">Customers pay by Cash on Delivery (COD) or Bank Transfer only. Card / Google Pay options are off.</p>
         <div class="pay-toggle"><span>💵 Cash on Delivery (COD)<small>Customer pays cash to the rider on delivery</small></span><label class="switch" aria-label="Enable COD"><input type="checkbox" id="set-pay-cod" checked><span class="track"></span></label></div>
         <div class="pay-toggle"><span>🏦 Bank Transfer<small>Customer sees your bank details after ordering</small></span><label class="switch" aria-label="Enable bank transfer"><input type="checkbox" id="set-pay-bank" checked><span class="track"></span></label></div>
         <div class="pay-toggle"><span>💳 Card on Delivery<small>Customer pays on the rider's card machine</small></span><label class="switch" aria-label="Enable card on delivery"><input type="checkbox" id="set-pay-card"><span class="track"></span></label></div>
-        <div class="pay-toggle"><span>💳 Online Card Payment<small>Shown inside Online Payment for customers</small></span><label class="switch" aria-label="Enable online card payment"><input type="checkbox" id="set-pay-card-online" checked><span class="track"></span></label></div>
-        <div class="pay-toggle"><span>🇬 Google Pay<small>Shown inside Online Payment for customers</small></span><label class="switch" aria-label="Enable Google Pay"><input type="checkbox" id="set-pay-google-pay" checked><span class="track"></span></label></div>
-        <div class="field"><label class="f">Online payment link (Stripe / Telr / PayPal.me / gateway link)</label><input type="url" id="set-payment-link" placeholder="https://buy.stripe.com/... or your gateway payment link"><p class="sub">Paste your payment link here. Customers choosing Card Payment or Google Pay will get a Pay Now button opening this link with the amount and order reference. You can use {amount}, {currency} and {order} inside the link.</p></div>
+        <div class="pay-toggle"><span>💳 Online Card Payment<small>Shown inside Online Payment for customers</small></span><label class="switch" aria-label="Enable online card payment"><input type="checkbox" id="set-pay-card-online"><span class="track"></span></label></div>
+        <div class="pay-toggle"><span>🇬 Google Pay<small>Shown inside Online Payment for customers</small></span><label class="switch" aria-label="Enable Google Pay"><input type="checkbox" id="set-pay-google-pay"><span class="track"></span></label></div>
+        <div class="field"><label class="f">Online payment link (Stripe / Telr / PayPal.me / gateway link)</label><input type="url" id="set-payment-link" placeholder="https://buy.stripe.com/... or your gateway payment link"><p class="sub">Not used while customers pay by COD / Bank Transfer only.</p></div>
         <div class="two">
           <div class="field"><label class="f">Bank name</label><input type="text" id="set-bank-name" placeholder="e.g. Emirates NBD / bKash / City Bank"></div>
           <div class="field"><label class="f">Account name</label><input type="text" id="set-bank-accname" placeholder="Account holder name"></div>
@@ -943,7 +936,7 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
         <div class="two"><div class="field"><label class="f">Branch (optional)</label><input type="text" id="set-bank-branch" placeholder="Branch name"></div><div class="field"><label class="f">SWIFT / BIC (optional)</label><input type="text" id="set-bank-swift" placeholder="SWIFT code"></div></div>
         <h3 style="margin:20px 0 6px;font-size:18px">🎟️ Promo Code</h3><div class="pay-toggle"><span>Enable promo code<small>Customer discount at booking</small></span><label class="switch"><input type="checkbox" id="set-promo-on" checked><span class="track"></span></label></div><div class="two"><div class="field"><label class="f">Promo code</label><input type="text" id="set-promo-code" placeholder="MOVE10"></div><div class="field"><label class="f">Discount %</label><input type="number" id="set-promo-pct" min="0" max="90" placeholder="10"></div></div>
         <div class="field"><label class="f">Payment instructions (shown to customer)</label><textarea id="set-pay-note" placeholder="e.g. Transfer before delivery and send the receipt on WhatsApp with your order ID."></textarea></div>
-        <p class="sub" style="background:#fff8e6;border:1.5px solid #f5a623;border-radius:12px;padding:11px 13px"><strong>Note:</strong> Real in-app Card / Google Pay needs a payment gateway account (Stripe / Telr / etc.) with fees and business documents. Paste your gateway payment link above to activate the customer Pay Now button. Without a link, customers will see that online card/Google Pay activation is pending and can choose COD or Bank Transfer.</p>
+        <p class="sub" style="background:#fff8e6;border:1.5px solid #f5a623;border-radius:12px;padding:11px 13px"><strong>Note:</strong> Customers see only Cash on Delivery (COD) and Bank Transfer. Keep your bank account details above up to date — customers see them when they choose Bank Transfer.</p>
         <div class="preview-box"><div style="font-weight:800;margin-bottom:8px">👀 Customer preview</div><img id="preview-banner" alt="" style="display:none"><div id="preview-name" style="font-size:26px;font-weight:900;margin-top:8px">Delivery App</div><div id="preview-tagline" class="sub"></div><div id="preview-announce" style="font-weight:700"></div></div>
         <button class="btn btn-primary save-big" type="submit">💾 SAVE — update store</button>
         <p class="err" id="store-err"></p>
@@ -1123,7 +1116,7 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
   var auth = firebase.auth();
   var db = firebase.firestore();
   var currentUser = null;
-  var store = {name:"Shah Delivery",tagline:"Fast delivery — worldwide 🌍",logo:"",banner:"",phone:"",hours:"",address:"",announce:"",basePrice:12,perKm:1.8,payCod:true,payBank:true,payCard:false,payCardOnline:true,payGooglePay:true,paymentLink:"",bankName:"",bankAccName:"",bankAcc:"",bankBranch:"",bankSwift:"",payNote:"",promoOn:true,promoCode:"MOVE10",promoPct:10};
+  var store = {name:"Shah Delivery",tagline:"Fast delivery — worldwide 🌍",logo:"",banner:"",phone:"",hours:"",address:"",announce:"",basePrice:12,perKm:1.8,payCod:true,payBank:true,payCard:false,payCardOnline:false,payGooglePay:false,paymentLink:"",bankName:"",bankAccName:"",bankAcc:"",bankBranch:"",bankSwift:"",payNote:"",promoOn:true,promoCode:"MOVE10",promoPct:10};
   var adminFilter = "all";
   var pendingLogo = null, pendingBanner = null, pendingPostImage = null;
   var posts = []; var listenErr = ""; var storeErr = "";
@@ -1194,14 +1187,11 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
   function cur(){return (store.currency||"AED");}
   var payMethod = "cod";
   var PAY_LABELS = {cod:"💵 Cash on Delivery (COD)", bank:"🏦 Bank Transfer", card:"💳 Card on Delivery", card_online:"💳 Card Payment (Online)", google_pay:"🇬 Google Pay"};
-  var ONLINE_METHODS = ["bank","card_online","google_pay"];
+  var ONLINE_METHODS = ["bank"];
   function payEnabled(m){
     if(m==="cod") return store.payCod!==false;
     if(m==="bank") return store.payBank!==false;
-    if(m==="card") return store.payCard===true;
-    if(m==="card_online") return store.payCardOnline!==false;
-    if(m==="google_pay") return store.payGooglePay!==false;
-    if(m==="online") return ONLINE_METHODS.some(payEnabled);
+    /* Shah: COD + Bank Transfer only — Card / Google Pay / Card on Delivery stay hidden */
     return false;
   }
   function paymentLinkFor(o){
@@ -1243,38 +1233,33 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
   function renderPayOptions(){
     var seg=$("pay-seg"); if(!seg) return;
     if(!payEnabled(payMethod)){
-      payMethod = payEnabled("cod") ? "cod" : (ONLINE_METHODS.filter(payEnabled)[0] || "card");
+      payMethod = payEnabled("cod") ? "cod" : "bank";
     }
     Array.prototype.forEach.call(seg.querySelectorAll("button[data-pay]"),function(b){
       var m=b.getAttribute("data-pay");
       b.style.display = payEnabled(m) ? "" : "none";
-      var active = (m===payMethod) || (m==="online" && ONLINE_METHODS.indexOf(payMethod)>-1);
+      var active = (m===payMethod);
       b.setAttribute("aria-pressed", active ? "true" : "false");
     });
-    var panel=$("online-pay-panel");
-    var onlineActive = ONLINE_METHODS.indexOf(payMethod)>-1;
+    var panel=$("bank-pay-panel");
     if(panel){
-      panel.style.display = onlineActive ? "" : "none";
-      Array.prototype.forEach.call(panel.querySelectorAll("button[data-online]"),function(b){
-        var m=b.getAttribute("data-online");
-        b.style.display = payEnabled(m) ? "" : "none";
-        b.setAttribute("aria-pressed", m===payMethod ? "true" : "false");
-      });
-      var note=$("online-pay-note");
-      if(note){
-        if(payMethod==="bank") note.textContent="🏦 Bank details will be shown on your order after booking.";
-        else if(payMethod==="card_online"||payMethod==="google_pay"){
-          note.textContent = (store.paymentLink||"").trim()
-            ? "✅ After booking, a Pay Now button will appear on your order."
-            : "⏳ Online card / Google Pay activation is pending — the store has not added its payment gateway link yet. You can still book and pay by COD or Bank Transfer.";
-        } else note.textContent="";
+      panel.style.display = (payMethod==="bank") ? "" : "none";
+      var bd=$("bank-pay-details");
+      if(bd && payMethod==="bank"){
+        var lines=[];
+        if(store.bankName) lines.push("Bank: <strong>"+esc(store.bankName)+"</strong>");
+        if(store.bankAccName) lines.push("Account name: <strong>"+esc(store.bankAccName)+"</strong>");
+        if(store.bankAcc) lines.push("Account / IBAN: <strong>"+esc(store.bankAcc)+"</strong>");
+        if(store.bankBranch) lines.push("Branch: <strong>"+esc(store.bankBranch)+"</strong>");
+        if(store.bankSwift) lines.push("SWIFT / BIC: <strong>"+esc(store.bankSwift)+"</strong>");
+        if(!lines.length) lines.push("Bank details are not set yet — please contact the store"+(store.phone?" ("+esc(store.phone)+")":"")+", or choose Cash on Delivery.");
+        if(store.payNote) lines.push(esc(store.payNote));
+        lines.push("After booking, use your order ID as the transfer reference.");
+        bd.innerHTML=lines.join("<br>");
       }
     }
     var hints={cod:"💵 Keep the cash ready — pay the rider on delivery.",
-      bank:"🏦 Place the order first — bank details will be shown on your order.",
-      card:"💳 The rider will bring a card machine — pay on delivery.",
-      card_online:"💳 Pay online by card after booking.",
-      google_pay:"🇬 Pay online with Google Pay after booking."};
+      bank:"🏦 Transfer to the bank account above, then place your order."};
     $("pay-hint").textContent=hints[payMethod]||"";
     $("est-pay").textContent=PAY_LABELS[payMethod]||"";
   }
@@ -1325,14 +1310,8 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
     var btn = e.target.closest("button[data-pay]");
     if(!btn) return;
     var m = btn.getAttribute("data-pay");
-    payMethod = (m==="online") ? (ONLINE_METHODS.filter(payEnabled)[0] || "bank") : m;
-    renderPayOptions();
-  });
-  var onlineSub=$("online-sub");
-  if(onlineSub) onlineSub.addEventListener("click", function(e){
-    var btn = e.target.closest("button[data-online]");
-    if(!btn) return;
-    payMethod = btn.getAttribute("data-online");
+    if(m!=="cod" && m!=="bank") return;
+    payMethod = m;
     renderPayOptions();
   });
   renderPayOptions();
@@ -2246,9 +2225,9 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
     $("set-currency").value=store.currency||"AED";
     $("set-pay-cod").checked=store.payCod!==false;
     $("set-pay-bank").checked=store.payBank!==false;
-    $("set-pay-card").checked=store.payCard===true;
-    if($("set-pay-card-online")) $("set-pay-card-online").checked=store.payCardOnline!==false;
-    if($("set-pay-google-pay")) $("set-pay-google-pay").checked=store.payGooglePay!==false;
+    $("set-pay-card").checked=false;
+    if($("set-pay-card-online")) $("set-pay-card-online").checked=false;
+    if($("set-pay-google-pay")) $("set-pay-google-pay").checked=false;
     if($("set-payment-link")) $("set-payment-link").value=store.paymentLink||"";
     if($("set-promo-on")) $("set-promo-on").checked=store.promoOn!==false;
     if($("set-promo-code")) $("set-promo-code").value=store.promoCode||"MOVE10";
@@ -2373,14 +2352,14 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
     if(imgProcessing>0){ err.textContent="⏳ Photo is still preparing — wait for the green ✅ Photo ready message, then press SAVE again."; err.style.display="block"; return; }
     var _logoLen=(pendingLogo!==null?pendingLogo:(store.logo||"")).length, _bannerLen=(pendingBanner!==null?pendingBanner:(store.banner||"")).length;
     if(_logoLen+_bannerLen>850*1024){ err.textContent="❌ Logo + banner together are too large to save. Use a smaller banner photo, or paste an image link instead."; err.style.display="block"; return; }
-    if(!$("set-pay-cod").checked && !$("set-pay-bank").checked && !$("set-pay-card").checked && !($("set-pay-card-online")&&$("set-pay-card-online").checked) && !($("set-pay-google-pay")&&$("set-pay-google-pay").checked)){ err.textContent="❌ Turn on at least one payment method (COD, Online Payment or Card on Delivery)."; err.style.display="block"; return; }
+    if(!$("set-pay-cod").checked && !$("set-pay-bank").checked){ err.textContent="❌ Turn on at least one payment method (COD or Bank Transfer)."; err.style.display="block"; return; }
     if(!currentUser || !isAdminUser(currentUser)){ err.textContent="Cannot save — you are logged in as "+(currentUser?currentUser.email:"nobody")+". Log in with the admin email "+ADMIN_EMAIL+" to save."; err.style.display="block"; return; }
     var data={ name:$("set-name").value.trim()||"Shah Delivery", tagline:$("set-tagline").value.trim(),
       phone:$("set-phone").value.trim(), hours:$("set-hours").value.trim(), address:$("set-address").value.trim(),
       announce:$("set-announce").value.trim(), currency:($("set-currency").value.trim().toUpperCase()||"AED"), basePrice:parseFloat($("set-base").value)||12,
       perKm:parseFloat($("set-perkm").value)||1.8,
       logo:pendingLogo!==null?pendingLogo:(store.logo||""), banner:pendingBanner!==null?pendingBanner:(store.banner||""),
-      payCod:$("set-pay-cod").checked, payBank:$("set-pay-bank").checked, payCard:$("set-pay-card").checked, payCardOnline:$("set-pay-card-online")?$("set-pay-card-online").checked:true, payGooglePay:$("set-pay-google-pay")?$("set-pay-google-pay").checked:true, paymentLink:$("set-payment-link")?$("set-payment-link").value.trim():"", promoOn:$("set-promo-on")?$("set-promo-on").checked:true, promoCode:$("set-promo-code")?($("set-promo-code").value.trim().toUpperCase()||"MOVE10"):"MOVE10", promoPct:$("set-promo-pct")?(parseFloat($("set-promo-pct").value)||0):10,
+      payCod:$("set-pay-cod").checked, payBank:$("set-pay-bank").checked, payCard:false, payCardOnline:false, payGooglePay:false, paymentLink:$("set-payment-link")?$("set-payment-link").value.trim():"", promoOn:$("set-promo-on")?$("set-promo-on").checked:true, promoCode:$("set-promo-code")?($("set-promo-code").value.trim().toUpperCase()||"MOVE10"):"MOVE10", promoPct:$("set-promo-pct")?(parseFloat($("set-promo-pct").value)||0):10,
       bankName:$("set-bank-name").value.trim(), bankAccName:$("set-bank-accname").value.trim(),
       bankAcc:$("set-bank-acc").value.trim(), bankBranch:($("set-bank-branch")?$("set-bank-branch").value.trim():""), bankSwift:($("set-bank-swift")?$("set-bank-swift").value.trim():""), payNote:$("set-pay-note").value.trim(),
       updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
