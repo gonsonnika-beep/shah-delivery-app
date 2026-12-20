@@ -6,7 +6,7 @@ service cloud.firestore {
       return request.auth != null;
     }
     function isAdmin() {
-      return signedIn() && request.auth.token.email == 'arafi3366@gmail.com';
+      return signedIn() && request.auth.token.email in ['arafi3366@gmail.com','gonsonnika@gmail.com'];
     }
     function onlyChanged(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);

@@ -719,7 +719,7 @@
   ];
   var SIZES = {small:{label:"Chhoto (1 kg porjonto)", mult:1}, medium:{label:"Majhari (5 kg porjonto)", mult:1.35}, large:{label:"Boro (15 kg porjonto)", mult:1.8}};
   var STATUS = ["Admin review","Rider khujche","Rider accept","Picked up","Delivered"];
-  var STATUS_BN = ["Order admin-er kache geche — admin accept korle rider pabe","Admin accept koreche — rider khujche","Rider accept koreche","Rider pickup koreche","Delivered hoye geche"]; function statusLabel(o){return o.status===5?"❌ Order cancel hoyeche":(statusLabel(o)||"");}
+  var STATUS_BN = ["Order admin-er kache geche — admin accept korle rider pabe","Admin accept koreche — rider khujche","Rider accept koreche","Rider pickup koreche","Delivered hoye geche"]; function statusLabel(o){return o.status===5?"❌ Order cancel hoyeche":(STATUS_BN[o.status]||"");}
 
   var orders = [];
   var seq = 1001;
@@ -731,7 +731,7 @@
     {name:"Demo Rider 3", status:"Paused", trips:0}
   ];
 
-  var ADMIN_EMAIL = "arafi3366@gmail.com";
+  var ADMIN_EMAIL = "arafi3366@gmail.com"; var ADMIN_EMAILS=["arafi3366@gmail.com","gonsonnika@gmail.com"]; function isAdminUser(u){return !!(u&&ADMIN_EMAILS.indexOf((u.email||"").toLowerCase())>=0);}
   var firebaseConfig = {
     apiKey: "AIzaSyCQyIfYR_n680C9Ns4uhmiqWMw9qDVFNz8",
     authDomain: "shah-delivery-app.firebaseapp.com",
@@ -769,7 +769,7 @@
       db.collection("orders").where("status","==",1),
       db.collection("orders").where("riderUid","==",currentUser.uid)
     ];
-    if(currentUser.email === ADMIN_EMAIL) queries.push(db.collection("orders"));
+    if(isAdminUser(currentUser)) queries.push(db.collection("orders"));
     queries.forEach(function(q){
       unsubs.push(q.onSnapshot(function(snap){
         snap.docChanges().forEach(function(ch){
@@ -782,7 +782,7 @@
           }
         });
         rebuildOrders();
-      }, function(err){ console.warn("Firestore listen:", err.message); }));
+      }, function(err){ console.warn("Firestore listen:", err.message); toast("⚠️ Order load hocche na: "+err.message); }));
     });
   }
 
@@ -848,7 +848,7 @@
       st.innerHTML="✅ Location save hoyeche ("+gps[which].lat.toFixed(5)+", "+gps[which].lng.toFixed(5)+")";
       toast("📍 Location add hoyeche!");
       updateEstimate();
-    },function(){ st.textContent="Location paoa jay nai — Allow dao, ba address likhe dao."; },{enableHighAccuracy:true,timeout:15000});
+    },function(err){ navigator.geolocation.getCurrentPosition(function(pos){ gps[which]={lat:pos.coords.latitude,lng:pos.coords.longitude}; st.innerHTML="✅ Location save hoyeche ("+gps[which].lat.toFixed(5)+", "+gps[which].lng.toFixed(5)+")"; toast("📍 Location add hoyeche!"); updateEstimate(); },function(){ st.textContent="⚠️ Location paoa jay nai — phone Settings-e app-er Location Allow koro, ba address likhe dao (address dilei order hobe)."; },{enableHighAccuracy:false,timeout:20000,maximumAge:60000}); },{enableHighAccuracy:true,timeout:15000});
   }
   $("pick-gps").addEventListener("click",function(){getGps("pick");});
   $("drop-gps").addEventListener("click",function(){getGps("drop");});
@@ -1062,7 +1062,7 @@
   }
 
   function renderAdmin(){
-    if(!currentUser || currentUser.email !== ADMIN_EMAIL){
+    if(!isAdminUser(currentUser)){
       $("admin-orders").textContent = "0"; $("admin-revenue").textContent = "AED 0";
       $("admin-order-list").innerHTML = '<div class="empty"><strong>Admin sudhu Shah-r jonno</strong>Admin email diye login korlei sob order dekhabe.</div>';
       $("admin-rider-list").innerHTML = "";
@@ -1071,7 +1071,7 @@
       $("store-settings-card").style.display = "block";
       var al=$("admin-alert"); al.style.display="block";
       al.innerHTML = currentUser
-        ? "⚠️ Tumi ekhon <strong>"+esc(currentUser.email||"")+"</strong> diye login acho — eta admin email na, tai store save hobe na.<br>✅ Admin email: <strong>"+ADMIN_EMAIL+"</strong><br>Logout kore oi email diye login koro, tarpor <strong>🎨 Store Sajao</strong> te giye store naam/logo save koro."
+        ? "⚠️ Tumi ekhon <strong>"+esc(currentUser.email||"")+"</strong> diye login acho — eta admin email na, tai store save hobe na.<br>✅ Admin email: <strong>arafi3366@gmail.com / gonsonnika@gmail.com</strong><br>Logout kore oi email diye login koro, tarpor <strong>🎨 Store Sajao</strong> te giye store naam/logo save koro."
         : "⚠️ Age admin email <strong>"+ADMIN_EMAIL+"</strong> diye login koro.";
       return;
     }
@@ -1191,7 +1191,7 @@
     var abtn = e.target.closest("button[data-admin-act]");
     if(abtn){
       var ao = orders.filter(function(x){ return x.id===abtn.getAttribute("data-id"); })[0];
-      if(!ao || !currentUser || currentUser.email!==ADMIN_EMAIL){ toast("Sudhu admin accept korte parbe."); return; }
+      if(!ao || !currentUser || !isAdminUser(currentUser)){ toast("Sudhu admin accept korte parbe."); return; }
       var aref = db.collection("orders").doc(ao.docId);
       if(abtn.getAttribute("data-admin-act")==="accept"){
         aref.update({status:1}).then(function(){ toast("✅ Order accept! Ekhon rider app-e job jabe."); gotoAdminSec("orders"); })
@@ -1369,7 +1369,7 @@
   $("store-form").addEventListener("submit",function(e){
     e.preventDefault();
     var err=$("store-err"), ok=$("store-ok"); err.style.display="none"; ok.style.display="none";
-    if(!currentUser || currentUser.email!==ADMIN_EMAIL){ err.textContent="Save hobe na — tumi "+(currentUser?currentUser.email:"login nai")+" diye acho. Admin email "+ADMIN_EMAIL+" diye login kore save koro."; err.style.display="block"; return; }
+    if(!currentUser || !isAdminUser(currentUser)){ err.textContent="Save hobe na — tumi "+(currentUser?currentUser.email:"login nai")+" diye acho. Admin email "+ADMIN_EMAIL+" diye login kore save koro."; err.style.display="block"; return; }
     var data={ name:$("set-name").value.trim()||"Delivery App", tagline:$("set-tagline").value.trim(),
       phone:$("set-phone").value.trim(), hours:$("set-hours").value.trim(), address:$("set-address").value.trim(),
       announce:$("set-announce").value.trim(), currency:($("set-currency").value.trim().toUpperCase()||"AED"), basePrice:parseFloat($("set-base").value)||12,
@@ -1509,7 +1509,7 @@
     document.body.classList.toggle("logged-out", !user);
     if(user){
       var label=(user.displayName||user.email||"");
-      $("auth-status").textContent = label + (user.email===ADMIN_EMAIL ? " (Admin)" : "");
+      $("auth-status").textContent = label + (isAdminUser(user) ? " (Admin)" : "");
       $("user-avatar").textContent = (label.charAt(0)||"👤").toUpperCase();
     }
     listenOrders();
