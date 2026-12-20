@@ -492,12 +492,68 @@
   body.role-rider .decline-btn{color:#d92d20;font-weight:900}
   body.role-rider .rider-tabs button[aria-selected="true"]{background:#0b63e5;color:#fff;border-color:#0b63e5}
   @media(max-width:560px){body.role-customer .full-map{height:300px}}
+
+/* ===== Q-Move reference redesign ===== */
+.qtop{display:none}
+body.role-customer .hero,body.role-rider .hero{display:none}
+body.role-customer,body.role-rider{background:#eef2f7}
+body.role-customer .qtop{display:flex;align-items:center;justify-content:space-between;background:#fff;padding:14px 18px;position:sticky;top:0;z-index:50;box-shadow:0 4px 18px rgba(16,35,63,.08)}
+.qtop .qbrand{display:flex;align-items:center;gap:9px;font-size:23px;font-weight:900;color:#10233f}
+.qtop .qbrand img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.qtop .qicon{font-size:24px;background:none;border:0;position:relative;color:#10233f}
+.qtop .qicon i{position:absolute;top:0;right:0;width:9px;height:9px;background:#0b63e5;border-radius:50%}
+body.role-customer .full-map-wrap{position:relative}
+.route-card{position:absolute;left:14px;right:14px;top:52px;z-index:600;background:#fff;border-radius:18px;padding:15px 17px;box-shadow:0 12px 30px rgba(16,35,63,.2);font-weight:700;color:#10233f;line-height:1.45}
+.route-card .rc-dot{display:inline-block;width:13px;height:13px;border-radius:50%;background:#18b26b;border:3px solid #d8f5e6;margin-right:9px}
+.route-card .rc-pin{color:#e23b3b;margin-right:7px}
+.route-card .rc-meta{color:#71839c;font-size:13px;margin:3px 0 3px 30px;border-bottom:1px solid #e2eaf3;padding-bottom:7px}
+body.role-customer .full-map{height:430px}
+body.role-customer .leaflet-overlay-pane path{stroke:#1446a0!important;stroke-dasharray:2 8!important;stroke-width:5!important;stroke-linecap:round}
+#size-seg{grid-template-columns:repeat(3,1fr)}
+#size-seg button{flex-direction:column;align-items:flex-start;gap:6px;padding:16px 13px;border-radius:20px;position:relative;min-height:190px}
+#size-seg button .svc-ic{font-size:52px;line-height:1}
+#size-seg button .svc-main{font-size:18px}
+#size-seg button .svc-price{color:#1446a0;font-size:19px;margin-top:auto}
+#size-seg button[aria-pressed="true"]{background:#eef4ff;border-color:#1446a0;box-shadow:inset 0 0 0 1.5px #1446a0}
+#size-seg button[aria-pressed="true"]:after{content:"✓";position:absolute;top:10px;right:10px;background:#1446a0;color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px}
+.promo-row{display:flex;gap:9px}.promo-row input{flex:1;text-transform:uppercase}
+.instant-fare{display:flex;justify-content:space-between;font-size:19px;font-weight:900;color:#10233f;margin:8px 0}
+@media(max-width:560px){#size-seg button{min-height:175px;padding:13px 10px}#size-seg button .svc-ic{font-size:42px}#size-seg button .svc-main{font-size:16px}}
+/* Rider dark */
+body.role-rider{background:#071a2e;color:#eaf4ff}
+body.role-rider .wrap{max-width:760px;padding:0 12px 92px}
+body.role-rider .card,body.role-rider .new-order,body.role-rider .stat,body.role-rider .rider-store{background:#0c2742!important;color:#eaf4ff;border-color:#1c4568!important}
+body.role-rider .sub,body.role-rider .order-meta,body.role-rider .live-detail{color:#a9c2da!important}
+body.role-rider input,body.role-rider select,body.role-rider textarea{background:#102f4d!important;color:#fff!important;border-color:#245077!important}
+body.role-rider .order{background:#102f4d;border-color:#245077;color:#eaf4ff}
+body.role-rider .empty{background:#102f4d;color:#a9c2da}
+.rider-dark-head{display:none}
+body.role-rider .rider-dark-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 4px}
+.rider-dark-head .prof{display:flex;align-items:center;gap:10px;font-weight:900}
+.rider-dark-head .prof img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #22c55e}
+.active-badge{border:2px solid #22c55e;color:#4ade80;border-radius:99px;padding:8px 18px;font-weight:900;letter-spacing:.5px}
+.earn-dark{display:none}
+body.role-rider .earn-dark{display:block;background:rgba(12,39,66,.94);border:1px solid #245077;border-radius:20px;padding:18px;margin:6px 0 14px}
+.earn-dark .big{font-size:36px;font-weight:900}
+.earn-dark .tip{background:#14532d;color:#86efac;border-radius:9px;padding:4px 9px;font-weight:800;font-size:13px}
+body.role-rider .job-map,body.role-rider .order-map{filter:invert(90%) hue-rotate(180deg) brightness(.85) contrast(1.05)}
+body.role-rider .leaflet-overlay-pane path{stroke:#38bdf8!important;stroke-width:6!important}
+.swipe-btn{position:relative;overflow:hidden;background:linear-gradient(90deg,#0284c7,#14b8a6);color:#fff;border-radius:17px;min-height:62px;display:flex;align-items:center;justify-content:center;font-weight:900;letter-spacing:.4px;user-select:none;touch-action:none;cursor:pointer;margin-top:14px;width:100%;border:0;font-size:16px}
+.swipe-btn .thumb{position:absolute;left:5px;top:5px;width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.92);color:#0284c7;display:grid;place-items:center;font-size:24px}
+.rider-bottom-nav{display:none}
+body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:#081f36;border-top:1px solid #1c4568;padding:9px 8px calc(9px + env(safe-area-inset-bottom))}
+.rider-bottom-nav button{flex:1;background:none;border:0;color:#a9c2da;font-weight:800;font-size:12px}
+.rider-bottom-nav button span{display:block;font-size:21px}
+.rider-bottom-nav button.on{color:#38bdf8}
+.step-line{border-left:2px solid #245077;margin:12px 0 12px 11px;padding-left:22px;line-height:1.55}
+.step-line b{color:#fff}
 </style>
 </head>
 <body class="logged-out">
 <script>(function(){var r=new URLSearchParams(location.search).get("role");if(["customer","rider","admin"].indexOf(r)>-1)document.body.className="role-"+r;})();</script>
 
 <div class="announce" id="store-announce"></div>
+<div class="qtop"><button class="qicon" type="button" aria-label="Menu" onclick="window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})">☰</button><div class="qbrand"><img src="shah-logo.png" alt="Shah logo"><span id="q-store-name">Shah Delivery</span></div><button class="qicon" type="button" aria-label="Notifications" onclick="document.getElementById('customer-orders').scrollIntoView({behavior:'smooth'})">🔔<i></i></button></div>
 <header class="hero">
   <img class="store-banner" id="store-banner" alt="Store banner">
   <svg class="route-art" viewBox="0 0 420 300" fill="none" aria-hidden="true">
@@ -582,6 +638,7 @@
         <p class="sub">Choose pickup and drop-off — the price shows instantly. Nobody sees the exact address before the rider accepts.</p>
         <div class="full-map-wrap">
           <label class="f">🗺️ Full Map — tap to drop a pin</label>
+          <div class="route-card"><div><span class="rc-dot"></span><span id="rc-pick">Current Location — set pickup</span></div><div class="rc-meta" id="rc-meta">Estimated route: — km (— mins)</div><div><span class="rc-pin">📍</span><span id="rc-drop">Drop-off — set destination</span></div></div>
           <div class="map-mode">
             <button type="button" id="map-mode-pick" aria-pressed="true">🟢 Set pickup pin</button>
             <button type="button" id="map-mode-drop" aria-pressed="false">🔴 Set drop-off pin</button>
@@ -643,11 +700,11 @@
           </div>
           <p class="sub">🌍 Works in every country — the area list is only an Abu Dhabi suggestion; type your own city/country.</p>
           <div class="field">
-            <label class="f">Choose a service</label>
+            <label class="f" style="font-size:21px;color:#10233f">Select Vehicle Type</label>
             <div class="seg" id="size-seg">
-              <button type="button" data-size="small" aria-pressed="true"><span class="svc-ic">🛵</span><span class="svc-main">Small<small>Motorbike · up to 1 kg · fastest</small></span><span class="svc-price" id="svc-price-small">AED —</span></button>
-              <button type="button" data-size="medium" aria-pressed="false"><span class="svc-ic">🚗</span><span class="svc-main">Medium<small>Economy car · up to 5 kg</small></span><span class="svc-price" id="svc-price-medium">AED —</span></button>
-              <button type="button" data-size="large" aria-pressed="false"><span class="svc-ic">🚙</span><span class="svc-main">Large<small>Premium / SUV · up to 15 kg</small></span><span class="svc-price" id="svc-price-large">AED —</span></button>
+              <button type="button" data-size="small" aria-pressed="true"><span class="svc-ic">🛵</span><span class="svc-main">Motorbike<small>Rapid &amp; agile • 5 mins away<br>Max 20 kg</small></span><span class="svc-price" id="svc-price-small">AED —</span></button>
+              <button type="button" data-size="medium" aria-pressed="false"><span class="svc-ic">🚚</span><span class="svc-main">Mini Truck<small>Medium loads • 8 mins away<br>Max 500 kg</small></span><span class="svc-price" id="svc-price-medium">AED —</span></button>
+              <button type="button" data-size="large" aria-pressed="false"><span class="svc-ic">🚐</span><span class="svc-main">Delivery Van<small>Bulky items • 12 mins away<br>Max 1.2 tons</small></span><span class="svc-price" id="svc-price-large">AED —</span></button>
             </div>
           </div>
           <div class="two">
@@ -683,6 +740,8 @@
             </div>
             <p class="sub" id="pay-hint" style="margin-top:8px">💵 Keep the cash ready — pay the rider on delivery.</p>
           </div>
+          <div class="field"><label class="f">Promo code</label><div class="promo-row"><input type="text" id="promo-code" placeholder="e.g. MOVE10"><button type="button" class="btn btn-ghost" id="promo-apply">Apply</button></div><p class="sub" id="promo-msg"></p></div>
+          <div class="instant-fare"><span>Instant Fare:</span><span id="instant-fare">—</span></div>
           <div class="estimate">
             <div>
               <div class="meta">Total to pay</div>
@@ -693,7 +752,7 @@
           </div>
           <button class="btn btn-primary" type="submit">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
-            Book a rider
+            Confirm Booking &amp; Dispatch
           </button>
           <p class="err" id="book-err"></p>
         </form>
@@ -721,6 +780,8 @@
 
   <!-- ================= RIDER ================= -->
   <div class="panel" id="panel-rider">
+    <div class="rider-dark-head"><div class="prof"><img src="shah-logo.png" alt="Rider"><span id="rider-prof-name">Rider</span></div><div class="active-badge" id="active-badge">● ACTIVE ORDER</div><span style="font-size:22px">🔔</span></div>
+    <div class="earn-dark"><div style="letter-spacing:1px;color:#a9c2da;font-weight:800">TODAY'S EARNINGS:</div><div><span class="big" id="earn-dark-amt">AED 0</span> <span class="tip" id="earn-dark-tip">Live location sharing</span></div><div id="earn-dark-trips" style="color:#a9c2da;font-weight:700">0 deliveries completed</div></div>
     <div class="rider-store" id="rider-store"><img id="rider-store-logo" src="shah-logo.png" alt="Shah logo"><span id="rider-store-name">Shah Delivery</span></div>
     <div class="rider-post-strip" id="rider-post-strip"></div>
     <div class="stat-row">
@@ -769,6 +830,7 @@
     </div>
   </div>
 
+  <nav class="rider-bottom-nav"><button type="button" class="on" data-rnav="home"><span>🗺️</span>Home / Map</button><button type="button" data-rnav="orders"><span>📋</span>Orders</button><button type="button" data-rnav="earnings"><span>💲</span>Earnings</button><button type="button" data-rnav="profile"><span>👤</span>Profile</button></nav>
   <!-- ================= ADMIN ================= -->
   <div class="panel" id="panel-admin">
     <div class="admin-hero"><h2>🏪 Admin Panel</h2><p>Dashboard, order task list, riders and store settings — all in one place.</p></div>
@@ -870,6 +932,7 @@
         </div>
         <div class="field"><label class="f">Account number / IBAN</label><input type="text" id="set-bank-acc" placeholder="e.g. AE07 0331 2345 6789 0123 456"></div>
         <div class="two"><div class="field"><label class="f">Branch (optional)</label><input type="text" id="set-bank-branch" placeholder="Branch name"></div><div class="field"><label class="f">SWIFT / BIC (optional)</label><input type="text" id="set-bank-swift" placeholder="SWIFT code"></div></div>
+        <h3 style="margin:20px 0 6px;font-size:18px">🎟️ Promo Code</h3><div class="pay-toggle"><span>Enable promo code<small>Customer discount at booking</small></span><label class="switch"><input type="checkbox" id="set-promo-on" checked><span class="track"></span></label></div><div class="two"><div class="field"><label class="f">Promo code</label><input type="text" id="set-promo-code" placeholder="MOVE10"></div><div class="field"><label class="f">Discount %</label><input type="number" id="set-promo-pct" min="0" max="90" placeholder="10"></div></div>
         <div class="field"><label class="f">Payment instructions (shown to customer)</label><textarea id="set-pay-note" placeholder="e.g. Transfer before delivery and send the receipt on WhatsApp with your order ID."></textarea></div>
         <p class="sub" style="background:#fff8e6;border:1.5px solid #f5a623;border-radius:12px;padding:11px 13px"><strong>Note:</strong> Real in-app Card / Google Pay needs a payment gateway account (Stripe / Telr / etc.) with fees and business documents. Paste your gateway payment link above to activate the customer Pay Now button. Without a link, customers will see that online card/Google Pay activation is pending and can choose COD or Bank Transfer.</p>
         <div class="preview-box"><div style="font-weight:800;margin-bottom:8px">👀 Customer preview</div><img id="preview-banner" alt="" style="display:none"><div id="preview-name" style="font-size:26px;font-weight:900;margin-top:8px">Delivery App</div><div id="preview-tagline" class="sub"></div><div id="preview-announce" style="font-weight:700"></div></div>
@@ -1021,7 +1084,7 @@
     {name:"Baniyas", x:13, y:-3},
     {name:"Yas Island", x:16, y:2}
   ];
-  var SIZES = {small:{label:"Small (up to 1 kg)", mult:1}, medium:{label:"Medium (up to 5 kg)", mult:1.35}, large:{label:"Large (up to 15 kg)", mult:1.8}};
+  var SIZES = {small:{label:"Motorbike (Max 20 kg)", mult:1}, medium:{label:"Mini Truck (Max 500 kg)", mult:2.1}, large:{label:"Delivery Van (Max 1.2 tons)", mult:3}};
   var STATUS = ["Admin review","Finding rider","Rider accepted","Picked up","Delivered"];
   var STATUS_BN = ["Sent to admin — a rider is assigned after admin accepts","Admin accepted — finding a rider","Rider accepted your order","Rider picked up your parcel","Delivered"]; function statusLabel(o){return o.status===5?"❌ Order cancelled":(STATUS_BN[o.status]||"");}
 
@@ -1049,7 +1112,7 @@
   var auth = firebase.auth();
   var db = firebase.firestore();
   var currentUser = null;
-  var store = {name:"Shah Delivery",tagline:"Fast delivery — worldwide 🌍",logo:"",banner:"",phone:"",hours:"",address:"",announce:"",basePrice:12,perKm:1.8,payCod:true,payBank:true,payCard:false,payCardOnline:true,payGooglePay:true,paymentLink:"",bankName:"",bankAccName:"",bankAcc:"",bankBranch:"",bankSwift:"",payNote:""};
+  var store = {name:"Shah Delivery",tagline:"Fast delivery — worldwide 🌍",logo:"",banner:"",phone:"",hours:"",address:"",announce:"",basePrice:12,perKm:1.8,payCod:true,payBank:true,payCard:false,payCardOnline:true,payGooglePay:true,paymentLink:"",bankName:"",bankAccName:"",bankAcc:"",bankBranch:"",bankSwift:"",payNote:"",promoOn:true,promoCode:"MOVE10",promoPct:10};
   var adminFilter = "all";
   var pendingLogo = null, pendingBanner = null, pendingPostImage = null;
   var posts = []; var listenErr = ""; var storeErr = "";
@@ -1206,10 +1269,12 @@
   }
   var gps={pick:null,drop:null};
   function haversineKm(p1,p2){var R=6371,dLa=(p2.lat-p1.lat)*Math.PI/180,dLo=(p2.lng-p1.lng)*Math.PI/180;var a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(p1.lat*Math.PI/180)*Math.cos(p2.lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);return Math.max(0.5,2*R*Math.asin(Math.sqrt(a)));}
+  var appliedPromo="";
+  function promoDiscount(price){ if(appliedPromo && store.promoOn!==false && appliedPromo===(store.promoCode||"MOVE10").toUpperCase()) return Math.round(price*(+store.promoPct||10)/100); return 0; }
   function priceFor(a,b,sz){
     var km = (gps.pick&&gps.drop)?haversineKm(gps.pick,gps.drop):distanceKm(a,b);
     var raw = ((+store.basePrice||12) + km*(+store.perKm||1.8)) * SIZES[sz].mult;
-    return {km:km, price:Math.round(raw)};
+    var base=Math.round(raw); var disc=(sz===size)?promoDiscount(base):0; return {km:km, price:base-disc, basePrice:base, discount:disc};
   }
 
   /* ---- area selects ---- */
@@ -1226,6 +1291,11 @@
     $("est-amt").textContent = cur() + " " + r.price;
     $("est-meta").textContent = a.name + " → " + b.name + " · about " + r.km.toFixed(1) + " km · " + SIZES[size].label;
     ["small","medium","large"].forEach(function(sz){var el=$("svc-price-"+sz); if(el) el.textContent=cur()+" "+priceFor(a,b,sz).price;});
+    if($("instant-fare")) $("instant-fare").textContent=cur()+" "+r.price;
+    if($("rc-meta")) $("rc-meta").textContent="Estimated route: "+r.km.toFixed(1)+" km ("+Math.max(5,Math.round(r.km*2.9))+" mins)"+(r.discount?" · Promo "+appliedPromo+" applied (-"+cur()+" "+r.discount+")":"");
+    if($("rc-pick")) $("rc-pick").textContent=(gps.pick&&gps.pick.address)?shortAddr(gps.pick.address):("Current Location ("+a.name+")");
+    if($("rc-drop")) $("rc-drop").textContent=(gps.drop&&gps.drop.address)?shortAddr(gps.drop.address):b.name;
+    if($("q-store-name")) $("q-store-name").textContent=store.name||"Shah Delivery";
     return r;
   }
   pickSel.addEventListener("change", updateEstimate);
@@ -1239,6 +1309,7 @@
     });
     updateEstimate();
   });
+  var promoBtn=$("promo-apply"); if(promoBtn) promoBtn.addEventListener("click",function(){ var code=($("promo-code").value||"").trim().toUpperCase(); if(store.promoOn!==false && code===(store.promoCode||"MOVE10").toUpperCase()){appliedPromo=code;$("promo-msg").textContent="✅ Promo "+code+" applied — "+(+store.promoPct||10)+"% discount.";}else{appliedPromo="";$("promo-msg").textContent="❌ Promo code is not valid.";} updateEstimate(); });
   $("pay-seg").addEventListener("click", function(e){
     var btn = e.target.closest("button[data-pay]");
     if(!btn) return;
@@ -1522,7 +1593,7 @@
         dropLat:gps.drop?gps.drop.lat:null, dropLng:gps.drop?gps.drop.lng:null, dropLocAddress:gps.drop?(gps.drop.address||""):"", dropLocSource:gps.drop?(gps.drop.source||""):"",
         currency:cur(),
         paymentMethod:payMethod, paymentStatus:"unpaid", amountDue:r.price, cashCollected:false,
-        size:size, note:$("cust-note").value.trim(), km:r.km, price:r.price,
+        size:size, vehicle:SIZES[size].label, promoCode:appliedPromo||"", discount:r.discount||0, note:$("cust-note").value.trim(), km:r.km, price:r.price,
         codeHash:hash, status:0, riderUid:"",
         createdAt:firebase.firestore.FieldValue.serverTimestamp()
       });
@@ -1676,6 +1747,10 @@
     var trips = mine.filter(function(o){ return o.status===4; }).length;
     $("rider-earn").textContent = cur() + " " + earned;
     $("rider-trips").textContent = trips;
+    if($("earn-dark-amt")) $("earn-dark-amt").textContent=cur()+" "+earned;
+    if($("earn-dark-trips")) $("earn-dark-trips").textContent=trips+" deliveries completed";
+    if($("active-badge")) $("active-badge").textContent=mine.some(function(o){return o.status===2||o.status===3;})?"● ACTIVE ORDER":"● ONLINE";
+    if($("rider-prof-name")) $("rider-prof-name").textContent=(myRider&&myRider.name)||(currentUser&&currentUser.displayName)||"Rider";
     $("rider-jobs").textContent = riderOnline ? avail.filter(function(o){ return declinedJobs().indexOf(o.id)===-1; }).length : 0;
     renderLiveCard();
     $("online-label").textContent = riderOnline
@@ -1735,8 +1810,9 @@
         var h = '<div class="order">' + headHtml(o, "Payout " + (o.currency||cur()) + " " + Math.round(o.price*0.8)) + routeHtml(o, true);
         h += '<div class="order-meta">Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + "</span><br>" + payBadgeHtml(o) +
              (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
+        if(o.status===2||o.status===3){ h += '<div class="step-line"><div>1&nbsp; <b>Pickup</b> '+(o.status===3?'✅ Completed':'• In progress')+'<br>'+esc(o.pickArea)+' — '+esc(o.pickExact)+'</div><div style="margin-top:10px">2&nbsp; <b>Drop-off</b> '+(o.status===3?'• In progress':'')+'<br>'+esc(o.dropArea)+' — '+esc(o.dropExact)+'</div>'+(o.note?'<div style="margin-top:10px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px">Note: '+esc(o.note)+'</div>':'')+'<div style="margin-top:10px"><b>Est. Payout: '+(o.currency||cur())+' '+Math.round(o.price*0.8)+'</b></div></div>'; }
         if(o.status === 2){
-          h += '<div class="order-actions"><button class="btn btn-teal" data-act="pickup" data-id="' + o.id + '">I picked it up</button></div>';
+          h += '<button type="button" class="swipe-btn" data-swipe="pickup" data-id="' + o.id + '"><span class="thumb">››</span>SWIPE TO CONFIRM PICKUP &gt;&gt;&gt;</button>';
         } else if(o.status === 3){
           if(orderPayMethod(o)==="cod" && !orderPaid(o)){
             h += '<div class="pay-box">💵 <strong>Collect cash: ' + (o.currency||cur()) + " " + orderAmount(o) + '</strong><br>Take the cash from the customer first, tick the box, then enter the delivery code.</div>' +
@@ -1748,7 +1824,7 @@
             h += '<div class="pay-box">🏦 Bank transfer order — ' + (orderPaid(o) ? "✅ already paid. No cash to collect." : "⏳ payment not marked paid yet. Do not collect cash; admin will confirm the transfer.") + "</div>";
           }
           h += '<div class="code-entry"><input type="text" inputmode="numeric" maxlength="4" placeholder="••••" aria-label="Delivery code" id="code-' + o.id + '">' +
-               '<button class="btn btn-teal" data-act="deliver" data-id="' + o.id + '">Deliver with code</button></div>' +
+               '</div><button type="button" class="swipe-btn" data-swipe="deliver" data-id="' + o.id + '"><span class="thumb">››</span>SWIPE TO COMPLETE DROP-OFF &gt;&gt;&gt;</button>' +
                '<p class="err" id="err-' + o.id + '">Wrong code — ask the customer for the correct code.</p>';
         } else if(o.status === 4){
           h += '<div class="order-meta" style="color:var(--ok);font-weight:700">✅ Delivery complete — payout added to your earnings.</div>';
@@ -1907,6 +1983,12 @@
     setTimeout(initAdminRidersMap,80);
   }
 
+  document.addEventListener("pointerdown",function(e){ var el=e.target.closest("[data-swipe]"); if(!el) return; var startX=e.clientX, thumb=el.querySelector(".thumb"), done=false;
+    function move(ev){ var dx=Math.max(0,Math.min(ev.clientX-startX, el.clientWidth-70)); if(thumb) thumb.style.left=(5+dx)+"px"; if(dx>el.clientWidth*0.55 && !done){done=true; cleanup(); var act=el.getAttribute("data-swipe"), id=el.getAttribute("data-id"); var fake=document.createElement("button"); fake.setAttribute("data-act",act); fake.setAttribute("data-id",id); document.body.appendChild(fake); fake.click(); fake.remove(); } }
+    function cleanup(){ document.removeEventListener("pointermove",move); document.removeEventListener("pointerup",cleanup); if(thumb&&!done) thumb.style.left="5px"; }
+    document.addEventListener("pointermove",move); document.addEventListener("pointerup",cleanup);
+  });
+  document.addEventListener("click",function(e){ var n=e.target.closest("[data-rnav]"); if(!n) return; Array.prototype.forEach.call(document.querySelectorAll("[data-rnav]"),function(x){x.classList.toggle("on",x===n);}); var v=n.getAttribute("data-rnav"); if(v==="orders"){riderTab="running";renderRider();} if(v==="earnings"){window.scrollTo({top:0,behavior:"smooth"});} if(v==="profile"){var g=$("live-location-card"); if(g)g.scrollIntoView({behavior:"smooth"});} if(v==="home"){riderTab="new";renderRider();window.scrollTo({top:0,behavior:"smooth"});} });
   function render(){ renderCustomer(); renderRider(); renderAdmin(); setTimeout(initOrderMaps,60); setTimeout(initOrderMaps,500); }
 
   /* ---- rider actions (delegated) ---- */
@@ -1924,6 +2006,7 @@
           .catch(function(err){ toast("Cancel failed: "+err.message); });
       return;
     }
+    var sw=e.target.closest("[data-swipe]"); if(sw){ return; }
     var btn = e.target.closest("button[data-act]");
     if(btn && btn.getAttribute("data-act")==="decline"){
       var did=btn.getAttribute("data-id"), list=declinedJobs();
@@ -2136,6 +2219,9 @@
     if($("set-pay-card-online")) $("set-pay-card-online").checked=store.payCardOnline!==false;
     if($("set-pay-google-pay")) $("set-pay-google-pay").checked=store.payGooglePay!==false;
     if($("set-payment-link")) $("set-payment-link").value=store.paymentLink||"";
+    if($("set-promo-on")) $("set-promo-on").checked=store.promoOn!==false;
+    if($("set-promo-code")) $("set-promo-code").value=store.promoCode||"MOVE10";
+    if($("set-promo-pct")) $("set-promo-pct").value=store.promoPct!=null?store.promoPct:10;
     $("set-bank-name").value=store.bankName||"";
     $("set-bank-accname").value=store.bankAccName||"";
     $("set-bank-acc").value=store.bankAcc||"";
@@ -2263,7 +2349,7 @@
       announce:$("set-announce").value.trim(), currency:($("set-currency").value.trim().toUpperCase()||"AED"), basePrice:parseFloat($("set-base").value)||12,
       perKm:parseFloat($("set-perkm").value)||1.8,
       logo:pendingLogo!==null?pendingLogo:(store.logo||""), banner:pendingBanner!==null?pendingBanner:(store.banner||""),
-      payCod:$("set-pay-cod").checked, payBank:$("set-pay-bank").checked, payCard:$("set-pay-card").checked, payCardOnline:$("set-pay-card-online")?$("set-pay-card-online").checked:true, payGooglePay:$("set-pay-google-pay")?$("set-pay-google-pay").checked:true, paymentLink:$("set-payment-link")?$("set-payment-link").value.trim():"",
+      payCod:$("set-pay-cod").checked, payBank:$("set-pay-bank").checked, payCard:$("set-pay-card").checked, payCardOnline:$("set-pay-card-online")?$("set-pay-card-online").checked:true, payGooglePay:$("set-pay-google-pay")?$("set-pay-google-pay").checked:true, paymentLink:$("set-payment-link")?$("set-payment-link").value.trim():"", promoOn:$("set-promo-on")?$("set-promo-on").checked:true, promoCode:$("set-promo-code")?($("set-promo-code").value.trim().toUpperCase()||"MOVE10"):"MOVE10", promoPct:$("set-promo-pct")?(parseFloat($("set-promo-pct").value)||0):10,
       bankName:$("set-bank-name").value.trim(), bankAccName:$("set-bank-accname").value.trim(),
       bankAcc:$("set-bank-acc").value.trim(), bankBranch:($("set-bank-branch")?$("set-bank-branch").value.trim():""), bankSwift:($("set-bank-swift")?$("set-bank-swift").value.trim():""), payNote:$("set-pay-note").value.trim(),
       updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
