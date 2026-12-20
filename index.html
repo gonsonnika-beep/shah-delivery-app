@@ -351,6 +351,19 @@
   #set-name{font-size:20px;font-weight:800;padding:16px}
   .save-big{width:100%;min-height:60px;font-size:18px!important}
   body.role-admin #panel-customer.admin-order-open{display:block!important}
+  .admin-nav{grid-template-columns:repeat(5,1fr)}
+  .nav-badge{display:inline-block;background:#c0392b;color:#fff;border-radius:99px;padding:0 7px;font-size:11px;font-weight:900;margin-left:3px}
+  .admin-diag{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px;line-height:1.65;font-size:15px;box-shadow:var(--shadow)}
+  @media (prefers-color-scheme: dark){.admin-diag{background:var(--surface)}}
+  .admin-diag .ok{color:var(--ok);font-weight:900}.admin-diag .bad{color:#c0392b;font-weight:900}
+  .posts-wrap{margin-bottom:16px}
+  .post-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-bottom:14px;box-shadow:var(--shadow)}
+  .post-card img{width:100%;max-height:280px;object-fit:cover;display:block}
+  .post-body{padding:16px}.post-body h3{margin:0 0 6px;font-size:21px}
+  .post-type{display:inline-block;background:#f5a623;color:#231600;font-weight:900;border-radius:99px;padding:3px 11px;font-size:12px;margin-bottom:8px}
+  .post-time{color:var(--muted);font-size:12.5px;margin-top:8px}
+  .rider-post-strip{display:none;background:#fff3cd;border:2px solid #f5a623;border-radius:14px;padding:12px 14px;margin-bottom:14px;font-weight:700;line-height:1.5}
+  .big-actions .wide{grid-column:1/-1}
 </style>
 </head>
 <body class="logged-out">
@@ -368,7 +381,7 @@
   <div class="hero-inner">
     <div class="role-badge" id="role-badge"></div>
     <div class="store-head"><img class="store-logo" id="store-logo" src="shah-logo.png" alt="Shah logo" style="display:block"><div>
-    <h1><span id="store-name">Delivery App</span><br><span class="accent" id="store-tagline">Abu Dhabi delivery — live</span></h1>
+    <h1><span id="store-name">Shah Delivery</span><br><span class="accent" id="store-tagline">Fast delivery — sob deshe 🌍</span></h1>
     </div></div>
     <p class="lead" id="hero-lead">Qmove-er moto delivery app — Customer, Rider ar Admin, 3 role ek file-e. Privacy sobcheye age: number masked, exact address sudhu assigned rider dekhbe, delivery-te code lagbe. <strong>Firebase backend diye live</strong> — login kore order korle asol order save hobe.</p>
     <div class="hero-chips">
@@ -430,6 +443,11 @@
 
   <!-- ================= CUSTOMER ================= -->
   <div class="panel active" id="panel-customer">
+    <div class="posts-wrap" id="customer-posts-wrap">
+      <h2 style="margin:4px 0 4px;font-size:24px">📢 Admin Post / Offer</h2>
+      <p class="sub">Admin ja post korbe, ekhane sathe sathe dekhabe.</p>
+      <div id="customer-posts"></div>
+    </div>
     <div class="grid">
       <div class="card">
         <h2>Parcel pathao</h2>
@@ -509,7 +527,8 @@
 
   <!-- ================= RIDER ================= -->
   <div class="panel" id="panel-rider">
-    <div class="rider-store" id="rider-store"><img id="rider-store-logo" src="shah-logo.png" alt="Shah logo"><span id="rider-store-name"></span></div>
+    <div class="rider-store" id="rider-store"><img id="rider-store-logo" src="shah-logo.png" alt="Shah logo"><span id="rider-store-name">Shah Delivery</span></div>
+    <div class="rider-post-strip" id="rider-post-strip"></div>
     <div class="stat-row">
       <div class="stat"><div class="v" id="rider-earn">AED 0</div><div class="k">Ajker earnings</div></div>
       <div class="stat"><div class="v" id="rider-trips">0</div><div class="k">Complete delivery</div></div>
@@ -542,16 +561,19 @@
   <!-- ================= ADMIN ================= -->
   <div class="panel" id="panel-admin">
     <div class="admin-hero"><h2>🏪 Admin Panel</h2><p>Dashboard, order task list, rider ar store settings — sob ek jaygay.</p></div>
+    <div class="admin-diag" id="admin-diag">Admin check hocche…</div>
     <nav class="admin-nav" id="admin-nav" aria-label="Admin sections">
       <button type="button" data-sec="dashboard" aria-selected="true"><span class="ic">📊</span>Dashboard</button>
-      <button type="button" data-sec="orders" aria-selected="false"><span class="ic">📦</span>Orders</button>
+      <button type="button" data-sec="orders" aria-selected="false"><span class="ic">📦</span><span>Orders<span class="nav-badge" id="admin-orders-badge" style="display:none">0</span></span></button>
       <button type="button" data-sec="riders" aria-selected="false"><span class="ic">🛵</span>Riders</button>
+      <button type="button" data-sec="posts" aria-selected="false"><span class="ic">📢</span>Post Koro</button>
       <button type="button" data-sec="settings" aria-selected="false"><span class="ic">🎨</span>Store Sajao</button>
     </nav>
     <div class="admin-alert" id="admin-alert" style="display:none"></div>
     <div class="big-actions">
       <button type="button" id="admin-place-order" style="background:#f97316;color:#fff">➕ Order Place Koro</button>
       <button type="button" id="admin-goto-store" style="background:#2b4c9b;color:#fff">🎨 Store Sajao / Settings</button>
+      <button type="button" id="admin-goto-posts" class="wide" style="background:#e67e22;color:#fff">📢 Post Koro — Customer dekhbe</button>
     </div>
     <div class="admin-sec active" id="admin-sec-dashboard">
       <div class="rev-card"><div class="lbl">💰 Mot revenue (delivered order theke)</div><div class="big" id="admin-rev-big">AED 0</div><div class="small" id="admin-rev-small">Ekhono delivered order nai</div></div>
@@ -596,6 +618,25 @@
         <p class="sub" id="store-ok" style="display:none;color:var(--ok);font-weight:700;margin-top:10px"></p>
       </form>
     </div>
+    </div>
+    <div class="admin-sec" id="admin-sec-posts">
+      <div class="card">
+        <h2>📢 Post Koro</h2>
+        <p class="sub">Offer / announcement post koro — <strong>customer app-er home-e sathe sathe dekhabe</strong>, rider-o dekhbe.</p>
+        <form id="post-form">
+          <div class="field"><label class="f">Post-er title *</label><input type="text" id="post-title" placeholder="Jemon: Ajke 20% OFF!"></div>
+          <div class="field"><label class="f">Post-er lekha</label><textarea id="post-text" placeholder="Jemon: Prothom order-e delivery charge free..."></textarea></div>
+          <div class="two">
+            <div class="field"><label class="f">Type</label><select id="post-type"><option value="Offer">🎁 Offer</option><option value="Announcement">📢 Announcement</option><option value="Notun Service">🆕 Notun Service</option></select></div>
+            <div class="field"><label class="f">Chobi (optional)</label><img class="img-preview" id="prev-post" alt=""><input type="file" id="post-image" accept="image/*"></div>
+          </div>
+          <button class="btn btn-primary save-big" type="submit" id="post-submit">📢 POST KORO — Customer dekhbe</button>
+          <p class="err" id="post-err"></p>
+          <p class="sub" id="post-ok" style="display:none;color:var(--ok);font-weight:700;margin-top:10px"></p>
+        </form>
+      </div>
+      <h3 style="margin:18px 0 10px">Amar post gula</h3>
+      <div id="admin-post-list"></div>
     </div>
     <div class="admin-sec" id="admin-sec-orders">
       <h2 style="margin:0 0 4px;font-size:24px;font-weight:800">Task list</h2>
@@ -744,9 +785,10 @@
   var auth = firebase.auth();
   var db = firebase.firestore();
   var currentUser = null;
-  var store = {name:"Delivery App",tagline:"Abu Dhabi delivery — live",logo:"",banner:"",phone:"",hours:"",address:"",announce:"",basePrice:12,perKm:1.8};
+  var store = {name:"Shah Delivery",tagline:"Fast delivery — sob deshe 🌍",logo:"",banner:"",phone:"",hours:"",address:"",announce:"",basePrice:12,perKm:1.8};
   var adminFilter = "all";
-  var pendingLogo = null, pendingBanner = null;
+  var pendingLogo = null, pendingBanner = null, pendingPostImage = null;
+  var posts = []; var listenErr = ""; var storeErr = "";
   var unsubs = [];
   var orderMap = {};
   function myCodes(){ try{ return JSON.parse(localStorage.getItem("dlv-codes")||"{}"); }catch(e){ return {}; } }
@@ -782,7 +824,7 @@
           }
         });
         rebuildOrders();
-      }, function(err){ console.warn("Firestore listen:", err.message); toast("⚠️ Order load hocche na: "+err.message); }));
+      }, function(err){ listenErr = err.message; console.warn("Firestore listen:", err.message); toast("⚠️ Order load hocche na: "+err.message); renderAdmin(); }));
     });
   }
 
@@ -947,7 +989,7 @@
   function routeHtml(o, exact){
     var h = '<div class="route">';
     h += '<div><span class="dot pick"></span><strong>' + esc(o.pickArea) + "</strong>" + (exact ? " — " + esc(o.pickExact) : "") + "</div>";
-    h += '<div class="arrow">↓ ' + o.km.toFixed(1) + " km</div>";
+    h += '<div class="arrow">↓ ' + (+o.km||0).toFixed(1) + " km</div>";
     h += '<div><span class="dot drop"></span><strong>' + esc(o.dropArea) + "</strong>" + (exact ? " — " + esc(o.dropExact) : "") + "</div>";
     if(o.city||o.country) h += '<div class="order-meta">🌍 ' + esc([o.city,o.country].filter(Boolean).join(", ")) + "</div>";
     if(exact){
@@ -976,9 +1018,9 @@
     }
     box.innerHTML = mine.map(function(o){
       var h = '<div class="order">' + headHtml(o, (o.currency||cur()) + " " + o.price) + routeHtml(o, true);
-      h += '<div class="order-meta">' + esc(SIZES[o.size].label) + " · Cash on delivery / bank transfer" +
+      h += '<div class="order-meta">' + esc((SIZES[o.size]||SIZES.small).label) + " · Cash on delivery / bank transfer" +
            (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
-      if(o.status < 3){
+      if(o.status <= 3){
         h += '<div class="code-box"><div class="lbl">Delivery code — parcel peye rider-ke bolo. Onno kauke dio na.</div><div class="code">' + (o.code || "••••") + "</div></div>";
       }
       h += timeline(o) + "</div>";
@@ -1030,7 +1072,7 @@
         h += '<div class="no-body"><h4>Delivery Details</h4>';
         h += '<div class="dd-row"><div><div class="kind">🏪 Pick Up</div><div class="where">' + esc(o.pickArea) + ', Abu Dhabi<br>Exact address accept korar por khulbe</div></div><div class="mins">~ ' + pickMin + 'min</div></div>';
         h += '<div class="dd-row"><div><div class="kind">📍 Drop Off</div><div class="where">' + esc(o.dropArea) + ', Abu Dhabi<br>Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + '</span></div></div><div class="mins">~ ' + dropMin + 'min</div></div>';
-        h += '<div class="order-meta">' + esc(SIZES[o.size].label) + " · " + o.km.toFixed(1) + " km · Order " + o.id + "</div>";
+        h += '<div class="order-meta">' + esc((SIZES[o.size]||SIZES.small).label) + " · " + (+o.km||0).toFixed(1) + " km · Order " + o.id + "</div>";
         h += '<div class="count-wrap"><div class="count-bar"><div class="count-fill"></div></div><div class="count-txt">30 seconds to auto-decline</div></div>';
         h += '<div class="earn-row"><div><div class="lbl">You will earn</div><div class="amt">AED ' + Math.round(o.price*0.8) + '</div></div>' +
              '<button type="button" class="accept-btn" data-act="accept" data-id="' + o.id + '">Accept</button></div>';
@@ -1049,7 +1091,7 @@
              (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
         if(o.status === 2){
           h += '<div class="order-actions"><button class="btn btn-teal" data-act="pickup" data-id="' + o.id + '">Pickup korechi</button></div>';
-        } else if(o.status === 4){
+        } else if(o.status === 3){
           h += '<div class="code-entry"><input type="text" inputmode="numeric" maxlength="4" placeholder="••••" aria-label="Delivery code" id="code-' + o.id + '">' +
                '<button class="btn btn-teal" data-act="deliver" data-id="' + o.id + '">Code diye deliver</button></div>' +
                '<p class="err" id="err-' + o.id + '">Code mile nai — customer-er kach theke thik code-ta nao.</p>';
@@ -1061,7 +1103,24 @@
     }
   }
 
+  function renderDiag(){
+    var el=$("admin-diag"); if(!el) return;
+    var email=currentUser?(currentUser.email||"(email nai)"):"Login nai";
+    var adm=isAdminUser(currentUser);
+    var h="👤 Login email: <strong>"+esc(email)+"</strong><br>";
+    h+="🔑 Admin access: "+(adm?'<span class="ok">Hya ✅</span>':'<span class="bad">Na ❌</span>')+"<br>";
+    h+="📦 Live order count: <strong>"+(adm?orders.length:"— (admin login lagbe)")+"</strong>";
+    if(adm) h+=" (New/accept baki: <strong>"+orders.filter(function(o){return o.status===0;}).length+"</strong>)";
+    if(listenErr) h+='<br><span class="bad">⚠️ Order listener error: '+esc(listenErr)+"</span>";
+    if(storeErr) h+='<br><span class="bad">⚠️ Store load error: '+esc(storeErr)+"</span>";
+    if(currentUser && !adm) h+="<br><strong>Ei email admin na, tai order/store save hobe na.</strong> Admin email: <strong>arafi3366@gmail.com</strong> ba <strong>gonsonnika@gmail.com</strong><br><button type=\"button\" class=\"btn btn-primary\" id=\"diag-logout\" style=\"margin-top:10px\">Logout kore admin email diye login koro</button>";
+    if(!currentUser) h+="<br><strong>Age admin email diye login koro.</strong>";
+    el.innerHTML=h;
+    var badge=$("admin-orders-badge");
+    if(badge){ var n=orders.filter(function(o){return o.status===0;}).length; badge.textContent=n; badge.style.display=(adm&&n>0)?"inline-block":"none"; }
+  }
   function renderAdmin(){
+    renderDiag();
     if(!isAdminUser(currentUser)){
       $("admin-orders").textContent = "0"; $("admin-revenue").textContent = "AED 0";
       $("admin-order-list").innerHTML = '<div class="empty"><strong>Admin sudhu Shah-r jonno</strong>Admin email diye login korlei sob order dekhabe.</div>';
@@ -1072,7 +1131,8 @@
       var al=$("admin-alert"); al.style.display="block";
       al.innerHTML = currentUser
         ? "⚠️ Tumi ekhon <strong>"+esc(currentUser.email||"")+"</strong> diye login acho — eta admin email na, tai store save hobe na.<br>✅ Admin email: <strong>arafi3366@gmail.com / gonsonnika@gmail.com</strong><br>Logout kore oi email diye login koro, tarpor <strong>🎨 Store Sajao</strong> te giye store naam/logo save koro."
-        : "⚠️ Age admin email <strong>"+ADMIN_EMAIL+"</strong> diye login koro.";
+        : "⚠️ Age admin email <strong>arafi3366@gmail.com / gonsonnika@gmail.com</strong> diye login koro.";
+      if(currentUser) al.innerHTML += '<br><button type="button" class="btn btn-primary" id="alert-logout" style="margin-top:10px">Logout koro</button>';
       return;
     }
     var revenue = orders.filter(function(o){ return o.status===4; })
@@ -1117,11 +1177,11 @@
         h += '<div class="t-top"><span class="t-id">Task ' + o.id + '</span><span class="t-price">' + (o.currency||cur()) + ' ' + o.price + "</span></div>";
         h += '<div class="t-meta">🕐 ' + esc(when) + " · " + esc(o.pickArea) + " → " + esc(o.dropArea) + '<br><span class="status' + (o.status===4?" done":"") + '">' + statusLabel(o) + "</span></div>";
         h += '<div class="task-detail">';
-        h += '<div class="progress-row"><div class="ring" style="background:conic-gradient(#2b4c9b ' + pct + '%, var(--line) 0)"><span>' + (o.status+1) + "/4</span></div>" +
-             "<div><strong>" + STATUS[o.status] + "</strong><div class=\"t-meta\">" + statusLabel(o) + (o.riderEmail ? "<br>Rider: " + esc(o.riderEmail) : "<br>Rider ekhono assign hoy nai") + "</div></div></div>";
+        h += '<div class="progress-row"><div class="ring" style="background:conic-gradient(#2b4c9b ' + pct + '%, var(--line) 0)"><span>' + (Math.min(o.status,4)+1) + "/5</span></div>" +
+             "<div><strong>" + (STATUS[o.status]||"Cancel") + "</strong><div class=\"t-meta\">" + statusLabel(o) + (o.riderEmail ? "<br>Rider: " + esc(o.riderEmail) : "<br>Rider ekhono assign hoy nai") + "</div></div></div>";
         h += "<h3 style=\"margin:0 0 10px\">Task info</h3>" + routeHtml(o, true);
         h += '<div class="order-meta">Customer: <strong>' + esc(o.customer) + '</strong> · <span class="masked">' + maskPhone(o.phone) + "</span><br>" +
-             esc(SIZES[o.size].label) + " · " + o.km.toFixed(1) + " km" + (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
+             esc((SIZES[o.size]||SIZES.small).label) + " · " + (+o.km||0).toFixed(1) + " km" + (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
         h += '<div class="order-actions"><a class="call-btn" href="tel:' + esc(o.phone) + '">📞 Call customer</a></div>';
         if(o.status===0) h += '<div class="order-actions"><button class="btn btn-teal" data-admin-act="accept" data-id="'+o.id+'" style="flex:1;min-height:56px;font-size:17px">✅ Accept — Rider-ke pathao</button><button class="btn" data-admin-act="reject" data-id="'+o.id+'" style="flex:1;min-height:56px;background:#c0392b;color:#fff">❌ Reject / Cancel</button></div>';
         if(o.status===1) h += '<div class="order-meta" style="font-weight:800;color:var(--ok)">✅ Admin accept koreche — ekhon rider app-e job dekhabe.</div>';
@@ -1238,7 +1298,7 @@
     /* Pristine copy: strip every session-generated value (orders, names,
        addresses, codes, rider names) so nothing personal is uploaded. */
     var clone = document.documentElement.cloneNode(true);
-    ["customer-orders","rider-available","rider-mine","admin-order-list","admin-rider-list","toast","store-contact","store-announce","admin-chart","auth-status"]
+    ["customer-orders","rider-available","rider-mine","admin-order-list","admin-rider-list","toast","store-contact","store-announce","admin-chart","auth-status","customer-posts","admin-post-list","admin-diag","rider-post-strip"]
       .forEach(function(id){ var el = clone.querySelector("#"+id); if(el) el.innerHTML = ""; });
     clone.querySelectorAll("input").forEach(function(el){
       el.removeAttribute("value");
@@ -1313,7 +1373,7 @@
     rl.src=store.logo||"shah-logo.png"; rl.style.display="block";
     /* fill admin form (only if not typing) */
     if(document.activeElement && document.activeElement.closest && document.activeElement.closest("#store-form")) return;
-    $("set-name").value=store.name||""; $("set-tagline").value=store.tagline||"";
+    $("set-name").value=store.name||"Shah Delivery"; $("set-tagline").value=store.tagline||"";
     $("set-phone").value=store.phone||""; $("set-hours").value=store.hours||"";
     $("set-address").value=store.address||""; $("set-announce").value=store.announce||"";
     $("set-currency").value=store.currency||"AED";
@@ -1325,9 +1385,9 @@
   }
   function listenStore(){
     db.collection("settings").doc("store").onSnapshot(function(doc){
-      if(doc.exists){ var d=doc.data(); Object.keys(d).forEach(function(k){ store[k]=d[k]; }); }
+      storeErr=""; if(doc.exists){ var d=doc.data(); Object.keys(d).forEach(function(k){ store[k]=d[k]; }); if(!store.name) store.name="Shah Delivery"; }
       applyStore();
-    }, function(err){ console.warn("Store settings:",err.message); applyStore(); });
+    }, function(err){ storeErr=err.message; console.warn("Store settings:",err.message); applyStore(); renderDiag(); });
   }
   function compressImage(file, maxW, cb){
     var img=new Image(), url=URL.createObjectURL(file);
@@ -1356,7 +1416,7 @@
     var b=e.target.closest("button[data-sec]"); if(!b) return;
     var sec=b.getAttribute("data-sec");
     Array.prototype.forEach.call(this.querySelectorAll("button"),function(x){ x.setAttribute("aria-selected",x===b?"true":"false"); });
-    ["dashboard","orders","riders","settings"].forEach(function(k){
+    ["dashboard","orders","riders","posts","settings"].forEach(function(k){
       $("admin-sec-"+k).classList.toggle("active", k===sec);
     });
     window.scrollTo({top:0,behavior:"smooth"});
@@ -1370,7 +1430,7 @@
     e.preventDefault();
     var err=$("store-err"), ok=$("store-ok"); err.style.display="none"; ok.style.display="none";
     if(!currentUser || !isAdminUser(currentUser)){ err.textContent="Save hobe na — tumi "+(currentUser?currentUser.email:"login nai")+" diye acho. Admin email "+ADMIN_EMAIL+" diye login kore save koro."; err.style.display="block"; return; }
-    var data={ name:$("set-name").value.trim()||"Delivery App", tagline:$("set-tagline").value.trim(),
+    var data={ name:$("set-name").value.trim()||"Shah Delivery", tagline:$("set-tagline").value.trim(),
       phone:$("set-phone").value.trim(), hours:$("set-hours").value.trim(), address:$("set-address").value.trim(),
       announce:$("set-announce").value.trim(), currency:($("set-currency").value.trim().toUpperCase()||"AED"), basePrice:parseFloat($("set-base").value)||12,
       perKm:parseFloat($("set-perkm").value)||1.8,
@@ -1381,8 +1441,8 @@
       ok.textContent="✅ Store save hoyeche! Customer app-e ekhon-i dekhabe."; ok.style.display="block";
       toast("Store sajano save hoyeche 🎉");
     }).catch(function(e){
-      err.textContent="Save hoy nai — Firestore rules update korte hobe, Shah-ke bolo admin rules publish korte. ("+e.message+")";
-      err.style.display="block";
+      err.textContent="❌ Store save hoy nai. Karon: "+e.message+" — admin email diye login acho kina upore check koro.";
+      err.style.display="block"; toast("❌ Store save hoy nai: "+e.message);
     });
   });
   function updatePreview(){
@@ -1395,7 +1455,7 @@
   ["set-name","set-tagline","set-announce"].forEach(function(id){ $(id).addEventListener("input",updatePreview); });
   function gotoAdminSec(sec){
     Array.prototype.forEach.call($("admin-nav").querySelectorAll("button"),function(x){x.setAttribute("aria-selected",x.getAttribute("data-sec")===sec?"true":"false");});
-    ["dashboard","orders","riders","settings"].forEach(function(k){$("admin-sec-"+k).classList.toggle("active",k===sec);});
+    ["dashboard","orders","riders","posts","settings"].forEach(function(k){$("admin-sec-"+k).classList.toggle("active",k===sec);});
     window.scrollTo({top:0,behavior:"smooth"});
   }
   $("admin-goto-store").addEventListener("click",function(){gotoAdminSec("settings");setTimeout(function(){$("set-name").focus();},300);});
@@ -1407,6 +1467,79 @@
       window.scrollTo({top:0,behavior:"smooth"});
     } else { setRole("customer"); }
   });
+  /* ---- admin posts ---- */
+  function postCard(p, admin){
+    var when=p.createdMs?new Date(p.createdMs).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
+    var h='<div class="post-card">';
+    if(p.image) h+='<img src="'+p.image+'" alt="">';
+    h+='<div class="post-body"><span class="post-type">'+esc(p.type||"Announcement")+'</span><h3>'+esc(p.title)+"</h3>";
+    if(p.text) h+='<div style="line-height:1.6">'+esc(p.text)+"</div>";
+    h+='<div class="post-time">🕐 '+esc(when)+" · "+esc(store.name||"Shah Delivery")+"</div>";
+    if(admin) h+='<div class="order-actions"><button type="button" class="btn" data-post-del="'+p.docId+'" style="background:#c0392b;color:#fff">🗑️ Post delete koro</button></div>';
+    return h+"</div></div>";
+  }
+  function renderPosts(){
+    var box=$("customer-posts");
+    if(box) box.innerHTML=posts.length?posts.map(function(p){return postCard(p,false);}).join("")
+      :'<div class="empty"><strong>Ekhono kono post nai</strong>Admin offer/post dile ekhane dekhabe.</div>';
+    var strip=$("rider-post-strip");
+    if(strip){
+      if(posts.length){ strip.style.display="block"; strip.innerHTML="📢 <strong>"+esc(posts[0].title)+"</strong>"+(posts[0].text?" — "+esc(posts[0].text):""); }
+      else strip.style.display="none";
+    }
+    var abox=$("admin-post-list");
+    if(abox) abox.innerHTML=posts.length?posts.map(function(p){return postCard(p,true);}).join("")
+      :'<div class="empty"><strong>Ekhono post koro nai</strong>Upor theke prothom post koro, customer sathe sathe dekhbe.</div>';
+  }
+  function listenPosts(){
+    db.collection("posts").onSnapshot(function(snap){
+      posts=snap.docs.map(function(doc){ var d=doc.data(); d.docId=doc.id;
+        d.createdMs=d.createdAt&&d.createdAt.toMillis?d.createdAt.toMillis():0; return d; })
+        .sort(function(a,b){return b.createdMs-a.createdMs;});
+      renderPosts();
+    },function(err){ console.warn("Posts:",err.message); toast("⚠️ Post load hocche na: "+err.message); });
+  }
+  $("post-image").addEventListener("change",function(){ if(this.files[0]) compressImage(this.files[0],1000,function(d){ if(d){pendingPostImage=d;$("prev-post").src=d;$("prev-post").style.display="block";} }); });
+  $("post-form").addEventListener("submit",function(e){
+    e.preventDefault();
+    var err=$("post-err"), ok=$("post-ok"); err.style.display="none"; ok.style.display="none";
+    if(!currentUser || !isAdminUser(currentUser)){
+      err.textContent="❌ Post hobe na — tumi "+(currentUser?currentUser.email:"login nai")+" diye acho. Admin email arafi3366@gmail.com / gonsonnika@gmail.com diye login koro.";
+      err.style.display="block"; toast("❌ Post hoy nai — admin login lagbe."); return;
+    }
+    var title=$("post-title").value.trim();
+    if(!title){ err.textContent="Age post-er title likho."; err.style.display="block"; return; }
+    var btn=$("post-submit"); btn.disabled=true; btn.textContent="Post hocche…";
+    db.collection("posts").add({title:title,text:$("post-text").value.trim(),type:$("post-type").value,
+      image:pendingPostImage||"",createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+      authorEmail:currentUser.email||""})
+    .then(function(){
+      btn.disabled=false; btn.textContent="📢 POST KORO — Customer dekhbe";
+      pendingPostImage=null; $("post-form").reset(); $("prev-post").style.display="none";
+      ok.textContent="✅ Post hoyeche! Customer app-e ekhon-i dekhabe."; ok.style.display="block";
+      toast("📢 Post live hoyeche — customer dekhte pabe 🎉");
+    }).catch(function(e){
+      btn.disabled=false; btn.textContent="📢 POST KORO — Customer dekhbe";
+      err.textContent="❌ Post save hoy nai. Karon: "+e.message;
+      err.style.display="block"; toast("❌ Post hoy nai: "+e.message);
+    });
+  });
+  document.addEventListener("click",function(e){
+    var del=e.target.closest("button[data-post-del]");
+    if(del){
+      if(!isAdminUser(currentUser)){ toast("Sudhu admin post delete korte parbe."); return; }
+      if(confirm("Post delete korba? Customer ar dekhbe na."))
+        db.collection("posts").doc(del.getAttribute("data-post-del")).delete()
+          .then(function(){ toast("Post delete hoyeche."); })
+          .catch(function(err){ toast("Delete hoy nai: "+err.message); });
+      return;
+    }
+    if(e.target.closest("#diag-logout,#alert-logout")){
+      auth.signOut().then(function(){ toast("Logout hoyeche — ekhon admin email diye login koro."); window.scrollTo({top:0,behavior:"smooth"}); });
+    }
+  });
+  $("admin-goto-posts").addEventListener("click",function(){gotoAdminSec("posts");setTimeout(function(){$("post-title").focus();},300);});
+  listenPosts();
   listenStore();
 
   /* ---- login / signup (DishDash style) ---- */
@@ -1513,7 +1646,7 @@
       $("user-avatar").textContent = (label.charAt(0)||"👤").toUpperCase();
     }
     listenOrders();
-    render();
+    render(); renderPosts(); renderDiag();
   });
 
   render();

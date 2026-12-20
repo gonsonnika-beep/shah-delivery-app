@@ -55,6 +55,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Admin posts (offer/announcement): sobai dekhte parbe, sudhu admin post/delete korte parbe.
+    match /posts/{postId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Everything else: no access.
     match /{document=**} {
       allow read, write: if false;
