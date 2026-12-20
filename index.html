@@ -217,10 +217,25 @@
   input[type="number"]{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);font-size:15px}
   .rider-store{display:none;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:800}
   .rider-store img{width:38px;height:38px;border-radius:10px;object-fit:cover;display:none}
+  /* single-role apps: truly separate */
+  body.role-customer .roles-box,body.role-rider .roles-box,body.role-admin .roles-box{display:none}
+  body.role-customer section.block,body.role-rider section.block,body.role-admin section.block,
+  body.role-customer footer,body.role-rider footer,body.role-admin footer{display:none}
+  body.role-customer #panel-rider,body.role-customer #panel-admin,
+  body.role-rider #panel-customer,body.role-rider #panel-admin,
+  body.role-admin #panel-customer,body.role-admin #panel-rider{display:none!important}
+  body.role-customer .hero{background:#0a5c4c}
+  body.role-rider .hero{background:#7a3b00}
+  body.role-admin .hero{background:#14213d}
+  body.role-rider{--teal:#e67e22;--teal-dark:#b85c0e}
+  body.role-admin{--teal:#2b4c9b;--teal-dark:#1d3570}
+  .role-badge{display:none;background:var(--amber);color:#231600;font-weight:800;border-radius:999px;padding:6px 14px;font-size:13px;margin-bottom:12px;width:fit-content}
+  body.role-customer .role-badge,body.role-rider .role-badge,body.role-admin .role-badge{display:block}
   @media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
+<script>(function(){var r=new URLSearchParams(location.search).get("role");if(["customer","rider","admin"].indexOf(r)>-1)document.body.className="role-"+r;})();</script>
 
 <div class="announce" id="store-announce"></div>
 <header class="hero">
@@ -232,10 +247,11 @@
     <circle cx="210" cy="120" r="6" fill="#eafff6"/>
   </svg>
   <div class="hero-inner">
+    <div class="role-badge" id="role-badge"></div>
     <div class="store-head"><img class="store-logo" id="store-logo" alt="Store logo"><div>
     <h1><span id="store-name">Delivery App</span><br><span class="accent" id="store-tagline">Abu Dhabi delivery — live</span></h1>
     </div></div>
-    <p class="lead">Qmove-er moto delivery app — Customer, Rider ar Admin, 3 role ek file-e. Privacy sobcheye age: number masked, exact address sudhu assigned rider dekhbe, delivery-te code lagbe. <strong>Firebase backend diye live</strong> — login kore order korle asol order save hobe.</p>
+    <p class="lead" id="hero-lead">Qmove-er moto delivery app — Customer, Rider ar Admin, 3 role ek file-e. Privacy sobcheye age: number masked, exact address sudhu assigned rider dekhbe, delivery-te code lagbe. <strong>Firebase backend diye live</strong> — login kore order korle asol order save hobe.</p>
     <div class="hero-chips">
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Firebase free backend</span>
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Privacy-first design</span>
@@ -673,12 +689,17 @@
   });
   /* ---- single-role app mode: ?role=customer|rider|admin ---- */
   var lockedRole = new URLSearchParams(window.location.search).get("role");
+  var ROLE_INFO = {
+    customer:{title:"Shah Customer",badge:"🛍️ CUSTOMER APP",lead:"Parcel pathao ar live tracking dekho. Rider accept korar age exact address keu dekhbe na."},
+    rider:{title:"Shah Rider",badge:"🛵 RIDER APP",lead:"Notun job nao, pickup koro, delivery code diye complete kore earnings dekho."},
+    admin:{title:"Shah Admin",badge:"🏪 ADMIN APP",lead:"Store sajao — naam, logo, banner, price sob ekhan theke. Sob order ar rider control-o ekhane."}
+  };
   if(["customer","rider","admin"].indexOf(lockedRole) !== -1){
-    Array.prototype.forEach.call(roleBtns, function(b){
-      if(b.getAttribute("data-role") !== lockedRole) b.style.display = "none";
-    });
+    document.body.classList.add("role-"+lockedRole);
     setRole(lockedRole);
-    document.title = "Shah " + lockedRole.charAt(0).toUpperCase() + lockedRole.slice(1);
+    document.title = ROLE_INFO[lockedRole].title;
+    $("role-badge").textContent = ROLE_INFO[lockedRole].badge;
+    $("hero-lead").textContent = ROLE_INFO[lockedRole].lead;
   }
 
   /* ---- booking ---- */
@@ -982,8 +1003,13 @@
 
   /* ---- store settings ---- */
   function applyStore(){
-    $("store-name").textContent = store.name || "Delivery App";
-    $("store-tagline").textContent = store.tagline || "Abu Dhabi delivery — live";
+    if(lockedRole && ROLE_INFO[lockedRole]){
+      $("store-name").textContent = ROLE_INFO[lockedRole].title;
+      $("store-tagline").textContent = (store.name||"Delivery App") + (store.tagline ? " — " + store.tagline : "");
+    } else {
+      $("store-name").textContent = store.name || "Delivery App";
+      $("store-tagline").textContent = store.tagline || "Abu Dhabi delivery — live";
+    }
     var logo=$("store-logo"), banner=$("store-banner");
     if(store.logo){ logo.src=store.logo; logo.style.display="block"; } else logo.style.display="none";
     if(store.banner){ banner.src=store.banner; banner.style.display="block"; } else banner.style.display="none";
