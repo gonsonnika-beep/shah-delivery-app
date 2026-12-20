@@ -339,6 +339,15 @@
   .accept-btn{background:#2b2bb8;color:#fff;border:0;border-radius:15px;padding:16px 34px;font-weight:800;font-size:17px;min-height:56px;box-shadow:0 12px 24px rgba(43,43,184,.3)}
   .accept-btn:active{transform:translateY(1px)}
   @media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+  .admin-alert{background:#fff3cd;border:2px solid #f5a623;border-radius:16px;padding:16px;margin-bottom:16px;font-weight:600;line-height:1.6}
+  .big-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .big-actions button{min-height:64px;border:0;border-radius:16px;font-weight:900;font-size:16px;cursor:pointer}
+  .preview-box{border:2px dashed var(--line);border-radius:18px;padding:16px;margin:14px 0;text-align:center;background:var(--bg)}
+  .preview-box img{max-width:100%;border-radius:12px}
+  #set-name{font-size:20px;font-weight:800;padding:16px}
+  .save-big{width:100%;min-height:60px;font-size:18px!important}
+  body.role-admin #panel-customer.admin-order-open{display:block!important}
 </style>
 </head>
 <body class="logged-out">
@@ -525,8 +534,13 @@
       <button type="button" data-sec="dashboard" aria-selected="true"><span class="ic">📊</span>Dashboard</button>
       <button type="button" data-sec="orders" aria-selected="false"><span class="ic">📦</span>Orders</button>
       <button type="button" data-sec="riders" aria-selected="false"><span class="ic">🛵</span>Riders</button>
-      <button type="button" data-sec="settings" aria-selected="false"><span class="ic">⚙️</span>Store</button>
+      <button type="button" data-sec="settings" aria-selected="false"><span class="ic">🎨</span>Store Sajao</button>
     </nav>
+    <div class="admin-alert" id="admin-alert" style="display:none"></div>
+    <div class="big-actions">
+      <button type="button" id="admin-place-order" style="background:#f97316;color:#fff">➕ Order Place Koro</button>
+      <button type="button" id="admin-goto-store" style="background:#2b4c9b;color:#fff">🎨 Store Sajao / Settings</button>
+    </div>
     <div class="admin-sec active" id="admin-sec-dashboard">
       <div class="rev-card"><div class="lbl">💰 Mot revenue (delivered order theke)</div><div class="big" id="admin-rev-big">AED 0</div><div class="small" id="admin-rev-small">Ekhono delivered order nai</div></div>
       <div class="chart-card"><h3>📈 Ei soptaher order</h3><p class="sub" style="margin:0">Protidin koyta order esheche</p><div class="chart" id="admin-chart"></div></div>
@@ -543,11 +557,11 @@
     </div>
     <div class="admin-sec" id="admin-sec-settings">
     <div class="card" id="store-settings-card" style="margin-bottom:16px">
-      <h2>🎨 Store Settings</h2>
+      <h2>🎨 Store Sajao — Settings</h2><p class="sub"><strong>Ekhan thekei app edit hobe:</strong> store naam, logo, banner, phone, price — sob bodle niche Save chap dao.</p>
       <p class="sub">Chobi select korle auto chhoto kore save hobe, taka lagbe na. Save button chaplei customer-ra notun sajano store dekhbe.</p>
       <form id="store-form">
         <div class="two">
-          <div class="field"><label class="f">Store naam</label><input type="text" id="set-name" placeholder="Jemon: Shah Delivery / Noor Flowers"></div>
+          <div class="field"><label class="f">⭐ Store naam (customer app-e boro kore dekhabe)</label><input type="text" id="set-name" placeholder="Jemon: Shah Delivery / Noor Flowers"></div>
           <div class="field"><label class="f">Tagline</label><input type="text" id="set-tagline" placeholder="Jemon: Abu Dhabi fast delivery"></div>
         </div>
         <div class="two">
@@ -564,7 +578,8 @@
           <div class="field"><label class="f">Base price (AED)</label><input type="number" id="set-base" min="0" step="0.5" placeholder="12"></div>
           <div class="field"><label class="f">Proti km price (AED)</label><input type="number" id="set-perkm" min="0" step="0.1" placeholder="1.8"></div>
         </div>
-        <button class="btn btn-primary" type="submit">💾 Store save koro</button>
+        <div class="preview-box"><div style="font-weight:800;margin-bottom:8px">👀 Customer app-e emon dekhabe (Preview)</div><img id="preview-banner" alt="" style="display:none"><div id="preview-name" style="font-size:26px;font-weight:900;margin-top:8px">Delivery App</div><div id="preview-tagline" class="sub"></div><div id="preview-announce" style="font-weight:700"></div></div>
+        <button class="btn btn-primary save-big" type="submit">💾 SAVE KORO — Store update hobe</button>
         <p class="err" id="store-err"></p>
         <p class="sub" id="store-ok" style="display:none;color:var(--ok);font-weight:700;margin-top:10px"></p>
       </form>
@@ -880,7 +895,7 @@
       });
     }).then(function(){
       saveMyCode(displayId, code);
-      toast("Order " + displayId + " booked! Delivery code: " + code + " — mone rekho.");
+      toast("Order " + displayId + " booked! Delivery code: " + code + " — customer-ke bolo, mone rekho."); if(lockedRole==="admin"){setTimeout(function(){$("panel-customer").classList.remove("active","admin-order-open");$("panel-admin").classList.add("active");gotoAdminSec("orders");},1200);}
       $("customer-orders").scrollIntoView({behavior:"smooth", block:"nearest"});
     }).catch(function(e){
       err.textContent = "Order save hoy nai: " + e.message;
@@ -1014,7 +1029,11 @@
       $("admin-rider-list").innerHTML = "";
       $("admin-riders").textContent = "0";
       ["admin-pending","admin-running","admin-done"].forEach(function(id){ $(id).textContent="0"; });
-      $("store-settings-card").style.display = "none";
+      $("store-settings-card").style.display = "block";
+      var al=$("admin-alert"); al.style.display="block";
+      al.innerHTML = currentUser
+        ? "⚠️ Tumi ekhon <strong>"+esc(currentUser.email||"")+"</strong> diye login acho — eta admin email na, tai store save hobe na.<br>✅ Admin email: <strong>"+ADMIN_EMAIL+"</strong><br>Logout kore oi email diye login koro, tarpor <strong>🎨 Store Sajao</strong> te giye store naam/logo save koro."
+        : "⚠️ Age admin email <strong>"+ADMIN_EMAIL+"</strong> diye login koro.";
       return;
     }
     var revenue = orders.filter(function(o){ return o.status===3; })
@@ -1037,6 +1056,7 @@
     }).join("");
     $("admin-riders").textContent = riders.filter(function(r){ return r.status==="Online"; }).length;
     $("store-settings-card").style.display = "block";
+    $("admin-alert").style.display="none";
     $("admin-pending").textContent = orders.filter(function(o){return o.status===0;}).length;
     $("admin-running").textContent = orders.filter(function(o){return o.status===1||o.status===2;}).length;
     $("admin-done").textContent = orders.filter(function(o){return o.status===3;}).length;
@@ -1244,7 +1264,7 @@
     $("set-perkm").value=store.perKm!=null?store.perKm:1.8;
     if(store.logo){ $("prev-logo").src=store.logo; $("prev-logo").style.display="block"; }
     if(store.banner){ $("prev-banner").src=store.banner; $("prev-banner").style.display="block"; }
-    updateEstimate();
+    updateEstimate(); if(window.__pv)window.__pv();
   }
   function listenStore(){
     db.collection("settings").doc("store").onSnapshot(function(doc){
@@ -1292,7 +1312,7 @@
   $("store-form").addEventListener("submit",function(e){
     e.preventDefault();
     var err=$("store-err"), ok=$("store-ok"); err.style.display="none"; ok.style.display="none";
-    if(!currentUser || currentUser.email!==ADMIN_EMAIL){ err.textContent="Admin email diye login kore save koro."; err.style.display="block"; return; }
+    if(!currentUser || currentUser.email!==ADMIN_EMAIL){ err.textContent="Save hobe na — tumi "+(currentUser?currentUser.email:"login nai")+" diye acho. Admin email "+ADMIN_EMAIL+" diye login kore save koro."; err.style.display="block"; return; }
     var data={ name:$("set-name").value.trim()||"Delivery App", tagline:$("set-tagline").value.trim(),
       phone:$("set-phone").value.trim(), hours:$("set-hours").value.trim(), address:$("set-address").value.trim(),
       announce:$("set-announce").value.trim(), basePrice:parseFloat($("set-base").value)||12,
@@ -1307,6 +1327,28 @@
       err.textContent="Save hoy nai — Firestore rules update korte hobe, Shah-ke bolo admin rules publish korte. ("+e.message+")";
       err.style.display="block";
     });
+  });
+  function updatePreview(){
+    $("preview-name").textContent=$("set-name").value.trim()||store.name||"Delivery App";
+    $("preview-tagline").textContent=$("set-tagline").value.trim();
+    $("preview-announce").textContent=$("set-announce").value.trim()?"📢 "+$("set-announce").value.trim():"";
+    var src=pendingBanner||store.banner||"";
+    if(src){$("preview-banner").src=src;$("preview-banner").style.display="block";}
+  }
+  ["set-name","set-tagline","set-announce"].forEach(function(id){ $(id).addEventListener("input",updatePreview); });
+  function gotoAdminSec(sec){
+    Array.prototype.forEach.call($("admin-nav").querySelectorAll("button"),function(x){x.setAttribute("aria-selected",x.getAttribute("data-sec")===sec?"true":"false");});
+    ["dashboard","orders","riders","settings"].forEach(function(k){$("admin-sec-"+k).classList.toggle("active",k===sec);});
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  $("admin-goto-store").addEventListener("click",function(){gotoAdminSec("settings");setTimeout(function(){$("set-name").focus();},300);});
+  $("admin-place-order").addEventListener("click",function(){
+    if(lockedRole==="admin"){
+      $("panel-customer").classList.add("active","admin-order-open");
+      $("panel-admin").classList.remove("active");
+      toast("Customer-er hoye order place koro — form fill kore Rider book koro chap dao.");
+      window.scrollTo({top:0,behavior:"smooth"});
+    } else { setRole("customer"); }
   });
   listenStore();
 
