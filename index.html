@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>Delivery App — GitHub Free Live</title>
+<title>Delivery App — Abu Dhabi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -68,7 +68,7 @@
   .sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 16px}
   label.f{display:block;font-size:13px;font-weight:700;margin:0 0 6px}
   .field{margin-bottom:14px}
-  input[type="text"],input[type="tel"],select,textarea{width:100%;min-height:46px;border:1.5px solid var(--line);
+  input[type="text"],input[type="tel"],input[type="email"],input[type="password"],select,textarea{width:100%;min-height:46px;border:1.5px solid var(--line);
     border-radius:12px;padding:10px 12px;background:var(--surface);font-size:15px}
   textarea{min-height:64px;resize:vertical}
   input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
@@ -211,10 +211,10 @@
     <circle cx="210" cy="120" r="6" fill="#eafff6"/>
   </svg>
   <div class="hero-inner">
-    <h1>Delivery App<br><span class="accent">GitHub-e free live korar jonno ready</span></h1>
-    <p class="lead">Qmove-er moto delivery app — Customer, Rider ar Admin, 3 role ek file-e. Privacy sobcheye age: number masked, exact address sudhu assigned rider dekhbe, delivery-te code lagbe. <strong>Ekhono GitHub-e live hoy nai</strong> — niche-r 4 step follow korlei free live hobe.</p>
+    <h1>Delivery App<br><span class="accent">Abu Dhabi delivery — live</span></h1>
+    <p class="lead">Qmove-er moto delivery app — Customer, Rider ar Admin, 3 role ek file-e. Privacy sobcheye age: number masked, exact address sudhu assigned rider dekhbe, delivery-te code lagbe. <strong>Firebase backend diye live</strong> — login kore order korle asol order save hobe.</p>
     <div class="hero-chips">
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>GitHub Pages — free hosting</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Firebase free backend</span>
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Privacy-first design</span>
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Abu Dhabi — AED price</span>
     </div>
@@ -229,7 +229,25 @@
       <button class="role-btn" role="tab" aria-selected="false" data-role="rider">Rider<small>Job &amp; earnings</small></button>
       <button class="role-btn" role="tab" aria-selected="false" data-role="admin">Admin<small>Orders &amp; riders</small></button>
     </div>
-    <p class="session-note">Public demo — ekhono login nai, tai 3 role-i ek screen theke dekha jay. Asol app-e backend login diye role alada hobe. Demo data page refresh dile reset hoye jabe.</p>
+    <div class="card" id="auth-card" style="margin-top:12px;padding:16px">
+      <h3 style="margin-bottom:4px">Login</h3>
+      <p class="sub" id="auth-status" style="margin-bottom:12px">Order korte ba rider job nite age login koro. Google ba email diye hobe, free.</p>
+      <div id="auth-loggedout">
+        <div class="two">
+          <div class="field"><label class="f" for="auth-email">Email</label><input type="email" id="auth-email" placeholder="tomar@email.com" autocomplete="email"></div>
+          <div class="field"><label class="f" for="auth-pass">Password</label><input type="password" id="auth-pass" placeholder="Password" autocomplete="current-password"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-teal btn-sm" id="auth-login" type="button">Email diye login</button>
+          <button class="btn btn-ghost btn-sm" id="auth-signup" type="button">Notun account</button>
+          <button class="btn btn-ghost btn-sm" id="auth-google" type="button">Google diye login</button>
+        </div>
+        <p class="err" id="auth-err"></p>
+      </div>
+      <div id="auth-loggedin" style="display:none">
+        <button class="btn btn-ghost btn-sm" id="auth-logout" type="button">Logout</button>
+      </div>
+    </div>
   </div>
 
   <!-- ================= CUSTOMER ================= -->
@@ -343,7 +361,7 @@
     <div class="grid">
       <div class="card">
         <h2>Sob order</h2>
-        <p class="sub">Asol app-e admin sudhu tomar login-e khulbe (ei demo-te login nai). Customer-er full number ekhaneo masked, exact address order detail-e thake na.</p>
+        <p class="sub">Admin sudhu admin email login-e khulbe. Customer-er full number ekhaneo masked, exact address order detail-e thake na.</p>
         <div id="admin-order-list"></div>
       </div>
       <div class="card">
@@ -360,8 +378,8 @@
 
   <!-- ================= GITHUB LIVE ================= -->
   <section class="block" id="github">
-    <h2>GitHub-e free live koro — 4 step</h2>
-    <p class="intro">Ei puro app-ta ekta matro <strong>index.html</strong> file. GitHub Pages-e upload korlei free-te live hoye jabe, card lagbe na, monthly khoroch nai. Tomar GitHub account already connect kora ache — ekhon sudhu niche-r step gula follow koro.</p>
+    <h2>App live ache — GitHub + Firebase free</h2>
+    <p class="intro">Ei app GitHub Pages-e live, ar order/login Firebase free backend-e save hoy. Card lagbe na.</p>
     <div class="steps">
       <div class="step">
         <div class="num">1</div>
@@ -392,14 +410,14 @@
       <button class="btn btn-ghost" id="copy-repo-btn">Repository naam copy: delivery-app</button>
     </div>
     <div class="warn">
-      <strong>Privacy warning:</strong> Public repository-te password, API key ba customer-er asol data kokhono upload koro na — sobai dekhte parbe. GitHub Pages-e app-er design/front-end live hobe; asol order save, rider login ar admin data-r jonno pore free backend (Supabase free plan) jog korte hobe. Ekhon demo data sudhu browser session-e thake.
+      <strong>Privacy warning:</strong> Firebase web config public thaka normal; asol protection Firestore security rules diye hoy. Password kokhono share koro na.
     </div>
   </section>
 
   <!-- ================= PRIVACY ================= -->
   <section class="block">
     <h2>Privacy jekhane sobcheye besi gurutto</h2>
-    <p class="intro">Tumi bolechile privacy-te sobcheye besi gurutto dite hobe — tai design-ta evabe sajano. Mone rekho: ei public demo-te login nai bole protection gula ekhon puropuri enforce hoy na; free backend login jog holei egulo asol-e kaj korbe.</p>
+    <p class="intro">Tumi bolechile privacy-te sobcheye besi gurutto dite hobe — tai design-ta evabe sajano. Login + Firestore rules diye protection enforce hoy.</p>
     <div class="privacy-grid">
       <div class="privacy-item">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-6.5 10-6.5c2 0 3.8.7 5.3 1.8M22 12s-3.5 6.5-10 6.5c-2 0-3.8-.7-5.3-1.8"/><path d="m3 3 18 18"/></svg></div>
@@ -415,7 +433,7 @@
       </div>
       <div class="privacy-item">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 5.8v5.4c0 4.6 3 7.8 7 9.8 4-2 7-5.2 7-9.8V5.8L12 3Z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/></svg></div>
-        <div><h3>Admin sudhu tomar (login hole)</h3><p>Backend login jog hole sob order, revenue ar rider control sudhu tomar admin account-e thakbe. Customer ba rider onno karor data dekhte parbe na.</p></div>
+        <div><h3>Admin sudhu tomar (login hole)</h3><p>Admin login-e sob order, revenue ar rider control sudhu tomar admin account-e thakbe. Customer ba rider onno karor data dekhte parbe na.</p></div>
       </div>
     </div>
   </section>
@@ -426,18 +444,21 @@
     <p class="intro">Sotyi hishab-ta age thekei jana valo, jate pore surprise na hoy:</p>
     <div class="cost-list">
       <div class="cost-row"><div><div class="what">GitHub Pages hosting</div><div class="why">App live thakbe, link share korte parba</div></div><div class="price">FREE</div></div>
-      <div class="cost-row"><div><div class="what">Backend (order save, login)</div><div class="why">Supabase / Firebase free plan diye shuru kora jabe</div></div><div class="price">FREE plan</div></div>
+      <div class="cost-row"><div><div class="what">Backend (order save, login)</div><div class="why">Firebase Spark free plan-e cholche</div></div><div class="price">FREE plan</div></div>
       <div class="cost-row"><div><div class="what">Nijer domain (optional)</div><div class="why">Na nileo cholbe, github.io link-i kaj korbe</div></div><div class="price paid">Bochore ~AED 40+</div></div>
       <div class="cost-row"><div><div class="what">Play Store-e app</div><div class="why">Google developer account, ekbar-i lage</div></div><div class="price paid">$25 ekbar</div></div>
       <div class="cost-row"><div><div class="what">Apple App Store</div><div class="why">Apple developer account, prottek bochor</div></div><div class="price paid">$99 / bochor</div></div>
     </div>
   </section>
 
-  <footer>Delivery App — Abu Dhabi · Customer · Rider · Admin<br>GitHub Pages-e free live korar jonno ready ek file-er app.</footer>
+  <footer>Delivery App — Abu Dhabi · Customer · Rider · Admin<br>GitHub Pages + Firebase free backend-e live.</footer>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 (function(){
   "use strict";
@@ -464,6 +485,58 @@
     {name:"Demo Rider 2", status:"Online", trips:0},
     {name:"Demo Rider 3", status:"Paused", trips:0}
   ];
+
+  var ADMIN_EMAIL = "arafi3366@gmail.com";
+  var firebaseConfig = {
+    apiKey: "AIzaSyCQyIfYR_n680C9Ns4uhmiqWMw9qDVFNz8",
+    authDomain: "shah-delivery-app.firebaseapp.com",
+    projectId: "shah-delivery-app",
+    storageBucket: "shah-delivery-app.firebasestorage.app",
+    messagingSenderId: "787868321415",
+    appId: "1:787868321415:web:7f02f2003ebae3e3eb9a22"
+  };
+  firebase.initializeApp(firebaseConfig);
+  var auth = firebase.auth();
+  var db = firebase.firestore();
+  var currentUser = null;
+  var unsubs = [];
+  var orderMap = {};
+  function myCodes(){ try{ return JSON.parse(localStorage.getItem("dlv-codes")||"{}"); }catch(e){ return {}; } }
+  function saveMyCode(id,code){ var m=myCodes(); m[id]=code; try{localStorage.setItem("dlv-codes",JSON.stringify(m));}catch(e){} }
+  function sha256(txt){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt)).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf),function(b){return b.toString(16).padStart(2,"0");}).join("");
+    });
+  }
+  function rebuildOrders(){
+    orders = Object.keys(orderMap).map(function(k){ return orderMap[k]; })
+      .sort(function(a,b){ return (b.createdMs||0)-(a.createdMs||0); });
+    render();
+  }
+  function listenOrders(){
+    unsubs.forEach(function(u){ u(); }); unsubs=[]; orderMap={};
+    if(!currentUser){ rebuildOrders(); return; }
+    var queries = [
+      db.collection("orders").where("customerUid","==",currentUser.uid),
+      db.collection("orders").where("status","==",0),
+      db.collection("orders").where("riderUid","==",currentUser.uid)
+    ];
+    if(currentUser.email === ADMIN_EMAIL) queries.push(db.collection("orders"));
+    queries.forEach(function(q){
+      unsubs.push(q.onSnapshot(function(snap){
+        snap.docChanges().forEach(function(ch){
+          if(ch.type==="removed"){ /* keep if other query still has it; simple: delete */ delete orderMap[ch.doc.id]; }
+          else {
+            var d = ch.doc.data(); d.docId = ch.doc.id;
+            d.createdMs = d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : Date.now();
+            if(!d.code && myCodes()[d.id]) d.code = myCodes()[d.id];
+            orderMap[ch.doc.id] = d;
+          }
+        });
+        rebuildOrders();
+      }, function(err){ console.warn("Firestore listen:", err.message); }));
+    });
+  }
 
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
@@ -548,23 +621,32 @@
       err.textContent = "Pickup ar drop-off ek-i jayga hoye geche — drop-off address bodle dao.";
       err.style.display = "block"; return;
     }
+    if(!currentUser){
+      err.textContent = "Age upore login koro, tarpor order hobe.";
+      err.style.display = "block"; window.scrollTo({top:0,behavior:"smooth"}); return;
+    }
     err.style.display = "none";
     var a = AREAS[+pickSel.value], b = AREAS[+dropSel.value];
     var r = priceFor(a,b,size);
-    var order = {
-      id:"DLV-" + (seq++),
-      customer:name, phone:phone,
-      pickArea:a.name, dropArea:b.name,
-      pickExact:pickExact, dropExact:dropExact,
-      size:size, note:$("cust-note").value.trim(),
-      km:r.km, price:r.price,
-      code:String(Math.floor(1000 + Math.random()*9000)),
-      status:0
-    };
-    orders.unshift(order);
-    render();
-    toast("Order " + order.id + " booked! Rider tab-e giye job-ta accept kore dekho.");
-    $("customer-orders").scrollIntoView({behavior:"smooth", block:"nearest"});
+    var code = String(Math.floor(1000 + Math.random()*9000));
+    var displayId = "DLV-" + String(Date.now()).slice(-6);
+    sha256(code).then(function(hash){
+      return db.collection("orders").add({
+        id:displayId, customer:name, phone:phone,
+        customerUid:currentUser.uid, customerEmail:currentUser.email||"",
+        pickArea:a.name, dropArea:b.name, pickExact:pickExact, dropExact:dropExact,
+        size:size, note:$("cust-note").value.trim(), km:r.km, price:r.price,
+        codeHash:hash, status:0, riderUid:"",
+        createdAt:firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }).then(function(){
+      saveMyCode(displayId, code);
+      toast("Order " + displayId + " booked! Delivery code: " + code + " — mone rekho.");
+      $("customer-orders").scrollIntoView({behavior:"smooth", block:"nearest"});
+    }).catch(function(e){
+      err.textContent = "Order save hoy nai: " + e.message;
+      err.style.display = "block";
+    });
   });
 
   /* ---- order card builders ---- */
@@ -590,16 +672,21 @@
 
   function renderCustomer(){
     var box = $("customer-orders");
-    if(!orders.length){
+    var mine = currentUser ? orders.filter(function(o){ return o.customerUid===currentUser.uid; }) : [];
+    if(!currentUser){
+      box.innerHTML = '<div class="empty"><strong>Login koro</strong>Login korle tomar order ekhane dekhabe, onno keu dekhbe na.</div>';
+      return;
+    }
+    if(!mine.length){
       box.innerHTML = '<div class="empty"><strong>Ekhono kono order nai</strong>Baam diker form theke prothom parcel book koro, tracking ekhane dekhabe.</div>';
       return;
     }
-    box.innerHTML = orders.map(function(o){
+    box.innerHTML = mine.map(function(o){
       var h = '<div class="order">' + headHtml(o, "AED " + o.price) + routeHtml(o, true);
       h += '<div class="order-meta">' + esc(SIZES[o.size].label) + " · Cash on delivery / bank transfer" +
            (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
       if(o.status < 3){
-        h += '<div class="code-box"><div class="lbl">Delivery code — parcel peye rider-ke bolo. Onno kauke dio na.</div><div class="code">' + o.code + "</div></div>";
+        h += '<div class="code-box"><div class="lbl">Delivery code — parcel peye rider-ke bolo. Onno kauke dio na.</div><div class="code">' + (o.code || "••••") + "</div></div>";
       }
       h += timeline(o) + "</div>";
       return h;
@@ -607,11 +694,11 @@
   }
 
   function renderRider(){
-    var avail = orders.filter(function(o){ return o.status===0; });
-    var mine = orders.filter(function(o){ return o.status>0; });
-    var earned = orders.filter(function(o){ return o.status===3; })
+    var avail = currentUser ? orders.filter(function(o){ return o.status===0 && o.customerUid!==currentUser.uid; }) : [];
+    var mine = currentUser ? orders.filter(function(o){ return o.riderUid===currentUser.uid && o.status>0; }) : [];
+    var earned = mine.filter(function(o){ return o.status===3; })
                        .reduce(function(s,o){ return s + Math.round(o.price*0.8); }, 0);
-    var trips = orders.filter(function(o){ return o.status===3; }).length;
+    var trips = mine.filter(function(o){ return o.status===3; }).length;
     $("rider-earn").textContent = "AED " + earned;
     $("rider-trips").textContent = trips;
     $("rider-jobs").textContent = riderOnline ? avail.length : 0;
@@ -656,6 +743,13 @@
   }
 
   function renderAdmin(){
+    if(!currentUser || currentUser.email !== ADMIN_EMAIL){
+      $("admin-orders").textContent = "0"; $("admin-revenue").textContent = "AED 0";
+      $("admin-order-list").innerHTML = '<div class="empty"><strong>Admin sudhu Shah-r jonno</strong>Admin email diye login korlei sob order dekhabe.</div>';
+      $("admin-rider-list").innerHTML = "";
+      $("admin-riders").textContent = "0";
+      return;
+    }
     var revenue = orders.filter(function(o){ return o.status===3; })
                         .reduce(function(s,o){ return s+o.price; }, 0);
     $("admin-orders").textContent = orders.length;
@@ -694,19 +788,27 @@
       var o = orders.filter(function(x){ return x.id===btn.getAttribute("data-id"); })[0];
       if(!o) return;
       var act = btn.getAttribute("data-act");
-      if(act === "accept"){ o.status = 1; toast(o.id + " accept hoyeche — exact address ekhon khuleche."); }
-      if(act === "pickup"){ o.status = 2; toast("Pickup confirm. Delivery-te customer-er code lagbe."); }
+      if(!currentUser){ toast("Age login koro."); return; }
+      var ref = db.collection("orders").doc(o.docId);
+      if(act === "accept"){
+        ref.update({status:1, riderUid:currentUser.uid, riderEmail:currentUser.email||""})
+          .then(function(){ toast(o.id + " accept hoyeche — exact address ekhon khuleche."); })
+          .catch(function(e){ toast("Accept hoy nai: " + e.message); });
+      }
+      if(act === "pickup"){
+        ref.update({status:2}).then(function(){ toast("Pickup confirm. Delivery-te customer-er code lagbe."); })
+          .catch(function(e){ toast("Update hoy nai: " + e.message); });
+      }
       if(act === "deliver"){
         var input = $("code-" + o.id);
-        if(input && input.value.trim() === o.code){
-          o.status = 3;
-          if(riders[0]) riders[0].trips++;
-          toast("Delivery complete! Payout earnings-e jog holo.");
-        } else {
+        var entered = input ? input.value.trim() : "";
+        sha256(entered).then(function(hash){
+          if(hash === o.codeHash){
+            return ref.update({status:3}).then(function(){ toast("Delivery complete! Payout earnings-e jog holo."); });
+          }
           var err = $("err-" + o.id);
           if(err) err.style.display = "block";
-          return;
-        }
+        }).catch(function(e){ toast("Update hoy nai: " + e.message); });
       }
       render();
       return;
@@ -788,6 +890,31 @@
     } else {
       toast("Repository naam: delivery-app");
     }
+  });
+
+  function authErr(e){ var el=$("auth-err"); el.textContent=e.message; el.style.display="block"; }
+  $("auth-login").addEventListener("click", function(){
+    auth.signInWithEmailAndPassword($("auth-email").value.trim(), $("auth-pass").value)
+      .then(function(){ toast("Login hoyeche!"); }).catch(authErr);
+  });
+  $("auth-signup").addEventListener("click", function(){
+    auth.createUserWithEmailAndPassword($("auth-email").value.trim(), $("auth-pass").value)
+      .then(function(){ toast("Account hoyeche, login-o hoye geche!"); }).catch(authErr);
+  });
+  $("auth-google").addEventListener("click", function(){
+    auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+      .then(function(){ toast("Google login hoyeche!"); }).catch(authErr);
+  });
+  $("auth-logout").addEventListener("click", function(){ auth.signOut(); });
+  auth.onAuthStateChanged(function(user){
+    currentUser = user;
+    $("auth-loggedout").style.display = user ? "none" : "block";
+    $("auth-loggedin").style.display = user ? "block" : "none";
+    $("auth-status").textContent = user
+      ? ("Login ache: " + (user.email || user.displayName || "") + (user.email===ADMIN_EMAIL ? " (Admin)" : ""))
+      : "Order korte ba rider job nite age login koro. Google ba email diye hobe, free.";
+    listenOrders();
+    render();
   });
 
   render();

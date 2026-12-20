@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'arafi3366@gmail.com';
+    }
+    function onlyChanged(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    match /orders/{orderId} {
+      // Read: admin, the customer who placed it, the assigned rider,
+      // or any signed-in rider for still-available jobs (status 0).
+      // NOTE: exact address/phone fields exist in the doc; the app hides
+      // them in the available-jobs list (app-level). A stricter split
+      // (public job doc + private details doc) is the next hardening step.
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.customerUid == request.auth.uid)
+        || (signedIn() && resource.data.riderUid == request.auth.uid)
+        || (signedIn() && resource.data.status == 0);
+
+      // Create: signed-in customer creating own order, starting available.
+      allow create: if signedIn()
+        && request.resource.data.customerUid == request.auth.uid
+        && request.resource.data.status == 0
+        && request.resource.data.riderUid == '';
+
+      // Update:
+      //  - admin: anything
+      //  - rider accept: status 0 -> 1, sets own riderUid, nothing else
+      //  - assigned rider: status 1 -> 2 -> 3 only
+      allow update: if isAdmin()
+        || (signedIn()
+            && resource.data.status == 0
+            && request.resource.data.status == 1
+            && request.resource.data.riderUid == request.auth.uid
+            && onlyChanged(['status', 'riderUid', 'riderEmail']))
+        || (signedIn()
+            && resource.data.riderUid == request.auth.uid
+            && ((resource.data.status == 1 && request.resource.data.status == 2)
+                || (resource.data.status == 2 && request.resource.data.status == 3))
+            && onlyChanged(['status']));
+
+      allow delete: if isAdmin();
+    }
+
+    // Everything else: no access.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
