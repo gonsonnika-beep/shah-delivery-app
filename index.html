@@ -85,6 +85,21 @@
     background:var(--surface2);border-radius:14px;padding:14px 16px;margin:4px 0 14px}
   .estimate .amt{font-size:26px;font-weight:800;letter-spacing:-.02em}
   .estimate .meta{font-size:13px;color:var(--muted);line-height:1.45}
+  .pay-seg{display:grid;gap:8px}
+  .pay-opt{display:flex;align-items:center;gap:11px;border:1.5px solid var(--line);background:var(--surface);
+    border-radius:14px;padding:13px 15px;font-weight:700;font-size:15px;color:var(--ink);text-align:left;width:100%}
+  .pay-opt small{display:block;font-weight:600;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .pay-opt[aria-pressed="true"]{border-color:var(--teal);background:var(--chip);box-shadow:inset 0 0 0 1px var(--teal)}
+  .pay-badge{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;background:#fff3cd;color:#8a5a00;white-space:nowrap}
+  .pay-badge.paid{background:#d9f2e4;color:#0b6b3a}
+  .pay-box{background:var(--surface2);border:1.5px solid var(--line);border-radius:14px;padding:13px 15px;margin-top:12px;line-height:1.6;font-size:14.5px}
+  .pay-box .big{font-size:20px;font-weight:900}
+  .pay-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid var(--line);
+    border-radius:14px;padding:12px 15px;margin-bottom:9px;font-weight:700}
+  .pay-toggle small{display:block;color:var(--muted);font-weight:600;font-size:12.5px;margin-top:2px}
+  .cash-check{display:flex;align-items:center;gap:10px;background:#fff8e6;border:1.5px solid #f5a623;border-radius:13px;
+    padding:13px 15px;margin-top:12px;font-weight:800;font-size:15px;cursor:pointer}
+  .cash-check input{width:24px;height:24px;flex:none;accent-color:var(--teal)}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:13px;
     padding:12px 20px;font-weight:800;font-size:15px;text-decoration:none}
   .btn svg{width:18px;height:18px;flex:none}
@@ -603,12 +618,22 @@
             <label class="f" for="cust-note">Note (optional)</label>
             <textarea id="cust-note" placeholder="Anything for the rider? e.g. tell security at the gate"></textarea>
           </div>
+          <div class="field">
+            <label class="f">💳 Payment method</label>
+            <div class="pay-seg" id="pay-seg">
+              <button type="button" class="pay-opt" data-pay="cod" aria-pressed="true"><span style="font-size:22px">💵</span><span>Cash on Delivery (COD)<small>Pay cash to the rider when you receive the parcel</small></span></button>
+              <button type="button" class="pay-opt" data-pay="bank" aria-pressed="false"><span style="font-size:22px">🏦</span><span>Bank Transfer<small>Bank details are shown after you place the order</small></span></button>
+              <button type="button" class="pay-opt" data-pay="card" aria-pressed="false" id="pay-opt-card" style="display:none"><span style="font-size:22px">💳</span><span>Card on Delivery<small>Pay by card on the rider's card machine</small></span></button>
+            </div>
+            <p class="sub" id="pay-hint" style="margin-top:8px">💵 Keep the cash ready — pay the rider on delivery.</p>
+          </div>
           <div class="estimate">
             <div>
+              <div class="meta">Total to pay</div>
               <div class="amt" id="est-amt">AED 0</div>
               <div class="meta" id="est-meta">—</div>
             </div>
-            <div class="meta" style="text-align:right">Cash on delivery<br>or bank transfer</div>
+            <div class="meta" id="est-pay" style="text-align:right;font-weight:800">💵 Cash on Delivery</div>
           </div>
           <button class="btn btn-primary" type="submit">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
@@ -697,6 +722,7 @@
         <div class="cat-tile" data-goto-sec="riders"><div class="ic">🧑‍✈️</div><div class="v" id="tile-riders">0</div><div class="k">Approved rider<br><span id="tile-apps">0 applications waiting</span></div></div>
       </div>
       <div class="rev-card"><div class="lbl">💰 Total revenue (from delivered orders)</div><div class="big" id="admin-rev-big">AED 0</div><div class="small" id="admin-rev-small">No delivered orders yet</div></div>
+      <div class="rev-card"><div class="lbl">💵 Payments — COD collected vs pending</div><div class="big" id="admin-pay-big">AED 0</div><div class="small" id="admin-pay-small">No payments yet</div></div>
       <div class="chart-card"><h3>📈 This week's orders</h3><p class="sub" style="margin:0">Orders received each day</p><div class="chart" id="admin-chart"></div></div>
     <div class="stat-row">
       <div class="stat"><div class="v" id="admin-orders">0</div><div class="k">Total orders</div></div>
@@ -731,8 +757,20 @@
         <div class="field"><label class="f">Announcement (shown at the top for customers)</label><input type="text" id="set-announce" placeholder="e.g. Offer on first delivery today!"></div>
         <div class="two">
           <div class="field"><label class="f">Currency (AED/BDT/USD...)</label><input type="text" id="set-currency" placeholder="AED" maxlength="5"></div></div><div class="two"><div class="field"><label class="f">Base price</label><input type="number" id="set-base" min="0" step="0.5" placeholder="12"></div>
-          <div class="field"><label class="f">Proti km price</label><input type="number" id="set-perkm" min="0" step="0.1" placeholder="1.8"></div>
+          <div class="field"><label class="f">Price per km</label><input type="number" id="set-perkm" min="0" step="0.1" placeholder="1.8"></div>
         </div>
+        <h3 style="margin:20px 0 6px;font-size:18px">💳 Payment Settings</h3>
+        <p class="sub">Choose how customers can pay. Cash on Delivery (COD) is on by default.</p>
+        <div class="pay-toggle"><span>💵 Cash on Delivery (COD)<small>Customer pays cash to the rider on delivery</small></span><label class="switch" aria-label="Enable COD"><input type="checkbox" id="set-pay-cod" checked><span class="track"></span></label></div>
+        <div class="pay-toggle"><span>🏦 Bank Transfer<small>Customer sees your bank details after ordering</small></span><label class="switch" aria-label="Enable bank transfer"><input type="checkbox" id="set-pay-bank" checked><span class="track"></span></label></div>
+        <div class="pay-toggle"><span>💳 Card on Delivery<small>Customer pays on the rider's card machine</small></span><label class="switch" aria-label="Enable card on delivery"><input type="checkbox" id="set-pay-card"><span class="track"></span></label></div>
+        <div class="two">
+          <div class="field"><label class="f">Bank name</label><input type="text" id="set-bank-name" placeholder="e.g. Emirates NBD / bKash / City Bank"></div>
+          <div class="field"><label class="f">Account name</label><input type="text" id="set-bank-accname" placeholder="Account holder name"></div>
+        </div>
+        <div class="field"><label class="f">Account number / IBAN</label><input type="text" id="set-bank-acc" placeholder="e.g. AE07 0331 2345 6789 0123 456"></div>
+        <div class="field"><label class="f">Payment instructions (shown to customer)</label><textarea id="set-pay-note" placeholder="e.g. Transfer before delivery and send the receipt on WhatsApp with your order ID."></textarea></div>
+        <p class="sub" style="background:#fff8e6;border:1.5px solid #f5a623;border-radius:12px;padding:11px 13px"><strong>Note:</strong> Online card payment inside the app needs a payment gateway account (Stripe / Telr / etc.) with fees and business documents. That can be added later — COD, bank transfer and card-on-delivery work now with no extra cost.</p>
         <div class="preview-box"><div style="font-weight:800;margin-bottom:8px">👀 Customer preview</div><img id="preview-banner" alt="" style="display:none"><div id="preview-name" style="font-size:26px;font-weight:900;margin-top:8px">Delivery App</div><div id="preview-tagline" class="sub"></div><div id="preview-announce" style="font-weight:700"></div></div>
         <button class="btn btn-primary save-big" type="submit">💾 SAVE — update store</button>
         <p class="err" id="store-err"></p>
@@ -909,7 +947,7 @@
   var auth = firebase.auth();
   var db = firebase.firestore();
   var currentUser = null;
-  var store = {name:"Shah Delivery",tagline:"Fast delivery — worldwide 🌍",logo:"",banner:"",phone:"",hours:"",address:"",announce:"",basePrice:12,perKm:1.8};
+  var store = {name:"Shah Delivery",tagline:"Fast delivery — worldwide 🌍",logo:"",banner:"",phone:"",hours:"",address:"",announce:"",basePrice:12,perKm:1.8,payCod:true,payBank:true,payCard:false,bankName:"",bankAccName:"",bankAcc:"",payNote:""};
   var adminFilter = "all";
   var pendingLogo = null, pendingBanner = null, pendingPostImage = null;
   var posts = []; var listenErr = ""; var storeErr = "";
@@ -978,6 +1016,42 @@
     return Math.max(1.5, Math.sqrt(dx*dx+dy*dy) * 1.25);
   }
   function cur(){return (store.currency||"AED");}
+  var payMethod = "cod";
+  var PAY_LABELS = {cod:"💵 Cash on Delivery (COD)", bank:"🏦 Bank Transfer", card:"💳 Card on Delivery"};
+  function payEnabled(m){ return m==="cod" ? store.payCod!==false : m==="bank" ? store.payBank!==false : store.payCard===true; }
+  function orderPayMethod(o){ return o.paymentMethod || "cod"; }
+  function orderAmount(o){ return (o.amountDue!=null ? o.amountDue : o.price) || 0; }
+  function orderPaid(o){ return o.paymentStatus==="paid" || o.cashCollected===true; }
+  function payBadgeHtml(o){
+    var m=orderPayMethod(o), amt=(o.currency||cur())+" "+orderAmount(o);
+    return '<span class="pay-badge'+(orderPaid(o)?" paid":"")+'">'+PAY_LABELS[m]+" · "+amt+" · "+(orderPaid(o)?"✅ Paid":"⏳ Unpaid")+"</span>";
+  }
+  function bankDetailsHtml(o){
+    var lines=[];
+    if(store.bankName) lines.push("Bank: <strong>"+esc(store.bankName)+"</strong>");
+    if(store.bankAccName) lines.push("Account name: <strong>"+esc(store.bankAccName)+"</strong>");
+    if(store.bankAcc) lines.push("Account / IBAN: <strong>"+esc(store.bankAcc)+"</strong>");
+    if(!lines.length) lines.push("Bank details are not set yet — please contact the store"+(store.phone?" ("+esc(store.phone)+")":"")+".");
+    if(store.payNote) lines.push(esc(store.payNote));
+    lines.push("Use your order ID <strong>"+esc(o.id)+"</strong> as the transfer reference.");
+    return lines.join("<br>");
+  }
+  function renderPayOptions(){
+    var seg=$("pay-seg"); if(!seg) return;
+    Array.prototype.forEach.call(seg.querySelectorAll("button[data-pay]"),function(b){
+      var m=b.getAttribute("data-pay");
+      b.style.display = payEnabled(m) ? "" : "none";
+    });
+    if(!payEnabled(payMethod)) payMethod = payEnabled("cod") ? "cod" : (payEnabled("bank") ? "bank" : "card");
+    Array.prototype.forEach.call(seg.querySelectorAll("button[data-pay]"),function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-pay")===payMethod ? "true" : "false");
+    });
+    var hints={cod:"💵 Keep the cash ready — pay the rider on delivery.",
+      bank:"🏦 Place the order first — bank details will be shown on your order.",
+      card:"💳 The rider will bring a card machine — pay on delivery."};
+    $("pay-hint").textContent=hints[payMethod]||"";
+    $("est-pay").textContent=PAY_LABELS[payMethod]||"";
+  }
   var gps={pick:null,drop:null};
   function haversineKm(p1,p2){var R=6371,dLa=(p2.lat-p1.lat)*Math.PI/180,dLo=(p2.lng-p1.lng)*Math.PI/180;var a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(p1.lat*Math.PI/180)*Math.cos(p2.lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);return Math.max(0.5,2*R*Math.asin(Math.sqrt(a)));}
   function priceFor(a,b,sz){
@@ -1012,6 +1086,13 @@
     });
     updateEstimate();
   });
+  $("pay-seg").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-pay]");
+    if(!btn) return;
+    payMethod = btn.getAttribute("data-pay");
+    renderPayOptions();
+  });
+  renderPayOptions();
   updateEstimate();
   /* ---- location picker: search (Nominatim) + map (Leaflet/OSM) + GPS ---- */
   var locMaps={}, locMarkers={};
@@ -1279,13 +1360,14 @@
         pickLat:gps.pick?gps.pick.lat:null, pickLng:gps.pick?gps.pick.lng:null, pickLocAddress:gps.pick?(gps.pick.address||""):"", pickLocSource:gps.pick?(gps.pick.source||""):"",
         dropLat:gps.drop?gps.drop.lat:null, dropLng:gps.drop?gps.drop.lng:null, dropLocAddress:gps.drop?(gps.drop.address||""):"", dropLocSource:gps.drop?(gps.drop.source||""):"",
         currency:cur(),
+        paymentMethod:payMethod, paymentStatus:"unpaid", amountDue:r.price, cashCollected:false,
         size:size, note:$("cust-note").value.trim(), km:r.km, price:r.price,
         codeHash:hash, status:0, riderUid:"",
         createdAt:firebase.firestore.FieldValue.serverTimestamp()
       });
     }).then(function(){
       saveMyCode(displayId, code);
-      toast("Order " + displayId + " sent to admin! A rider comes after admin accepts. Delivery code: " + code + " — remember it."); if(lockedRole==="admin"){setTimeout(function(){$("panel-customer").classList.remove("active","admin-order-open");$("panel-admin").classList.add("active");gotoAdminSec("orders");},1200);}
+      toast("Order " + displayId + " sent to admin! Total to pay: " + cur() + " " + r.price + " (" + PAY_LABELS[payMethod] + "). Delivery code: " + code + " — remember it."); if(lockedRole==="admin"){setTimeout(function(){$("panel-customer").classList.remove("active","admin-order-open");$("panel-admin").classList.add("active");gotoAdminSec("orders");},1200);}
       $("customer-orders").scrollIntoView({behavior:"smooth", block:"nearest"});
     }).catch(function(e){
       err.textContent = "Order could not be saved: " + e.message;
@@ -1339,8 +1421,14 @@
     }
     box.innerHTML = mine.map(function(o){
       var h = '<div class="order">' + headHtml(o, (o.currency||cur()) + " " + o.price) + routeHtml(o, true);
-      h += '<div class="order-meta">' + esc((SIZES[o.size]||SIZES.small).label) + " · Cash on delivery / bank transfer" +
+      h += '<div class="order-meta">' + esc((SIZES[o.size]||SIZES.small).label) +
            (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
+      h += '<div class="pay-box"><div>Total to pay</div><div class="big">' + (o.currency||cur()) + " " + orderAmount(o) + '</div>' + payBadgeHtml(o);
+      if(orderPayMethod(o)==="cod" && !orderPaid(o) && o.status!==5) h += "<br>💵 Please keep the cash ready — pay the rider when you receive the parcel.";
+      if(orderPayMethod(o)==="card" && !orderPaid(o) && o.status!==5) h += "<br>💳 Pay by card on the rider's card machine when you receive the parcel.";
+      if(orderPayMethod(o)==="bank" && o.status!==5) h += "<br>🏦 <strong>Bank transfer details:</strong><br>" + bankDetailsHtml(o) + (orderPaid(o) ? "<br>✅ Payment received — thank you!" : "<br>⏳ After transferring, the store will mark your payment as paid.");
+      if(orderPaid(o) && orderPayMethod(o)!=="bank") h += "<br>✅ Payment received — thank you!";
+      h += "</div>";
       if(o.status <= 3){
         h += '<div class="code-box"><div class="lbl">Delivery code — tell it to the rider when you receive the parcel. Do not share it with anyone else.</div><div class="code">' + (o.code || "••••") + "</div></div>";
       }
@@ -1449,7 +1537,8 @@
         h += '<div class="no-body"><h4>Delivery Details</h4>';
         h += '<div class="dd-row"><div><div class="kind">🏪 Pick Up</div><div class="where">' + esc(o.pickArea) + ', Abu Dhabi<br>Exact address opens after you accept</div></div><div class="mins">~ ' + pickMin + 'min</div></div>';
         h += '<div class="dd-row"><div><div class="kind">📍 Drop Off</div><div class="where">' + esc(o.dropArea) + ', Abu Dhabi<br>Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + '</span></div></div><div class="mins">~ ' + dropMin + 'min</div></div>';
-        h += '<div class="order-meta">' + esc((SIZES[o.size]||SIZES.small).label) + " · " + (+o.km||0).toFixed(1) + " km · Order " + o.id + "</div>";
+        h += '<div class="order-meta">' + esc((SIZES[o.size]||SIZES.small).label) + " · " + (+o.km||0).toFixed(1) + " km · Order " + o.id + "<br>" + payBadgeHtml(o) +
+          (orderPayMethod(o)==="cod" && !orderPaid(o) ? "<br>💵 Collect <strong>" + (o.currency||cur()) + " " + orderAmount(o) + " cash</strong> from the customer on delivery." : "") + "</div>";
         h += '<div class="count-wrap"><div class="count-bar"><div class="count-fill"></div></div><div class="count-txt">30 seconds to auto-decline</div></div>';
         h += '<div class="earn-row"><div><div class="lbl">You will earn</div><div class="amt">AED ' + Math.round(o.price*0.8) + '</div></div>' +
              '<button type="button" class="accept-btn" data-act="accept" data-id="' + o.id + '">Accept</button></div>';
@@ -1464,11 +1553,20 @@
     } else {
       mbox.innerHTML = mine.map(function(o){
         var h = '<div class="order">' + headHtml(o, "Payout " + (o.currency||cur()) + " " + Math.round(o.price*0.8)) + routeHtml(o, true);
-        h += '<div class="order-meta">Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + "</span>" +
+        h += '<div class="order-meta">Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + "</span><br>" + payBadgeHtml(o) +
              (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
         if(o.status === 2){
           h += '<div class="order-actions"><button class="btn btn-teal" data-act="pickup" data-id="' + o.id + '">I picked it up</button></div>';
         } else if(o.status === 3){
+          if(orderPayMethod(o)==="cod" && !orderPaid(o)){
+            h += '<div class="pay-box">💵 <strong>Collect cash: ' + (o.currency||cur()) + " " + orderAmount(o) + '</strong><br>Take the cash from the customer first, tick the box, then enter the delivery code.</div>' +
+                 '<label class="cash-check"><input type="checkbox" id="cash-' + o.id + '"> ✅ Cash received — ' + (o.currency||cur()) + " " + orderAmount(o) + '</label>';
+          } else if(orderPayMethod(o)==="card" && !orderPaid(o)){
+            h += '<div class="pay-box">💳 <strong>Collect card payment: ' + (o.currency||cur()) + " " + orderAmount(o) + '</strong><br>Take payment on your card machine first, tick the box, then enter the delivery code.</div>' +
+                 '<label class="cash-check"><input type="checkbox" id="cash-' + o.id + '"> ✅ Card payment received — ' + (o.currency||cur()) + " " + orderAmount(o) + '</label>';
+          } else if(orderPayMethod(o)==="bank"){
+            h += '<div class="pay-box">🏦 Bank transfer order — ' + (orderPaid(o) ? "✅ already paid. No cash to collect." : "⏳ payment not marked paid yet. Do not collect cash; admin will confirm the transfer.") + "</div>";
+          }
           h += '<div class="code-entry"><input type="text" inputmode="numeric" maxlength="4" placeholder="••••" aria-label="Delivery code" id="code-' + o.id + '">' +
                '<button class="btn btn-teal" data-act="deliver" data-id="' + o.id + '">Deliver with code</button></div>' +
                '<p class="err" id="err-' + o.id + '">Wrong code — ask the customer for the correct code.</p>';
@@ -1519,6 +1617,16 @@
     $("admin-rev-big").textContent = cur() + " " + revenue;
     var doneCount = orders.filter(function(o){return o.status===4;}).length;
     $("admin-rev-small").textContent = doneCount ? (doneCount + " delivered orders") : "No delivered orders yet";
+    var codCollected = orders.filter(function(o){ return orderPayMethod(o)==="cod" && orderPaid(o); })
+                             .reduce(function(s,o){ return s+orderAmount(o); }, 0);
+    var payPending = orders.filter(function(o){ return o.status!==5 && !orderPaid(o); })
+                           .reduce(function(s,o){ return s+orderAmount(o); }, 0);
+    var payCollectedAll = orders.filter(function(o){ return orderPaid(o); })
+                                .reduce(function(s,o){ return s+orderAmount(o); }, 0);
+    $("admin-pay-big").textContent = cur() + " " + codCollected + " COD collected";
+    $("admin-pay-small").textContent = "✅ Collected (all methods): " + cur() + " " + payCollectedAll +
+      " · ⏳ Pending payment: " + cur() + " " + payPending +
+      " (" + orders.filter(function(o){return o.status!==5 && !orderPaid(o);}).length + " orders)";
     /* weekly chart: last 7 days */
     var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], counts=[0,0,0,0,0,0,0], labels=[];
     for(var di=6; di>=0; di--){
@@ -1559,7 +1667,13 @@
         h += "<h3 style=\"margin:0 0 10px\">Task info</h3>" + routeHtml(o, true);
         h += '<div class="order-meta">Customer: <strong>' + esc(o.customer) + '</strong> · <span class="masked">' + maskPhone(o.phone) + "</span><br>" +
              esc((SIZES[o.size]||SIZES.small).label) + " · " + (+o.km||0).toFixed(1) + " km" + (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
-        h += '<div class="order-actions"><a class="call-btn" href="tel:' + esc(o.phone) + '">📞 Call customer</a></div>';
+        h += '<div class="pay-box">' + payBadgeHtml(o) +
+          (orderPayMethod(o)==="bank" && !orderPaid(o) ? "<br>🏦 Check your bank, then mark paid when the transfer arrives." : "") +
+          (o.cashCollected ? "<br>💵 Cash collected by rider on delivery." : "") + "</div>";
+        h += '<div class="order-actions"><a class="call-btn" href="tel:' + esc(o.phone) + '">📞 Call customer</a>' +
+          (orderPaid(o)
+            ? '<button class="btn btn-ghost" data-admin-act="mark-unpaid" data-id="'+o.id+'">↩️ Mark unpaid</button>'
+            : '<button class="btn btn-teal" data-admin-act="mark-paid" data-id="'+o.id+'">✅ Mark paid</button>') + "</div>";
         if(o.status===0) h += '<div class="order-actions"><button class="btn btn-teal" data-admin-act="accept" data-id="'+o.id+'" style="flex:1;min-height:56px;font-size:17px">✅ Accept — send to riders</button><button class="btn" data-admin-act="reject" data-id="'+o.id+'" style="flex:1;min-height:56px;background:#c0392b;color:#fff">❌ Reject / Cancel</button></div>';
         if(o.status===1) h += '<div class="order-meta" style="font-weight:800;color:var(--ok)">✅ Admin accepted — the job is now visible in the Rider app.</div>';
         h += "</div></div>";
@@ -1578,7 +1692,7 @@
     $("tile-apps").textContent = pendApps.length + " application" + (pendApps.length===1?"":"s") + " waiting";
     var abadge=$("admin-apps-badge"); if(abadge){ abadge.textContent=pendApps.length; abadge.style.display=pendApps.length?"inline-block":"none"; }
     $("admin-recent").innerHTML = orders.slice(0,5).map(function(o){
-      return '<div class="app-row"><div style="font-size:30px">📦</div><div class="rider-info"><div class="n">'+o.id+' · '+esc(o.customer||"")+'</div><div class="m">'+esc(o.pickArea)+" → "+esc(o.dropArea)+'</div></div><span class="status'+(o.status===4?" done":"")+'">'+statusLabel(o)+'</span><strong>'+(o.currency||cur())+" "+o.price+"</strong></div>";
+      return '<div class="app-row"><div style="font-size:30px">📦</div><div class="rider-info"><div class="n">'+o.id+' · '+esc(o.customer||"")+'</div><div class="m">'+esc(o.pickArea)+" → "+esc(o.dropArea)+'</div></div><span class="status'+(o.status===4?" done":"")+'">'+statusLabel(o)+'</span>'+payBadgeHtml(o)+'<strong>'+(o.currency||cur())+" "+o.price+"</strong></div>";
     }).join("") || '<div class="empty"><strong>No orders yet</strong>New orders will appear here.</div>';
     /* applications */
     $("admin-app-list").innerHTML = riderApps.length ? riderApps.map(function(a){
@@ -1646,11 +1760,22 @@
           .catch(function(e){ toast("Update failed: " + e.message); });
       }
       if(act === "deliver"){
+        var needCollect = (orderPayMethod(o)==="cod" || orderPayMethod(o)==="card") && !orderPaid(o);
+        var cashBox = $("cash-" + o.id);
+        if(needCollect && !(cashBox && cashBox.checked)){
+          toast(orderPayMethod(o)==="cod"
+            ? "💵 First collect " + (o.currency||cur()) + " " + orderAmount(o) + " cash and tick \u201CCash received\u201D."
+            : "💳 First take the card payment and tick \u201CCard payment received\u201D.");
+          if(cashBox) cashBox.focus();
+          return;
+        }
         var input = $("code-" + o.id);
         var entered = input ? input.value.trim() : "";
         sha256(entered).then(function(hash){
           if(hash === o.codeHash){
-            return ref.update({status:4}).then(function(){ toast("Delivery complete! Payout added to earnings."); });
+            var upd = {status:4};
+            if(needCollect){ upd.paymentStatus = "paid"; upd.cashCollected = true; }
+            return ref.update(upd).then(function(){ toast(needCollect ? "Delivery complete! Payment collected ✅" : "Delivery complete! Payout added to earnings."); });
           }
           var err = $("err-" + o.id);
           if(err) err.style.display = "block";
@@ -1664,7 +1789,12 @@
       var ao = orders.filter(function(x){ return x.id===abtn.getAttribute("data-id"); })[0];
       if(!ao || !currentUser || !isAdminUser(currentUser)){ toast("Only admin can accept orders."); return; }
       var aref = db.collection("orders").doc(ao.docId);
-      if(abtn.getAttribute("data-admin-act")==="accept"){
+      if(abtn.getAttribute("data-admin-act")==="mark-paid" || abtn.getAttribute("data-admin-act")==="mark-unpaid"){
+        var toPaid = abtn.getAttribute("data-admin-act")==="mark-paid";
+        aref.update({paymentStatus: toPaid ? "paid" : "unpaid", cashCollected: toPaid && orderPayMethod(ao)==="cod" ? true : (toPaid ? !!ao.cashCollected : false)})
+          .then(function(){ toast(toPaid ? "✅ Order marked as paid." : "↩️ Order marked as unpaid."); })
+          .catch(function(e){ toast("Payment update failed: "+e.message); });
+      } else if(abtn.getAttribute("data-admin-act")==="accept"){
         aref.update({status:1}).then(function(){ toast("✅ Order accepted! The job now goes to the Rider app."); gotoAdminSec("orders"); })
         .catch(function(e){ toast("Accept failed: "+e.message); });
       } else {
@@ -1806,12 +1936,20 @@
     $("set-phone").value=store.phone||""; $("set-hours").value=store.hours||"";
     $("set-address").value=store.address||""; $("set-announce").value=store.announce||"";
     $("set-currency").value=store.currency||"AED";
+    $("set-pay-cod").checked=store.payCod!==false;
+    $("set-pay-bank").checked=store.payBank!==false;
+    $("set-pay-card").checked=store.payCard===true;
+    $("set-bank-name").value=store.bankName||"";
+    $("set-bank-accname").value=store.bankAccName||"";
+    $("set-bank-acc").value=store.bankAcc||"";
+    $("set-pay-note").value=store.payNote||"";
     $("set-base").value=store.basePrice!=null?store.basePrice:12;
     $("set-perkm").value=store.perKm!=null?store.perKm:1.8;
     if(pendingLogo===null){ $("prev-logo").src=store.logo||"shah-logo.png"; $("prev-logo").style.display="block"; }
     if(pendingBanner===null && store.banner){ $("prev-banner").src=store.banner; $("prev-banner").style.display="block"; }
     if(store.logo && /^https?:/.test(store.logo)) $("set-logo-url").value=store.logo;
     if(store.banner && /^https?:/.test(store.banner)) $("set-banner-url").value=store.banner;
+    renderPayOptions(); renderCustomer();
     updateEstimate(); if(window.__pv)window.__pv();
   }
   function listenStore(){
@@ -1918,12 +2056,16 @@
     if(imgProcessing>0){ err.textContent="⏳ Photo is still preparing — wait for the green ✅ Photo ready message, then press SAVE again."; err.style.display="block"; return; }
     var _logoLen=(pendingLogo!==null?pendingLogo:(store.logo||"")).length, _bannerLen=(pendingBanner!==null?pendingBanner:(store.banner||"")).length;
     if(_logoLen+_bannerLen>850*1024){ err.textContent="❌ Logo + banner together are too large to save. Use a smaller banner photo, or paste an image link instead."; err.style.display="block"; return; }
+    if(!$("set-pay-cod").checked && !$("set-pay-bank").checked && !$("set-pay-card").checked){ err.textContent="❌ Turn on at least one payment method (COD, Bank Transfer or Card on Delivery)."; err.style.display="block"; return; }
     if(!currentUser || !isAdminUser(currentUser)){ err.textContent="Cannot save — you are logged in as "+(currentUser?currentUser.email:"nobody")+". Log in with the admin email "+ADMIN_EMAIL+" to save."; err.style.display="block"; return; }
     var data={ name:$("set-name").value.trim()||"Shah Delivery", tagline:$("set-tagline").value.trim(),
       phone:$("set-phone").value.trim(), hours:$("set-hours").value.trim(), address:$("set-address").value.trim(),
       announce:$("set-announce").value.trim(), currency:($("set-currency").value.trim().toUpperCase()||"AED"), basePrice:parseFloat($("set-base").value)||12,
       perKm:parseFloat($("set-perkm").value)||1.8,
       logo:pendingLogo!==null?pendingLogo:(store.logo||""), banner:pendingBanner!==null?pendingBanner:(store.banner||""),
+      payCod:$("set-pay-cod").checked, payBank:$("set-pay-bank").checked, payCard:$("set-pay-card").checked,
+      bankName:$("set-bank-name").value.trim(), bankAccName:$("set-bank-accname").value.trim(),
+      bankAcc:$("set-bank-acc").value.trim(), payNote:$("set-pay-note").value.trim(),
       updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
     db.collection("settings").doc("store").set(data,{merge:true}).then(function(){
       pendingLogo=null; pendingBanner=null; imgStatus("status-logo","✅ Saved","ok"); imgStatus("status-banner","✅ Saved","ok");

@@ -36,10 +36,12 @@ service cloud.firestore {
         && request.resource.data.riderUid == '';
 
       // Update:
-      //  - admin: anything
+      //  - admin: anything (incl. mark paid/unpaid)
       //  - admin accept 0->1 / cancel 0->5 (isAdmin above)
       //  - rider accept: status 1 -> 2, sets own riderUid, nothing else
-      //  - assigned rider: status 2 -> 3 -> 4 only
+      //  - assigned rider: status 2 -> 3 only
+      //  - assigned rider delivery 3 -> 4: may also set
+      //    paymentStatus='paid' + cashCollected=true (COD/card collected)
       allow update: if isAdmin()
         || (isApprovedRider()
             && resource.data.status == 1
@@ -48,9 +50,16 @@ service cloud.firestore {
             && onlyChanged(['status', 'riderUid', 'riderEmail']))
         || (signedIn()
             && resource.data.riderUid == request.auth.uid
-            && ((resource.data.status == 2 && request.resource.data.status == 3)
-                || (resource.data.status == 3 && request.resource.data.status == 4))
-            && onlyChanged(['status']));
+            && resource.data.status == 2
+            && request.resource.data.status == 3
+            && onlyChanged(['status']))
+        || (signedIn()
+            && resource.data.riderUid == request.auth.uid
+            && resource.data.status == 3
+            && request.resource.data.status == 4
+            && onlyChanged(['status', 'paymentStatus', 'cashCollected'])
+            && request.resource.data.get('paymentStatus', 'unpaid') in ['paid', 'unpaid']
+            && request.resource.data.get('cashCollected', false) is bool);
 
       allow delete: if isAdmin();
     }
