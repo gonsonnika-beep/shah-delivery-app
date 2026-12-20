@@ -547,6 +547,21 @@ body.role-rider .rider-bottom-nav{display:flex;position:fixed;left:0;right:0;bot
 .rider-bottom-nav button.on{color:#38bdf8}
 .step-line{border-left:2px solid #245077;margin:12px 0 12px 11px;padding-left:22px;line-height:1.55}
 .step-line b{color:#fff}
+/* ===== Small maps (Shah: map was covering full mobile) ===== */
+body.role-customer .full-map{height:220px}
+body.role-customer .order-map,body.role-customer .live-track .order-map{height:220px}
+body.role-customer .loc-map{height:200px}
+body.role-rider .job-map,body.role-rider .order-map,body.role-rider .new-order .no-map{height:200px!important}
+body.role-rider .loc-map{height:200px}
+/* Compact route card above map instead of covering it; booking sheet visible sooner */
+body.role-customer .route-card{position:static;margin:6px 14px 8px;padding:10px 13px;font-size:13.5px;border-radius:14px}
+body.role-customer .route-card .rc-meta{margin:2px 0 2px 26px;padding-bottom:5px;font-size:12px}
+body.role-customer .map-legend,body.role-customer #full-map-hint{display:none}
+body.role-customer #panel-customer .grid>.card:first-child>h2{padding:14px 20px 0}
+body.role-customer #panel-customer .grid>.card:first-child>.sub{padding:4px 20px 0;margin-bottom:6px}
+body.role-customer .map-mode{padding:0 14px 8px}
+body.role-customer .map-mode button{padding:8px}
+@media(max-width:560px){body.role-customer .full-map{height:210px}body.role-rider .job-map,body.role-rider .order-map,body.role-rider .new-order .no-map{height:190px!important}}
 </style>
 </head>
 <body class="logged-out">
