@@ -446,6 +446,48 @@
   .live-status.off{background:#fff3e0;color:#7a3b00}.live-status.err{background:#fdecea;color:#8b1a1a}
   .live-detail{font-size:14px;color:var(--muted);font-weight:700;line-height:1.65;word-break:break-word}
   #admin-riders-status{font-weight:800;background:#e6f6f0;border-radius:12px;padding:11px 13px;line-height:1.55}
+
+  /* ===== Ride-app redesign: Customer + Rider (map top, bottom sheet, blue) ===== */
+  body.role-customer,body.role-rider{--bg:#eef2f7;--surface:#fff;--surface2:#f2f6fb;--ink:#10233f;--muted:#71839c;--line:#e2eaf3;--teal:#0b63e5;--teal-dark:#084fb8;--chip:#e8f1fe;--shadow:0 14px 34px rgba(16,35,63,.13)}
+  body.role-customer .hero,body.role-rider .hero{background:#fff;color:#10233f;border-bottom:1px solid #e2eaf3}
+  body.role-customer .hero-inner,body.role-rider .hero-inner{padding:18px 16px 14px;max-width:760px}
+  body.role-customer .hero h1,body.role-rider .hero h1{font-size:26px}
+  body.role-customer .hero p.lead,body.role-rider .hero p.lead{color:#71839c;font-size:14px}
+  body.role-customer .hero-chips,body.role-rider .hero-chips{display:none}
+  body.role-customer .wrap,body.role-rider .wrap{max-width:760px;padding:0 12px 40px}
+  body.role-customer .grid,body.role-rider .grid{grid-template-columns:1fr}
+  body.role-customer .card,body.role-rider .card{border-radius:26px;border-color:#e2eaf3}
+  /* Customer: map on top, form as bottom sheet */
+  body.role-customer #panel-customer .grid>.card:first-child{padding:0;overflow:hidden;border-radius:28px}
+  body.role-customer #panel-customer .grid>.card:first-child>h2,
+  body.role-customer #panel-customer .grid>.card:first-child>.sub{padding:18px 20px 0}
+  body.role-customer .full-map-wrap{margin:0}
+  body.role-customer .full-map-wrap>label,body.role-customer .map-legend,body.role-customer #full-map-hint{padding:0 20px}
+  body.role-customer .map-mode{padding:0 20px 10px}
+  body.role-customer .full-map{height:340px;border:0;border-radius:0}
+  body.role-customer #book-form{background:#fff;border-radius:28px 28px 0 0;margin-top:-26px;position:relative;z-index:2;padding:22px 20px 20px;box-shadow:0 -12px 30px rgba(16,35,63,.14)}
+  body.role-customer #book-form:before{content:"";display:block;width:46px;height:5px;border-radius:99px;background:#d5dfec;margin:-8px auto 16px}
+  /* Service options list */
+  #size-seg{display:grid;gap:10px}
+  #size-seg button{display:flex;align-items:center;gap:13px;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:18px;padding:15px 16px;background:#fff;color:var(--ink);font-weight:800}
+  #size-seg button .svc-ic{font-size:26px}
+  #size-seg button .svc-main{flex:1}
+  #size-seg button .svc-main small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
+  #size-seg button .svc-price{font-weight:900;font-size:17px;white-space:nowrap}
+  #size-seg button[aria-pressed="true"]{background:#eaf2fe;border-color:#0b63e5;color:#10233f;box-shadow:inset 0 0 0 1px #0b63e5}
+  body.role-customer .btn-primary,body.role-rider .accept-btn{background:linear-gradient(135deg,#0b63e5,#084fb8)!important;color:#fff!important;border-radius:16px;min-height:58px;font-size:17px;box-shadow:0 12px 24px rgba(11,99,229,.32)}
+  body.role-customer .estimate{background:#f2f6fb;border:1px solid #e2eaf3;border-radius:18px}
+  body.role-customer input,body.role-customer select,body.role-customer textarea,
+  body.role-rider input,body.role-rider select,body.role-rider textarea{border-radius:14px;background:#f8fafc}
+  body.role-customer .pay-opt[aria-pressed="true"]{border-color:#0b63e5;background:#eaf2fe;box-shadow:inset 0 0 0 1px #0b63e5}
+  /* Rider: job bottom sheet + driver card */
+  body.role-rider .rider-store{background:#fff;border:1px solid #e2eaf3;border-radius:20px;padding:12px 16px;box-shadow:var(--shadow)}
+  body.role-rider .stat-row .stat{border-radius:20px}
+  body.role-rider .new-order{border-radius:28px;border-color:#e2eaf3}
+  body.role-rider .new-order .no-map,body.role-rider .job-map{height:300px!important}
+  body.role-rider .decline-btn{color:#d92d20;font-weight:900}
+  body.role-rider .rider-tabs button[aria-selected="true"]{background:#0b63e5;color:#fff;border-color:#0b63e5}
+  @media(max-width:560px){body.role-customer .full-map{height:300px}}
 </style>
 </head>
 <body class="logged-out">
@@ -532,7 +574,7 @@
     </div>
     <div class="grid">
       <div class="card">
-        <h2>Send a parcel</h2>
+        <h2>Where to?</h2>
         <p class="sub">Choose pickup and drop-off — the price shows instantly. Nobody sees the exact address before the rider accepts.</p>
         <div class="full-map-wrap">
           <label class="f">🗺️ Full Map — tap to drop a pin</label>
@@ -597,11 +639,11 @@
           </div>
           <p class="sub">🌍 Works in every country — the area list is only an Abu Dhabi suggestion; type your own city/country.</p>
           <div class="field">
-            <label class="f">Package size</label>
+            <label class="f">Choose a service</label>
             <div class="seg" id="size-seg">
-              <button type="button" data-size="small" aria-pressed="true">Small · up to 1 kg</button>
-              <button type="button" data-size="medium" aria-pressed="false">Medium · 5 kg</button>
-              <button type="button" data-size="large" aria-pressed="false">Large · 15 kg</button>
+              <button type="button" data-size="small" aria-pressed="true"><span class="svc-ic">🛵</span><span class="svc-main">Small<small>Motorbike · up to 1 kg · fastest</small></span><span class="svc-price" id="svc-price-small">AED —</span></button>
+              <button type="button" data-size="medium" aria-pressed="false"><span class="svc-ic">🚗</span><span class="svc-main">Medium<small>Economy car · up to 5 kg</small></span><span class="svc-price" id="svc-price-medium">AED —</span></button>
+              <button type="button" data-size="large" aria-pressed="false"><span class="svc-ic">🚙</span><span class="svc-main">Large<small>Premium / SUV · up to 15 kg</small></span><span class="svc-price" id="svc-price-large">AED —</span></button>
             </div>
           </div>
           <div class="two">
@@ -1118,6 +1160,7 @@
     var r = priceFor(a,b,size);
     $("est-amt").textContent = cur() + " " + r.price;
     $("est-meta").textContent = a.name + " → " + b.name + " · about " + r.km.toFixed(1) + " km · " + SIZES[size].label;
+    ["small","medium","large"].forEach(function(sz){var el=$("svc-price-"+sz); if(el) el.textContent=cur()+" "+priceFor(a,b,sz).price;});
     return r;
   }
   pickSel.addEventListener("change", updateEstimate);
