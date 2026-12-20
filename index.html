@@ -231,10 +231,88 @@
   body.role-admin{--teal:#2b4c9b;--teal-dark:#1d3570}
   .role-badge{display:none;background:var(--amber);color:#231600;font-weight:800;border-radius:999px;padding:6px 14px;font-size:13px;margin-bottom:12px;width:fit-content}
   body.role-customer .role-badge,body.role-rider .role-badge,body.role-admin .role-badge{display:block}
+
+  /* ===== login screen (DishDash style) ===== */
+  .login-screen{display:none;max-width:480px;margin:18px auto 0;background:var(--surface);border-radius:28px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.18);border:1px solid var(--line)}
+  .login-head{background:linear-gradient(150deg,var(--teal),var(--teal-dark));color:#fff;text-align:center;padding:38px 24px 52px;position:relative;overflow:hidden}
+  .login-head::before,.login-head::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.14)}
+  .login-head::before{width:220px;height:220px;left:-70px;bottom:-130px}
+  .login-head::after{width:170px;height:170px;right:-50px;top:-90px}
+  .login-head .app-name{font-weight:800;font-size:17px;opacity:.95;position:relative;z-index:1}
+  .login-head h2{margin:10px 0 6px;font-size:32px;font-weight:800;letter-spacing:-.02em;position:relative;z-index:1}
+  .login-head p{margin:0;opacity:.9;font-size:14.5px;line-height:1.5;position:relative;z-index:1}
+  .login-body{padding:0 24px 28px;margin-top:-26px;position:relative;z-index:2}
+  .auth-tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--surface2);border-radius:999px;padding:5px;margin-bottom:20px;box-shadow:0 8px 20px rgba(0,0,0,.08)}
+  .auth-tabs button{border:0;background:transparent;border-radius:999px;padding:11px;font-weight:800;font-size:15px;color:var(--muted)}
+  .auth-tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.12)}
+  .input-icon{position:relative}
+  .input-icon svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--muted);pointer-events:none}
+  .input-icon input{padding-left:44px;padding-right:48px;border-radius:14px;min-height:52px;background:var(--surface)}
+  .eye-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;width:40px;height:40px;min-height:40px;display:flex;align-items:center;justify-content:center;color:var(--muted);border-radius:10px}
+  .eye-btn svg{position:static;transform:none;width:20px;height:20px}
+  .login-row{display:flex;justify-content:space-between;align-items:center;margin:2px 0 16px;font-size:13.5px}
+  .login-row label{display:flex;gap:7px;align-items:center;font-weight:600;color:var(--muted)}
+  .forgot-btn{border:0;background:none;color:var(--teal-dark);font-weight:800;font-size:13.5px;min-height:36px;padding:4px}
+  .btn-login{width:100%;background:linear-gradient(135deg,var(--teal),var(--teal-dark));color:#fff;border-radius:999px;padding:16px;font-size:16.5px;box-shadow:0 12px 26px rgba(0,0,0,.18)}
+  .or-line{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;font-weight:600;margin:20px 0 14px}
+  .or-line::before,.or-line::after{content:"";flex:1;height:1px;background:var(--line)}
+  .btn-google{width:100%;background:var(--surface2);color:var(--ink);border-radius:999px;padding:14px;font-size:15.5px}
+  .login-foot{text-align:center;font-size:14px;color:var(--muted);margin:18px 0 0}
+  .login-foot button{border:0;background:none;color:var(--teal-dark);font-weight:800;font-size:14px;min-height:36px;padding:2px}
+  .auth-msg{display:none;border-radius:12px;padding:11px 14px;font-size:13.5px;font-weight:700;margin-bottom:14px;line-height:1.5}
+  .auth-msg.bad{display:block;background:#fdecea;color:#a93226}
+  .auth-msg.good{display:block;background:#e6f6f0;color:#0a5c4c}
+  body.role-rider .login-head{background:linear-gradient(150deg,#f39c12,#d35400)}
+  body.role-rider .btn-login{background:linear-gradient(135deg,#f39c12,#d35400)}
+  body.role-admin .login-head{background:linear-gradient(150deg,#2b4c9b,#14213d)}
+  body.role-admin .btn-login{background:linear-gradient(135deg,#2b4c9b,#14213d)}
+  body.logged-out .login-screen{display:block}
+  body.role-customer.logged-out .hero,body.role-rider.logged-out .hero,body.role-admin.logged-out .hero,
+  body.role-customer.logged-out .wrap>.panel,body.role-rider.logged-out .wrap>.panel,body.role-admin.logged-out .wrap>.panel,
+  body.role-customer.logged-out .roles,body.role-rider.logged-out .roles,body.role-admin.logged-out .roles,
+  body.role-customer.logged-out .announce,body.role-rider.logged-out .announce,body.role-admin.logged-out .announce{display:none!important}
+  .user-bar{display:none;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-top:12px;box-shadow:var(--shadow)}
+  body.logged-in .user-bar{display:flex}
+  .user-bar .who{display:flex;align-items:center;gap:10px;min-width:0;font-weight:700;font-size:14px}
+  .user-bar .who span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* ===== admin panel (task list + dashboard style) ===== */
+  .admin-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:6px;margin-bottom:16px;box-shadow:var(--shadow);position:sticky;top:8px;z-index:15}
+  @media (prefers-color-scheme: dark){.admin-nav{background:var(--surface)}}
+  .admin-nav button{border:0;background:transparent;border-radius:13px;padding:9px 2px;font-weight:800;font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:54px}
+  .admin-nav button .ic{font-size:19px;line-height:1}
+  .admin-nav button[aria-selected="true"]{background:#f5a623;color:#231600}
+  .admin-sec{display:none}.admin-sec.active{display:block}
+  .rev-card{background:linear-gradient(135deg,#f5a623,#f2762e);color:#fff;border-radius:22px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow)}
+  .rev-card .lbl{font-size:13px;font-weight:700;opacity:.92}
+  .rev-card .big{font-size:38px;font-weight:800;letter-spacing:-.02em;margin:4px 0}
+  .rev-card .small{font-size:13.5px;opacity:.95}
+  .chart-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+  .chart-card h3{margin:0 0 2px;font-size:17px}
+  .chart{display:flex;align-items:flex-end;gap:8px;height:150px;margin-top:16px}
+  .chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:flex-end}
+  .chart .bar{width:100%;max-width:38px;border-radius:9px 9px 4px 4px;background:#f5a623;min-height:5px;transition:height .4s}
+  .chart .col:nth-child(even) .bar{background:#e74c3c}
+  .chart .val{font-size:11px;font-weight:800;color:var(--muted)}
+  .chart .day{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .task-card{background:var(--surface);border:1px solid var(--line);border-left:5px solid #2b4c9b;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 10px 26px rgba(20,33,61,.08);cursor:pointer}
+  .task-card .t-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .task-card .t-id{font-weight:800;font-size:16.5px}
+  .task-card .t-price{font-weight:800;font-size:17px;white-space:nowrap}
+  .task-card .t-meta{color:var(--muted);font-size:13px;margin-top:5px;line-height:1.55}
+  .task-detail{display:none;margin-top:14px;border-top:1px solid var(--line);padding-top:14px;cursor:default}
+  .task-card.open .task-detail{display:block}
+  .progress-row{display:flex;align-items:center;gap:14px;background:var(--surface2);border-radius:16px;padding:13px 16px;margin-bottom:14px}
+  .ring{width:56px;height:56px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;position:relative}
+  .ring::before{content:"";position:absolute;inset:6px;background:var(--surface);border-radius:50%}
+  .ring span{position:relative;z-index:1}
+  .call-btn{display:inline-flex;align-items:center;gap:8px;background:#25d366;color:#fff;font-weight:800;border-radius:999px;padding:10px 18px;text-decoration:none;font-size:14px}
+  .task-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:16px}
+  .task-tabs button{border:0;background:transparent;border-radius:999px;padding:10px 2px;font-weight:800;font-size:13px;color:var(--muted);min-height:44px}
+  .task-tabs button[aria-selected="true"]{background:#2b4c9b;color:#fff}
   @media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
-<body>
+<body class="logged-out">
 <script>(function(){var r=new URLSearchParams(location.search).get("role");if(["customer","rider","admin"].indexOf(r)>-1)document.body.className="role-"+r;})();</script>
 
 <div class="announce" id="store-announce"></div>
@@ -262,6 +340,40 @@
 </header>
 
 <div class="wrap">
+  <div class="login-screen" id="login-screen">
+    <div class="login-head">
+      <div class="app-name" id="login-app-name">Delivery App</div>
+      <h2 id="login-title">Welcome Back</h2>
+      <p id="login-sub">Login kore order / job shuru koro — fast delivery, privacy shoho.</p>
+    </div>
+    <div class="login-body">
+      <div class="auth-tabs" role="tablist" aria-label="Login or signup">
+        <button type="button" id="tab-login" aria-selected="true">Log In</button>
+        <button type="button" id="tab-signup" aria-selected="false">Sign Up</button>
+      </div>
+      <div class="auth-msg" id="auth-msg"></div>
+      <div class="field"><label class="f" for="auth-email">Email</label>
+        <div class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+        <input type="email" id="auth-email" placeholder="Enter your email" autocomplete="email"></div></div>
+      <div class="field"><label class="f" for="auth-pass">Password</label>
+        <div class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <input type="password" id="auth-pass" placeholder="Enter your Password" autocomplete="current-password">
+        <button type="button" class="eye-btn" data-eye="auth-pass" aria-label="Password dekhao/lukao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+      <div class="field" id="confirm-field" style="display:none"><label class="f" for="auth-pass2">Password abar dao</label>
+        <div class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <input type="password" id="auth-pass2" placeholder="Confirm your Password" autocomplete="new-password">
+        <button type="button" class="eye-btn" data-eye="auth-pass2" aria-label="Password dekhao/lukao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+      <div class="login-row" id="login-row">
+        <label><input type="checkbox" id="remember-me" checked style="width:17px;height:17px"> Remember me</label>
+        <button type="button" class="forgot-btn" id="auth-forgot">Forgot Password?</button>
+      </div>
+      <button class="btn btn-login" id="auth-submit" type="button">Log In</button>
+      <div class="or-line">Or continue with</div>
+      <button class="btn btn-google" id="auth-google" type="button"><svg viewBox="0 0 48 48" width="20" height="20"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg> Google diye login</button>
+      <p class="login-foot" id="login-foot">Account nai? <button type="button" id="foot-switch">Create an account</button></p>
+    </div>
+  </div>
+
 
   <div class="roles">
     <div class="roles-box" role="tablist" aria-label="App role">
@@ -269,24 +381,9 @@
       <button class="role-btn" role="tab" aria-selected="false" data-role="rider">Rider<small>Job &amp; earnings</small></button>
       <button class="role-btn" role="tab" aria-selected="false" data-role="admin">Admin<small>Orders &amp; riders</small></button>
     </div>
-    <div class="card" id="auth-card" style="margin-top:12px;padding:16px">
-      <h3 style="margin-bottom:4px">Login</h3>
-      <p class="sub" id="auth-status" style="margin-bottom:12px">Order korte ba rider job nite age login koro. Google ba email diye hobe, free.</p>
-      <div id="auth-loggedout">
-        <div class="two">
-          <div class="field"><label class="f" for="auth-email">Email</label><input type="email" id="auth-email" placeholder="tomar@email.com" autocomplete="email"></div>
-          <div class="field"><label class="f" for="auth-pass">Password</label><input type="password" id="auth-pass" placeholder="Password" autocomplete="current-password"></div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-teal btn-sm" id="auth-login" type="button">Email diye login</button>
-          <button class="btn btn-ghost btn-sm" id="auth-signup" type="button">Notun account</button>
-          <button class="btn btn-ghost btn-sm" id="auth-google" type="button">Google diye login</button>
-        </div>
-        <p class="err" id="auth-err"></p>
-      </div>
-      <div id="auth-loggedin" style="display:none">
-        <button class="btn btn-ghost btn-sm" id="auth-logout" type="button">Logout</button>
-      </div>
+    <div class="user-bar" id="user-bar">
+      <div class="who"><div class="avatar" id="user-avatar">👤</div><span id="auth-status"></span></div>
+      <button class="btn btn-ghost btn-sm" id="auth-logout" type="button">Logout</button>
     </div>
   </div>
 
@@ -394,7 +491,16 @@
 
   <!-- ================= ADMIN ================= -->
   <div class="panel" id="panel-admin">
-    <div class="admin-hero"><h2>🏪 Admin Panel — Store Sajao</h2><p>Ekhan theke store-er naam, chobi, banner, phone, time, price — sob sajate parba. Save korlei customer app-e live dekhabe.</p></div>
+    <div class="admin-hero"><h2>🏪 Admin Panel</h2><p>Dashboard, order task list, rider ar store settings — sob ek jaygay.</p></div>
+    <nav class="admin-nav" id="admin-nav" aria-label="Admin sections">
+      <button type="button" data-sec="dashboard" aria-selected="true"><span class="ic">📊</span>Dashboard</button>
+      <button type="button" data-sec="orders" aria-selected="false"><span class="ic">📦</span>Orders</button>
+      <button type="button" data-sec="riders" aria-selected="false"><span class="ic">🛵</span>Riders</button>
+      <button type="button" data-sec="settings" aria-selected="false"><span class="ic">⚙️</span>Store</button>
+    </nav>
+    <div class="admin-sec active" id="admin-sec-dashboard">
+      <div class="rev-card"><div class="lbl">💰 Mot revenue (delivered order theke)</div><div class="big" id="admin-rev-big">AED 0</div><div class="small" id="admin-rev-small">Ekhono delivered order nai</div></div>
+      <div class="chart-card"><h3>📈 Ei soptaher order</h3><p class="sub" style="margin:0">Protidin koyta order esheche</p><div class="chart" id="admin-chart"></div></div>
     <div class="stat-row">
       <div class="stat"><div class="v" id="admin-orders">0</div><div class="k">Mot order</div></div>
       <div class="stat"><div class="v" id="admin-revenue">AED 0</div><div class="k">Complete delivery revenue</div></div>
@@ -405,6 +511,8 @@
       <div class="stat"><div class="v" id="admin-running">0</div><div class="k">Delivery cholche</div></div>
       <div class="stat"><div class="v" id="admin-done">0</div><div class="k">Delivered</div></div>
     </div>
+    </div>
+    <div class="admin-sec" id="admin-sec-settings">
     <div class="card" id="store-settings-card" style="margin-bottom:16px">
       <h2>🎨 Store Settings</h2>
       <p class="sub">Chobi select korle auto chhoto kore save hobe, taka lagbe na. Save button chaplei customer-ra notun sajano store dekhbe.</p>
@@ -432,19 +540,19 @@
         <p class="sub" id="store-ok" style="display:none;color:var(--ok);font-weight:700;margin-top:10px"></p>
       </form>
     </div>
-    <div class="grid">
-      <div class="card">
-        <h2>📦 Sob order</h2>
-        <p class="sub">Status diye filter kore dekho.</p>
-        <div class="filter-row" id="admin-filters">
-          <button type="button" data-filter="all" aria-pressed="true">Sob</button>
-          <button type="button" data-filter="0" aria-pressed="false">Rider khujche</button>
-          <button type="button" data-filter="1" aria-pressed="false">Accepted</button>
-          <button type="button" data-filter="2" aria-pressed="false">Pickup hoyeche</button>
-          <button type="button" data-filter="3" aria-pressed="false">Delivered</button>
-        </div>
-        <div id="admin-order-list"></div>
+    </div>
+    <div class="admin-sec" id="admin-sec-orders">
+      <h2 style="margin:0 0 4px;font-size:24px;font-weight:800">Task list</h2>
+      <p class="sub">Order card-e tap korle full detail khulbe.</p>
+      <div class="task-tabs" id="admin-filters">
+        <button type="button" data-filter="all" aria-selected="true">Sob</button>
+        <button type="button" data-filter="new" aria-selected="false">New</button>
+        <button type="button" data-filter="preparing" aria-selected="false">Preparing</button>
+        <button type="button" data-filter="delivery" aria-selected="false">Delivery</button>
       </div>
+      <div id="admin-order-list"></div>
+    </div>
+    <div class="admin-sec" id="admin-sec-riders">
       <div class="card">
         <h2>🛵 Rider manage</h2>
         <p class="sub">Notun rider add koro, dorkar hole pause ba remove koro.</p>
@@ -700,6 +808,7 @@
     document.title = ROLE_INFO[lockedRole].title;
     $("role-badge").textContent = ROLE_INFO[lockedRole].badge;
     $("hero-lead").textContent = ROLE_INFO[lockedRole].lead;
+    $("login-app-name").textContent = ROLE_INFO[lockedRole].badge + " · " + ROLE_INFO[lockedRole].title;
   }
 
   /* ---- booking ---- */
@@ -857,6 +966,20 @@
                         .reduce(function(s,o){ return s+o.price; }, 0);
     $("admin-orders").textContent = orders.length;
     $("admin-revenue").textContent = "AED " + revenue;
+    $("admin-rev-big").textContent = "AED " + revenue;
+    var doneCount = orders.filter(function(o){return o.status===3;}).length;
+    $("admin-rev-small").textContent = doneCount ? (doneCount + " ta delivered order theke") : "Ekhono delivered order nai";
+    /* weekly chart: last 7 days */
+    var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], counts=[0,0,0,0,0,0,0], labels=[];
+    for(var di=6; di>=0; di--){
+      var d0=new Date(); d0.setHours(0,0,0,0); d0.setDate(d0.getDate()-di);
+      labels.push(days[d0.getDay()]);
+      counts[6-di]=orders.filter(function(o){ var t=new Date(o.createdMs||0); t.setHours(0,0,0,0); return t.getTime()===d0.getTime(); }).length;
+    }
+    var maxC=Math.max.apply(null,counts.concat([1]));
+    $("admin-chart").innerHTML=counts.map(function(c,i){
+      return '<div class="col"><div class="val">'+c+'</div><div class="bar" style="height:'+Math.max(4,Math.round(c/maxC*105))+'px"></div><div class="day">'+labels[i]+'</div></div>';
+    }).join("");
     $("admin-riders").textContent = riders.filter(function(r){ return r.status==="Online"; }).length;
     $("store-settings-card").style.display = "block";
     $("admin-pending").textContent = orders.filter(function(o){return o.status===0;}).length;
@@ -864,14 +987,30 @@
     $("admin-done").textContent = orders.filter(function(o){return o.status===3;}).length;
 
     var box = $("admin-order-list");
-    var shown = adminFilter==="all" ? orders : orders.filter(function(o){ return o.status===+adminFilter; });
+    var shown = orders.filter(function(o){
+      if(adminFilter==="new") return o.status===0;
+      if(adminFilter==="preparing") return o.status===1||o.status===2;
+      if(adminFilter==="delivery") return o.status===3;
+      return true;
+    });
     if(!shown.length){
-      box.innerHTML = '<div class="empty"><strong>Order nai ekhono</strong>Customer booking korlei sob order ekhane dekhabe.</div>';
+      box.innerHTML = '<div class="empty"><strong>Ei list-e order nai</strong>Customer booking korlei task ekhane dekhabe.</div>';
     } else {
       box.innerHTML = shown.map(function(o){
-        return '<div class="order">' + headHtml(o, "AED " + o.price) + routeHtml(o, false) +
-          '<div class="order-meta">Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + "</span> · " +
-          esc(SIZES[o.size].label) + "</div></div>";
+        var when = o.createdMs ? new Date(o.createdMs).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "";
+        var pct = Math.round((o.status+1)/4*100);
+        var h = '<div class="task-card" data-task="' + o.id + '">';
+        h += '<div class="t-top"><span class="t-id">Task ' + o.id + '</span><span class="t-price">AED ' + o.price + "</span></div>";
+        h += '<div class="t-meta">🕐 ' + esc(when) + " · " + esc(o.pickArea) + " → " + esc(o.dropArea) + '<br><span class="status' + (o.status===3?" done":"") + '">' + STATUS_BN[o.status] + "</span></div>";
+        h += '<div class="task-detail">';
+        h += '<div class="progress-row"><div class="ring" style="background:conic-gradient(#2b4c9b ' + pct + '%, var(--line) 0)"><span>' + (o.status+1) + "/4</span></div>" +
+             "<div><strong>" + STATUS[o.status] + "</strong><div class=\"t-meta\">" + STATUS_BN[o.status] + (o.riderEmail ? "<br>Rider: " + esc(o.riderEmail) : "<br>Rider ekhono assign hoy nai") + "</div></div></div>";
+        h += "<h3 style=\"margin:0 0 10px\">Task info</h3>" + routeHtml(o, true);
+        h += '<div class="order-meta">Customer: <strong>' + esc(o.customer) + '</strong> · <span class="masked">' + maskPhone(o.phone) + "</span><br>" +
+             esc(SIZES[o.size].label) + " · " + o.km.toFixed(1) + " km" + (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
+        h += '<div class="order-actions"><a class="call-btn" href="tel:' + esc(o.phone) + '">📞 Call customer</a></div>';
+        h += "</div></div>";
+        return h;
       }).join("");
     }
 
@@ -956,7 +1095,7 @@
     /* Pristine copy: strip every session-generated value (orders, names,
        addresses, codes, rider names) so nothing personal is uploaded. */
     var clone = document.documentElement.cloneNode(true);
-    ["customer-orders","rider-available","rider-mine","admin-order-list","admin-rider-list","toast","store-contact","store-announce"]
+    ["customer-orders","rider-available","rider-mine","admin-order-list","admin-rider-list","toast","store-contact","store-announce","admin-chart","auth-status"]
       .forEach(function(id){ var el = clone.querySelector("#"+id); if(el) el.innerHTML = ""; });
     clone.querySelectorAll("input").forEach(function(el){
       el.removeAttribute("value");
@@ -980,6 +1119,9 @@
     ["rider-trips","rider-jobs","admin-orders","admin-riders","admin-pending","admin-running","admin-done"].forEach(function(id){
       var el = clone.querySelector("#"+id); if(el) el.textContent = "0";
     });
+    var rev = clone.querySelector("#admin-rev-big"); if(rev) rev.textContent = "AED 0";
+    var msg = clone.querySelector("#auth-msg"); if(msg){ msg.textContent=""; msg.className="auth-msg"; }
+    clone.querySelector("body").className = "logged-out";
     var est = clone.querySelector("#est-amt"); if(est) est.textContent = "AED 0";
     var estMeta = clone.querySelector("#est-meta"); if(estMeta) estMeta.textContent = "—";
     var html = "<!doctype html>\n" + clone.outerHTML;
@@ -1007,6 +1149,7 @@
       $("store-name").textContent = ROLE_INFO[lockedRole].title;
       $("store-tagline").textContent = (store.name||"Delivery App") + (store.tagline ? " — " + store.tagline : "");
     } else {
+      $("login-app-name").textContent = store.name || "Delivery App";
       $("store-name").textContent = store.name || "Delivery App";
       $("store-tagline").textContent = store.tagline || "Abu Dhabi delivery — live";
     }
@@ -1062,8 +1205,22 @@
   $("admin-filters").addEventListener("click",function(e){
     var b=e.target.closest("button[data-filter]"); if(!b) return;
     adminFilter=b.getAttribute("data-filter");
-    Array.prototype.forEach.call(this.querySelectorAll("button"),function(x){ x.setAttribute("aria-pressed",x===b?"true":"false"); });
+    Array.prototype.forEach.call(this.querySelectorAll("button"),function(x){ x.setAttribute("aria-selected",x===b?"true":"false"); });
     renderAdmin();
+  });
+  $("admin-nav").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-sec]"); if(!b) return;
+    var sec=b.getAttribute("data-sec");
+    Array.prototype.forEach.call(this.querySelectorAll("button"),function(x){ x.setAttribute("aria-selected",x===b?"true":"false"); });
+    ["dashboard","orders","riders","settings"].forEach(function(k){
+      $("admin-sec-"+k).classList.toggle("active", k===sec);
+    });
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+  document.addEventListener("click",function(e){
+    if(e.target.closest("a,button,input,select,textarea")) return;
+    var card=e.target.closest(".task-card");
+    if(card) card.classList.toggle("open");
   });
   $("store-form").addEventListener("submit",function(e){
     e.preventDefault();
@@ -1086,27 +1243,109 @@
   });
   listenStore();
 
-  function authErr(e){ var el=$("auth-err"); el.textContent=e.message; el.style.display="block"; }
-  $("auth-login").addEventListener("click", function(){
-    auth.signInWithEmailAndPassword($("auth-email").value.trim(), $("auth-pass").value)
-      .then(function(){ toast("Login hoyeche!"); }).catch(authErr);
+  /* ---- login / signup (DishDash style) ---- */
+  var authMode = "login";
+  function authMsg(text, good){
+    var el=$("auth-msg"); el.textContent=text||"";
+    el.className="auth-msg"+(text?(good?" good":" bad"):"");
+  }
+  function friendlyErr(e){
+    var code=(e&&e.code)||"";
+    var map={
+      "auth/invalid-email":"Email ta thik moto likho — jemon: tomar@email.com",
+      "auth/missing-email":"Age email likho.",
+      "auth/missing-password":"Password dao.",
+      "auth/weak-password":"Password kompokkhe 6 character hote hobe.",
+      "auth/email-already-in-use":"Ei email-e account ache — Log In tab theke login koro.",
+      "auth/invalid-credential":"Email ba password bhul. Abar check kore dao, ba Forgot Password chap dao.",
+      "auth/wrong-password":"Password bhul hoyeche. Abar try koro ba Forgot Password chap dao.",
+      "auth/user-not-found":"Ei email-e account nai — Sign Up tab theke account banao.",
+      "auth/too-many-requests":"Onekbar bhul try hoyeche — kichukkhon pore abar try koro.",
+      "auth/network-request-failed":"Internet connection check koro, tarpor abar try koro.",
+      "auth/popup-closed-by-user":"Google login bondho kore diyecho — abar try koro.",
+      "auth/popup-blocked":"Google login popup atke geche — email diye login koro.",
+      "auth/operation-not-allowed":"Ei login system ekhon chalu nai — onno bhabe try koro."
+    };
+    return map[code] || "Kichu ekta bhul hoyeche — abar try koro.";
+  }
+  function setAuthMode(mode){
+    authMode=mode;
+    var login = mode==="login";
+    $("tab-login").setAttribute("aria-selected", login?"true":"false");
+    $("tab-signup").setAttribute("aria-selected", login?"false":"true");
+    $("confirm-field").style.display = login?"none":"block";
+    $("login-row").style.display = login?"flex":"none";
+    $("login-title").textContent = login?"Welcome Back":"Create Account";
+    $("login-sub").textContent = login
+      ? "Login kore order / job shuru koro — fast delivery, privacy shoho."
+      : "Notun account banao, ajkei fast delivery shuru koro.";
+    $("auth-submit").textContent = login?"Log In":"Sign Up";
+    $("auth-pass").setAttribute("autocomplete", login?"current-password":"new-password");
+    $("login-foot").innerHTML = login
+      ? 'Account nai? <button type="button" id="foot-switch">Create an account</button>'
+      : 'Account ache? <button type="button" id="foot-switch">Log In koro</button>';
+    $("foot-switch").addEventListener("click",function(){ setAuthMode(login?"signup":"login"); authMsg(""); });
+    authMsg("");
+  }
+  $("tab-login").addEventListener("click",function(){ setAuthMode("login"); });
+  $("tab-signup").addEventListener("click",function(){ setAuthMode("signup"); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-eye]"),function(btn){
+    btn.addEventListener("click",function(){
+      var input=$(btn.getAttribute("data-eye"));
+      input.type = input.type==="password" ? "text" : "password";
+      input.focus();
+    });
   });
-  $("auth-signup").addEventListener("click", function(){
-    auth.createUserWithEmailAndPassword($("auth-email").value.trim(), $("auth-pass").value)
-      .then(function(){ toast("Account hoyeche, login-o hoye geche!"); }).catch(authErr);
+  function validEmailPass(){
+    var email=$("auth-email").value.trim(), pass=$("auth-pass").value;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ authMsg("Email ta thik moto likho — jemon: tomar@email.com"); return null; }
+    if(pass.length<6){ authMsg("Password kompokkhe 6 character hote hobe."); return null; }
+    return {email:email,pass:pass};
+  }
+  $("auth-submit").addEventListener("click",function(){
+    var v=validEmailPass(); if(!v) return;
+    var btn=this; btn.disabled=true; authMsg("");
+    var done=function(msg){ btn.disabled=false; toast(msg); };
+    var fail=function(e){ btn.disabled=false; authMsg(friendlyErr(e)); };
+    if(authMode==="login"){
+      var persistence = $("remember-me").checked
+        ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION;
+      auth.setPersistence(persistence).then(function(){
+        return auth.signInWithEmailAndPassword(v.email,v.pass);
+      }).then(function(){ done("Welcome back! Login hoyeche 🎉"); }).catch(fail);
+    } else {
+      if($("auth-pass2").value !== v.pass){ btn.disabled=false; authMsg("Dui password mile nai — ek-i password duibar dao."); return; }
+      auth.createUserWithEmailAndPassword(v.email,v.pass)
+        .then(function(){ done("Account hoyeche, login-o hoye geche 🎉"); }).catch(fail);
+    }
   });
-  $("auth-google").addEventListener("click", function(){
+  ["auth-email","auth-pass","auth-pass2"].forEach(function(id){
+    $(id).addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); $("auth-submit").click(); } });
+  });
+  $("auth-forgot").addEventListener("click",function(){
+    var email=$("auth-email").value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ authMsg("Age upore tomar email likho, tarpor Forgot Password chap dao."); return; }
+    auth.sendPasswordResetEmail(email).then(function(){
+      authMsg("Password reset email pathano hoyeche — inbox check koro (spam-o dekho).", true);
+    }).catch(function(e){ authMsg(friendlyErr(e)); });
+  });
+  $("auth-google").addEventListener("click",function(){
+    authMsg("");
     auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
-      .then(function(){ toast("Google login hoyeche!"); }).catch(authErr);
+      .then(function(){ toast("Google login hoyeche 🎉"); })
+      .catch(function(e){ authMsg(friendlyErr(e)); });
   });
-  $("auth-logout").addEventListener("click", function(){ auth.signOut(); });
+  $("auth-logout").addEventListener("click",function(){ auth.signOut().then(function(){ toast("Logout hoyeche."); }); });
+  setAuthMode("login");
   auth.onAuthStateChanged(function(user){
     currentUser = user;
-    $("auth-loggedout").style.display = user ? "none" : "block";
-    $("auth-loggedin").style.display = user ? "block" : "none";
-    $("auth-status").textContent = user
-      ? ("Login ache: " + (user.email || user.displayName || "") + (user.email===ADMIN_EMAIL ? " (Admin)" : ""))
-      : "Order korte ba rider job nite age login koro. Google ba email diye hobe, free.";
+    document.body.classList.toggle("logged-in", !!user);
+    document.body.classList.toggle("logged-out", !user);
+    if(user){
+      var label=(user.displayName||user.email||"");
+      $("auth-status").textContent = label + (user.email===ADMIN_EMAIL ? " (Admin)" : "");
+      $("user-avatar").textContent = (label.charAt(0)||"👤").toUpperCase();
+    }
     listenOrders();
     render();
   });
