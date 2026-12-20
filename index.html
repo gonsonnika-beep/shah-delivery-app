@@ -8,6 +8,7 @@
 <title>Shah Delivery — Abu Dhabi</title>
 <link rel="icon" type="image/png" href="shah-logo.png">
 <link rel="apple-touch-icon" href="shah-logo.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -364,6 +365,22 @@
   .post-time{color:var(--muted);font-size:12.5px;margin-top:8px}
   .rider-post-strip{display:none;background:#fff3cd;border:2px solid #f5a623;border-radius:14px;padding:12px 14px;margin-bottom:14px;font-weight:700;line-height:1.5}
   .big-actions .wide{grid-column:1/-1}
+
+  /* location picker */
+  .loc-box{border:1.5px dashed var(--line);border-radius:14px;padding:12px;margin-bottom:14px;background:var(--surface)}
+  .loc-search-wrap{position:relative}
+  .loc-results{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;display:none;max-height:260px;overflow-y:auto}
+  .loc-results button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 13px;font-size:14px;line-height:1.35;min-height:44px}
+  .loc-results button:last-child{border-bottom:0}
+  .loc-results .loc-none{padding:11px 13px;color:var(--muted);font-size:14px}
+  .loc-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .loc-chip{display:none;align-items:flex-start;gap:8px;background:var(--surface2);border:1px solid var(--teal);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.4}
+  .loc-chip.show{display:flex}
+  .loc-chip b{color:var(--teal-dark)}
+  .loc-chip .loc-clear{margin-left:auto;flex:none;border:0;background:var(--danger);color:#fff;border-radius:999px;width:30px;height:30px;min-height:30px;font-weight:800;line-height:1}
+  .loc-map{display:none;height:260px;border-radius:12px;margin-top:10px;z-index:1;border:1px solid var(--line)}
+  .loc-map.show{display:block}
+  .loc-hint{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.45}
 </style>
 </head>
 <body class="logged-out">
@@ -471,9 +488,33 @@
             <label class="f" for="drop-exact">Drop-off exact address (private)</label>
             <input type="text" id="drop-exact" placeholder="Building, street, flat" autocomplete="off">
           </div>
-          <div class="two">
-            <div class="field"><label class="f">📍 Pickup GPS location</label><button type="button" class="btn btn-teal" id="pick-gps" style="width:100%">📍 Amar Location Dao (Pickup)</button><p class="sub" id="pick-gps-status">GPS dile rider thik jaygay aste parbe.</p></div>
-            <div class="field"><label class="f">📍 Drop-off GPS location</label><button type="button" class="btn btn-teal" id="drop-gps" style="width:100%">📍 Amar Location Dao (Drop-off)</button><p class="sub" id="drop-gps-status">Drop-off jaygay thakle GPS dao, na hole address likhlei hobe.</p></div>
+<div class="loc-box" id="pick-loc-box">
+            <label class="f">📍 Pickup location (search / map / GPS — jekono ekta)</label>
+            <div class="loc-search-wrap">
+              <input type="text" id="pick-search" placeholder="🔍 Address search koro — jemon: Hamdan Street Abu Dhabi / Mirpur Dhaka" autocomplete="off">
+              <div class="loc-results" id="pick-results"></div>
+            </div>
+            <div class="loc-btns">
+              <button type="button" class="btn btn-teal" id="pick-gps">📍 Amar Location Dao (GPS)</button>
+              <button type="button" class="btn btn-ghost" id="pick-map-btn">🗺️ Map theke location dao</button>
+            </div>
+            <div class="loc-map" id="pick-map"></div>
+            <div class="loc-chip" id="pick-chip"></div>
+            <p class="sub" id="pick-gps-status">Search kore ba map-e pin bosiye location dao — GPS na holeo hobe.</p>
+          </div>
+          <div class="loc-box" id="drop-loc-box">
+            <label class="f">📍 Drop-off location (search / map / GPS — jekono ekta)</label>
+            <div class="loc-search-wrap">
+              <input type="text" id="drop-search" placeholder="🔍 Address search koro — jemon: Hamdan Street Abu Dhabi / Mirpur Dhaka" autocomplete="off">
+              <div class="loc-results" id="drop-results"></div>
+            </div>
+            <div class="loc-btns">
+              <button type="button" class="btn btn-teal" id="drop-gps">📍 Amar Location Dao (GPS)</button>
+              <button type="button" class="btn btn-ghost" id="drop-map-btn">🗺️ Map theke location dao</button>
+            </div>
+            <div class="loc-map" id="drop-map"></div>
+            <div class="loc-chip" id="drop-chip"></div>
+            <p class="sub" id="drop-gps-status">Drop-off jayga search/map diye dao, GPS sudhu oi jaygay thakle kaj korbe.</p>
           </div>
           <div class="two">
             <div class="field"><label class="f">City / Shohor (jekono desh)</label><input type="text" id="cust-city" placeholder="Jemon: Abu Dhabi / Dhaka / London"></div>
@@ -742,6 +783,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -881,16 +923,116 @@
     updateEstimate();
   });
   updateEstimate();
+  /* ---- location picker: search (Nominatim) + map (Leaflet/OSM) + GPS ---- */
+  var locMaps={}, locMarkers={};
+  function shortAddr(a){ return String(a||"").split(",").slice(0,4).join(",").trim(); }
+  function setLoc(which,lat,lng,address,source){
+    lat=+lat; lng=+lng;
+    if(!isFinite(lat)||!isFinite(lng)) return;
+    gps[which]={lat:lat,lng:lng,address:address||"",source:source||""};
+    var exact=$(which+"-exact");
+    if(address && (!exact.value.trim() || source!=="gps")) exact.value=shortAddr(address);
+    var chip=$(which+"-chip");
+    chip.innerHTML='<span>✅ <b>'+(which==="pick"?"Pickup":"Drop-off")+' location save:</b> '+esc(address||"Map pin")+'<br><small>'+lat.toFixed(5)+', '+lng.toFixed(5)+'</small></span><button type="button" class="loc-clear" data-clear-loc="'+which+'" aria-label="Location muche dao">✕</button>';
+    chip.classList.add("show");
+    $(which+"-gps-status").textContent="✅ Location add hoyeche. Bodlate chaile abar search/map/GPS dao, ba ✕ chap diye muche dao.";
+    if(locMaps[which]){ locMaps[which].setView([lat,lng],Math.max(locMaps[which].getZoom(),15)); if(locMarkers[which]) locMarkers[which].setLatLng([lat,lng]); }
+    updateEstimate();
+  }
+  function clearLoc(which){
+    gps[which]=null;
+    var chip=$(which+"-chip"); chip.classList.remove("show"); chip.innerHTML="";
+    $(which+"-search").value="";
+    $(which+"-gps-status").textContent="Location muche geche — search, map ba GPS diye abar dao.";
+    updateEstimate();
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest("[data-clear-loc]");
+    if(b) clearLoc(b.getAttribute("data-clear-loc"));
+  });
+  function reverseGeocode(which,lat,lng,source){
+    setLoc(which,lat,lng,"Map pin ("+lat.toFixed(5)+", "+lng.toFixed(5)+")",source);
+    fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat="+lat+"&lon="+lng)
+      .then(function(r){return r.json();})
+      .then(function(d){ if(d&&d.display_name) setLoc(which,lat,lng,d.display_name,source); })
+      .catch(function(){});
+  }
+  function setupSearch(which){
+    var input=$(which+"-search"), box=$(which+"-results"), timer=null, seq=0;
+    input.addEventListener("input",function(){
+      var q=input.value.trim(); clearTimeout(timer);
+      if(q.length<3){ box.style.display="none"; box.innerHTML=""; return; }
+      box.innerHTML='<div class="loc-none">🔍 Khujche...</div>'; box.style.display="block";
+      timer=setTimeout(function(){
+        var my=++seq;
+        fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&q="+encodeURIComponent(q))
+          .then(function(r){return r.json();})
+          .then(function(list){
+            if(my!==seq) return;
+            if(!list||!list.length){ box.innerHTML='<div class="loc-none">Kichu paoa jay nai — aro details likho (area, city, desh), ba map theke pin dao.</div>'; return; }
+            box.innerHTML="";
+            list.forEach(function(it){
+              var btn=document.createElement("button"); btn.type="button";
+              btn.textContent="📍 "+it.display_name;
+              btn.addEventListener("click",function(){
+                input.value=shortAddr(it.display_name);
+                box.style.display="none";
+                setLoc(which,parseFloat(it.lat),parseFloat(it.lon),it.display_name,"search");
+                toast("📍 Location add hoyeche!");
+              });
+              box.appendChild(btn);
+            });
+          })
+          .catch(function(){ if(my===seq) box.innerHTML='<div class="loc-none">⚠️ Search hocche na (internet check koro) — map ba GPS diye location dao.</div>'; });
+      },450);
+    });
+    input.addEventListener("blur",function(){ setTimeout(function(){box.style.display="none";},250); });
+    input.addEventListener("focus",function(){ if(box.innerHTML) box.style.display="block"; });
+  }
+  setupSearch("pick"); setupSearch("drop");
+  function toggleMap(which){
+    var el=$(which+"-map");
+    var opening=!el.classList.contains("show");
+    el.classList.toggle("show",opening);
+    $(which+"-map-btn").textContent=opening?"🗺️ Map bondho koro":"🗺️ Map theke location dao";
+    if(!opening) return;
+    if(typeof L==="undefined"){ $(which+"-gps-status").textContent="⚠️ Map load hoy nai (internet check koro) — address search diye location dao."; return; }
+    var start=gps[which]?[gps[which].lat,gps[which].lng]:(gps.pick&&which==="drop"?[gps.pick.lat,gps.pick.lng]:[24.4539,54.3773]);
+    if(!locMaps[which]){
+      locMaps[which]=L.map(el).setView(start,gps[which]?15:12);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(locMaps[which]);
+      locMarkers[which]=L.marker(start,{draggable:true}).addTo(locMaps[which]);
+      locMaps[which].on("click",function(ev){ locMarkers[which].setLatLng(ev.latlng); reverseGeocode(which,ev.latlng.lat,ev.latlng.lng,"map"); });
+      locMarkers[which].on("dragend",function(){ var ll=locMarkers[which].getLatLng(); reverseGeocode(which,ll.lat,ll.lng,"map"); });
+      $(which+"-gps-status").textContent="🗺️ Map-e tap kore pin bosao, ba pin ta tene thik jaygay nao.";
+    } else if(gps[which]){ locMaps[which].setView(start,15); locMarkers[which].setLatLng(start); }
+    setTimeout(function(){ locMaps[which].invalidateSize(); },120);
+  }
+  $("pick-map-btn").addEventListener("click",function(){toggleMap("pick");});
+  $("drop-map-btn").addEventListener("click",function(){toggleMap("drop");});
+  function gpsErrorText(err){
+    if(err&&err.code===1) return "⚠️ Location permission bondho. Phone Settings → Apps → Shah app → Permissions → Location → Allow dao. Na hole upore address search ba map diye location dao — GPS charao hobe.";
+    if(err&&err.code===2) return "⚠️ GPS signal paoa jacche na. Baire giye try koro, ba address search/map diye location dao.";
+    if(err&&err.code===3) return "⚠️ Location pete deri hocche. Abar try koro, ba address search/map diye location dao.";
+    return "⚠️ Location paoa jay nai — address search ba map diye location dao, GPS charao order hobe. Purono app hole notun APK install koro.";
+  }
   function getGps(which){
     var st=$(which+"-gps-status");
-    if(!navigator.geolocation){st.textContent="Ei phone-e GPS nai — address likhe dao.";return;}
-    st.textContent="Location khujche... Allow chap dao 📍";
+    if(!navigator.geolocation){ st.textContent="⚠️ Ei phone/browser-e GPS nai — address search ba map diye location dao."; return; }
+    if(!window.isSecureContext){ st.textContent="⚠️ GPS sudhu secure (https) link-e kaj kore — address search ba map diye location dao."; return; }
+    st.textContent="📍 Location khujche... permission chaile Allow chap dao.";
     navigator.geolocation.getCurrentPosition(function(pos){
-      gps[which]={lat:pos.coords.latitude,lng:pos.coords.longitude};
-      st.innerHTML="✅ Location save hoyeche ("+gps[which].lat.toFixed(5)+", "+gps[which].lng.toFixed(5)+")";
+      reverseGeocode(which,pos.coords.latitude,pos.coords.longitude,"gps");
       toast("📍 Location add hoyeche!");
-      updateEstimate();
-    },function(err){ navigator.geolocation.getCurrentPosition(function(pos){ gps[which]={lat:pos.coords.latitude,lng:pos.coords.longitude}; st.innerHTML="✅ Location save hoyeche ("+gps[which].lat.toFixed(5)+", "+gps[which].lng.toFixed(5)+")"; toast("📍 Location add hoyeche!"); updateEstimate(); },function(){ st.textContent="⚠️ Location paoa jay nai — phone Settings-e app-er Location Allow koro, ba address likhe dao (address dilei order hobe)."; },{enableHighAccuracy:false,timeout:20000,maximumAge:60000}); },{enableHighAccuracy:true,timeout:15000});
+    },function(err1){
+      if(err1&&err1.code===1){ st.textContent=gpsErrorText(err1); return; }
+      st.textContent="📍 Abar try korchi (kom accuracy)...";
+      navigator.geolocation.getCurrentPosition(function(pos){
+        reverseGeocode(which,pos.coords.latitude,pos.coords.longitude,"gps");
+        toast("📍 Location add hoyeche!");
+      },function(err2){ st.textContent=gpsErrorText(err2); },
+      {enableHighAccuracy:false,timeout:15000,maximumAge:60000});
+    },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
   }
   $("pick-gps").addEventListener("click",function(){getGps("pick");});
   $("drop-gps").addEventListener("click",function(){getGps("drop");});
@@ -960,8 +1102,8 @@
         customerUid:currentUser.uid, customerEmail:currentUser.email||"",
         pickArea:a.name, dropArea:b.name, pickExact:pickExact, dropExact:dropExact,
         city:$("cust-city").value.trim(), country:$("cust-country").value.trim(),
-        pickLat:gps.pick?gps.pick.lat:null, pickLng:gps.pick?gps.pick.lng:null,
-        dropLat:gps.drop?gps.drop.lat:null, dropLng:gps.drop?gps.drop.lng:null,
+        pickLat:gps.pick?gps.pick.lat:null, pickLng:gps.pick?gps.pick.lng:null, pickLocAddress:gps.pick?(gps.pick.address||""):"", pickLocSource:gps.pick?(gps.pick.source||""):"",
+        dropLat:gps.drop?gps.drop.lat:null, dropLng:gps.drop?gps.drop.lng:null, dropLocAddress:gps.drop?(gps.drop.address||""):"", dropLocSource:gps.drop?(gps.drop.source||""):"",
         currency:cur(),
         size:size, note:$("cust-note").value.trim(), km:r.km, price:r.price,
         codeHash:hash, status:0, riderUid:"",
@@ -991,6 +1133,7 @@
     h += '<div><span class="dot pick"></span><strong>' + esc(o.pickArea) + "</strong>" + (exact ? " — " + esc(o.pickExact) : "") + "</div>";
     h += '<div class="arrow">↓ ' + (+o.km||0).toFixed(1) + " km</div>";
     h += '<div><span class="dot drop"></span><strong>' + esc(o.dropArea) + "</strong>" + (exact ? " — " + esc(o.dropExact) : "") + "</div>";
+    if(exact&&(o.pickLocAddress||o.dropLocAddress)) h += '<div class="order-meta">📍 ' + esc(o.pickLocAddress||"") + (o.dropLocAddress?(" → "+esc(o.dropLocAddress)):"") + "</div>";
     if(o.city||o.country) h += '<div class="order-meta">🌍 ' + esc([o.city,o.country].filter(Boolean).join(", ")) + "</div>";
     if(exact){
       var pq=(o.pickLat!=null)?(o.pickLat+","+o.pickLng):encodeURIComponent((o.pickExact||"")+" "+(o.city||"")+" "+(o.country||""));
