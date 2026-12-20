@@ -393,6 +393,35 @@
   .map-pin-label{background:#0e7c66;color:#fff;font-weight:800;font-size:12px;border-radius:999px;padding:5px 10px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.3);text-align:center}
   .map-pin-label.drop{background:#c0392b}
   .map-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;font-weight:700;margin-top:8px;color:var(--muted)}
+  /* ===== GoMeal-style admin + rider apply/live ===== */
+  body.role-admin{background:#fff6e5}
+  #panel-admin .card{border-radius:24px;border-color:#f3e3bd;box-shadow:0 14px 34px rgba(180,120,0,.10)}
+  #panel-admin .admin-hero{background:linear-gradient(135deg,#ffb400,#f2762e);border-radius:26px}
+  #panel-admin .admin-nav{border-radius:22px;border-color:#f3e3bd}
+  #panel-admin .admin-nav button[aria-selected="true"]{background:#ffb400;color:#231600;box-shadow:0 8px 18px rgba(255,180,0,.4)}
+  .gomeal-search{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #f3e3bd;border-radius:999px;padding:6px 8px 6px 18px;margin-bottom:16px;box-shadow:0 10px 26px rgba(180,120,0,.10)}
+  .gomeal-search input{flex:1;border:0;outline:0;background:transparent;min-height:44px;font-size:15px;min-width:0}
+  .gomeal-search button{background:#ffb400;border:0;border-radius:999px;padding:11px 20px;font-weight:900;color:#231600}
+  .cat-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  @media (max-width:560px){.cat-tiles{grid-template-columns:repeat(2,1fr)}}
+  .cat-tile{background:#fff;border:1.5px solid #f3e3bd;border-radius:20px;padding:16px 12px;text-align:center;box-shadow:0 10px 24px rgba(180,120,0,.08);cursor:pointer}
+  .cat-tile .ic{font-size:30px}.cat-tile .v{font-size:24px;font-weight:900;margin-top:4px}
+  .cat-tile .k{font-size:12px;color:var(--muted);font-weight:700;line-height:1.35}
+  .balance-card{background:linear-gradient(135deg,#ffb400,#ff7a1a);border-radius:26px;padding:22px;color:#fff;margin-bottom:16px;box-shadow:0 18px 38px rgba(242,118,46,.35)}
+  .balance-card .inner{background:#fff;color:#231600;border-radius:18px;padding:16px 18px;display:inline-block;margin-top:10px}
+  .balance-card .inner .big{font-size:34px;font-weight:900}
+  .recent-card{background:#fff;border:1.5px solid #f3e3bd;border-radius:24px;padding:18px;margin-bottom:16px;box-shadow:0 14px 34px rgba(180,120,0,.10)}
+  .apply-card{border:2px solid #f5a623!important}
+  .pending-box{text-align:center;padding:26px 18px}
+  .pending-box .big-ic{font-size:52px}
+  .live-loc{font-weight:800;color:#0a5c4c;background:#e6f6f0;border-radius:12px;padding:10px 13px;margin-top:10px;font-size:14px;line-height:1.5}
+  .map-pin-label.rider{background:#2b2bb8}
+  .app-row{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .app-row:last-child{border-bottom:0}
+  .app-row img{width:56px;height:56px;border-radius:14px;object-fit:cover}
+  #admin-riders-map{height:320px;border-radius:18px;border:1px solid var(--line);z-index:1;margin:12px 0}
+  .online-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#bbb;margin-right:6px}
+  .online-dot.on{background:#25d366}
 </style>
 </head>
 <body class="logged-out">
@@ -410,13 +439,13 @@
   <div class="hero-inner">
     <div class="role-badge" id="role-badge"></div>
     <div class="store-head"><img class="store-logo" id="store-logo" src="shah-logo.png" alt="Shah logo" style="display:block"><div>
-    <h1><span id="store-name">Shah Delivery</span><br><span class="accent" id="store-tagline">Fast delivery — sob deshe 🌍</span></h1>
+    <h1><span id="store-name">Shah Delivery</span><br><span class="accent" id="store-tagline">Fast delivery — worldwide 🌍</span></h1>
     </div></div>
-    <p class="lead" id="hero-lead">Qmove-er moto delivery app — Customer, Rider ar Admin, 3 role ek file-e. Privacy sobcheye age: number masked, exact address sudhu assigned rider dekhbe, delivery-te code lagbe. <strong>Firebase backend diye live</strong> — login kore order korle asol order save hobe.</p>
+    <p class="lead" id="hero-lead">A Qmove-style delivery app — Customer, Rider and Admin. Privacy first: phone numbers are masked, the exact address is only shown to the assigned rider, and delivery needs a code. <strong>Live on Firebase</strong> — log in and your real order is saved.</p>
     <div class="hero-chips">
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Firebase free backend</span>
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Privacy-first design</span>
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Sob deshe cholbe 🌍</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Works in every country 🌍</span>
     <div class="store-contact" id="store-contact"></div>
     </div>
   </div>
@@ -427,7 +456,7 @@
     <div class="login-head">
       <img class="login-logo" id="login-logo" src="shah-logo.png" alt="Shah logo"><div class="app-name" id="login-app-name">Shah Delivery</div>
       <h2 id="login-title">Welcome Back</h2>
-      <p id="login-sub">Login kore order / job shuru koro — fast delivery, privacy shoho.</p>
+      <p id="login-sub">Log in to start ordering / working — fast delivery, with privacy.</p>
     </div>
     <div class="login-body">
       <div class="auth-tabs" role="tablist" aria-label="Login or signup">
@@ -441,19 +470,19 @@
       <div class="field"><label class="f" for="auth-pass">Password</label>
         <div class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
         <input type="password" id="auth-pass" placeholder="Enter your Password" autocomplete="current-password">
-        <button type="button" class="eye-btn" data-eye="auth-pass" aria-label="Password dekhao/lukao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
-      <div class="field" id="confirm-field" style="display:none"><label class="f" for="auth-pass2">Password abar dao</label>
+        <button type="button" class="eye-btn" data-eye="auth-pass" aria-label="Show/hide password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+      <div class="field" id="confirm-field" style="display:none"><label class="f" for="auth-pass2">Confirm password</label>
         <div class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
         <input type="password" id="auth-pass2" placeholder="Confirm your Password" autocomplete="new-password">
-        <button type="button" class="eye-btn" data-eye="auth-pass2" aria-label="Password dekhao/lukao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+        <button type="button" class="eye-btn" data-eye="auth-pass2" aria-label="Show/hide password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
       <div class="login-row" id="login-row">
         <label><input type="checkbox" id="remember-me" checked style="width:17px;height:17px"> Remember me</label>
         <button type="button" class="forgot-btn" id="auth-forgot">Forgot Password?</button>
       </div>
       <button class="btn btn-login" id="auth-submit" type="button">Log In</button>
       <div class="or-line">Or continue with</div>
-      <button class="btn btn-google" id="auth-google" type="button"><svg viewBox="0 0 48 48" width="20" height="20"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg> Google diye login</button>
-      <p class="login-foot" id="login-foot">Account nai? <button type="button" id="foot-switch">Create an account</button></p>
+      <button class="btn btn-google" id="auth-google" type="button"><svg viewBox="0 0 48 48" width="20" height="20"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg> Continue with Google</button>
+      <p class="login-foot" id="login-foot">Don't have an account? <button type="button" id="foot-switch">Create an account</button></p>
     </div>
   </div>
 
@@ -474,22 +503,22 @@
   <div class="panel active" id="panel-customer">
     <div class="posts-wrap" id="customer-posts-wrap">
       <h2 style="margin:4px 0 4px;font-size:24px">📢 Admin Post / Offer</h2>
-      <p class="sub">Admin ja post korbe, ekhane sathe sathe dekhabe.</p>
+      <p class="sub">Offers and posts from admin appear here instantly.</p>
       <div id="customer-posts"></div>
     </div>
     <div class="grid">
       <div class="card">
-        <h2>Parcel pathao</h2>
-        <p class="sub">Pickup ar drop-off select koro, price sathe sathe dekhabe. Exact address rider accept korar age keu dekhbe na.</p>
+        <h2>Send a parcel</h2>
+        <p class="sub">Choose pickup and drop-off — the price shows instantly. Nobody sees the exact address before the rider accepts.</p>
         <div class="full-map-wrap">
-          <label class="f">🗺️ Full Map — pin bosiye location dao</label>
+          <label class="f">🗺️ Full Map — tap to drop a pin</label>
           <div class="map-mode">
-            <button type="button" id="map-mode-pick" aria-pressed="true">🟢 Pickup pin bosao</button>
-            <button type="button" id="map-mode-drop" aria-pressed="false">🔴 Drop-off pin bosao</button>
+            <button type="button" id="map-mode-pick" aria-pressed="true">🟢 Set pickup pin</button>
+            <button type="button" id="map-mode-drop" aria-pressed="false">🔴 Set drop-off pin</button>
           </div>
           <div class="full-map" id="full-map"></div>
-          <div class="map-legend"><span>🟢 Pickup</span><span>🔴 Drop-off</span><span>Map-e tap koro ba pin tene nao</span></div>
-          <p class="loc-hint" id="full-map-hint">Age Pickup select kore map-e tap koro, tarpor Drop-off select kore tap koro. Address search / GPS diyeo hobe — pin map-e dekhabe.</p>
+          <div class="map-legend"><span>🟢 Pickup</span><span>🔴 Drop-off</span><span>Tap the map or drag the pin</span></div>
+          <p class="loc-hint" id="full-map-hint">First select Pickup and tap the map, then select Drop-off and tap. Address search / GPS also works — the pin shows on the map.</p>
         </div>
         <form id="book-form">
           <div class="two">
@@ -504,85 +533,85 @@
           </div>
           <div class="field">
             <label class="f" for="pick-exact">Pickup exact address (private)</label>
-            <input type="text" id="pick-exact" placeholder="Building, street, flat — jemon: Hamdan St, Building 12, Flat 304" autocomplete="off">
+            <input type="text" id="pick-exact" placeholder="Building, street, flat — e.g. Hamdan St, Building 12, Flat 304" autocomplete="off">
           </div>
           <div class="field">
             <label class="f" for="drop-exact">Drop-off exact address (private)</label>
             <input type="text" id="drop-exact" placeholder="Building, street, flat" autocomplete="off">
           </div>
 <div class="loc-box" id="pick-loc-box">
-            <label class="f">📍 Pickup location (search / map / GPS — jekono ekta)</label>
+            <label class="f">📍 Pickup location (search / map / GPS)</label>
             <div class="loc-search-wrap">
-              <input type="text" id="pick-search" placeholder="🔍 Address search koro — jemon: Hamdan Street Abu Dhabi / Mirpur Dhaka" autocomplete="off">
+              <input type="text" id="pick-search" placeholder="🔍 Search address — e.g. Hamdan Street Abu Dhabi / Mirpur Dhaka" autocomplete="off">
               <div class="loc-results" id="pick-results"></div>
             </div>
             <div class="loc-btns">
-              <button type="button" class="btn btn-teal" id="pick-gps">📍 Amar Location Dao (GPS)</button>
-              <button type="button" class="btn btn-ghost" id="pick-map-btn">🗺️ Map theke location dao</button>
+              <button type="button" class="btn btn-teal" id="pick-gps">📍 Use my location (GPS)</button>
+              <button type="button" class="btn btn-ghost" id="pick-map-btn">🗺️ Choose on map</button>
             </div>
             <div class="loc-map" id="pick-map"></div>
             <div class="loc-chip" id="pick-chip"></div>
-            <p class="sub" id="pick-gps-status">Search kore ba map-e pin bosiye location dao — GPS na holeo hobe.</p>
+            <p class="sub" id="pick-gps-status">Search or drop a map pin — it works even without GPS.</p>
           </div>
           <div class="loc-box" id="drop-loc-box">
-            <label class="f">📍 Drop-off location (search / map / GPS — jekono ekta)</label>
+            <label class="f">📍 Drop-off location (search / map / GPS)</label>
             <div class="loc-search-wrap">
-              <input type="text" id="drop-search" placeholder="🔍 Address search koro — jemon: Hamdan Street Abu Dhabi / Mirpur Dhaka" autocomplete="off">
+              <input type="text" id="drop-search" placeholder="🔍 Search address — e.g. Hamdan Street Abu Dhabi / Mirpur Dhaka" autocomplete="off">
               <div class="loc-results" id="drop-results"></div>
             </div>
             <div class="loc-btns">
-              <button type="button" class="btn btn-teal" id="drop-gps">📍 Amar Location Dao (GPS)</button>
-              <button type="button" class="btn btn-ghost" id="drop-map-btn">🗺️ Map theke location dao</button>
+              <button type="button" class="btn btn-teal" id="drop-gps">📍 Use my location (GPS)</button>
+              <button type="button" class="btn btn-ghost" id="drop-map-btn">🗺️ Choose on map</button>
             </div>
             <div class="loc-map" id="drop-map"></div>
             <div class="loc-chip" id="drop-chip"></div>
-            <p class="sub" id="drop-gps-status">Drop-off jayga search/map diye dao, GPS sudhu oi jaygay thakle kaj korbe.</p>
+            <p class="sub" id="drop-gps-status">Set drop-off by search/map. GPS only works if you are at that place.</p>
           </div>
           <div class="two">
-            <div class="field"><label class="f">City / Shohor (jekono desh)</label><input type="text" id="cust-city" placeholder="Jemon: Abu Dhabi / Dhaka / London"></div>
-            <div class="field"><label class="f">Country / Desh</label><input type="text" id="cust-country" placeholder="Jemon: UAE / Bangladesh / UK"></div>
+            <div class="field"><label class="f">City (any country)</label><input type="text" id="cust-city" placeholder="e.g. Abu Dhabi / Dhaka / London"></div>
+            <div class="field"><label class="f">Country</label><input type="text" id="cust-country" placeholder="e.g. UAE / Bangladesh / UK"></div>
           </div>
-          <p class="sub">🌍 Sob deshe use kora jabe — area list Abu Dhabi-r suggestion matro, city/country nijer moto likho.</p>
+          <p class="sub">🌍 Works in every country — the area list is only an Abu Dhabi suggestion; type your own city/country.</p>
           <div class="field">
             <label class="f">Package size</label>
             <div class="seg" id="size-seg">
-              <button type="button" data-size="small" aria-pressed="true">Chhoto · 1 kg porjonto</button>
-              <button type="button" data-size="medium" aria-pressed="false">Majhari · 5 kg</button>
-              <button type="button" data-size="large" aria-pressed="false">Boro · 15 kg</button>
+              <button type="button" data-size="small" aria-pressed="true">Small · up to 1 kg</button>
+              <button type="button" data-size="medium" aria-pressed="false">Medium · 5 kg</button>
+              <button type="button" data-size="large" aria-pressed="false">Large · 15 kg</button>
             </div>
           </div>
           <div class="two">
             <div class="field">
-              <label class="f" for="cust-name">Tomar naam</label>
-              <input type="text" id="cust-name" placeholder="Naam" autocomplete="name">
+              <label class="f" for="cust-name">Your name</label>
+              <input type="text" id="cust-name" placeholder="Name" autocomplete="name">
             </div>
             <div class="field">
               <label class="f" for="cust-phone">Mobile number</label>
-              <input type="tel" id="cust-phone" placeholder="Country code shoho — jemon +971 / +880 ..." autocomplete="tel">
+              <input type="tel" id="cust-phone" placeholder="With country code — e.g. +971 / +880 ..." autocomplete="tel">
             </div>
           </div>
           <div class="field">
             <label class="f" for="cust-note">Note (optional)</label>
-            <textarea id="cust-note" placeholder="Rider-er jonno kichu bolte chao? Jemon: gate-e security ke bolo"></textarea>
+            <textarea id="cust-note" placeholder="Anything for the rider? e.g. tell security at the gate"></textarea>
           </div>
           <div class="estimate">
             <div>
               <div class="amt" id="est-amt">AED 0</div>
               <div class="meta" id="est-meta">—</div>
             </div>
-            <div class="meta" style="text-align:right">Cash on delivery<br>ba bank transfer</div>
+            <div class="meta" style="text-align:right">Cash on delivery<br>or bank transfer</div>
           </div>
           <button class="btn btn-primary" type="submit">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
-            Rider book koro
+            Book a rider
           </button>
           <p class="err" id="book-err"></p>
         </form>
       </div>
 
       <div class="card">
-        <h2>Amar order</h2>
-        <p class="sub">Booking hole ekhane live tracking dekhabe. Delivery code-ta sudhu tumi dekhbe — parcel peye rider-ke bolo.</p>
+        <h2>My orders</h2>
+        <p class="sub">Live tracking appears here after booking. Only you see the delivery code — tell it to the rider when you receive the parcel.</p>
         <div id="customer-orders"></div>
       </div>
     </div>
@@ -593,29 +622,30 @@
     <div class="rider-store" id="rider-store"><img id="rider-store-logo" src="shah-logo.png" alt="Shah logo"><span id="rider-store-name">Shah Delivery</span></div>
     <div class="rider-post-strip" id="rider-post-strip"></div>
     <div class="stat-row">
-      <div class="stat"><div class="v" id="rider-earn">AED 0</div><div class="k">Ajker earnings</div></div>
-      <div class="stat"><div class="v" id="rider-trips">0</div><div class="k">Complete delivery</div></div>
-      <div class="stat"><div class="v" id="rider-jobs">0</div><div class="k">Notun job opekkha korche</div></div>
+      <div class="stat"><div class="v" id="rider-earn">AED 0</div><div class="k">Today's earnings</div></div>
+      <div class="stat"><div class="v" id="rider-trips">0</div><div class="k">Completed deliveries</div></div>
+      <div class="stat"><div class="v" id="rider-jobs">0</div><div class="k">New jobs waiting</div></div>
     </div>
-    <div class="grid">
+    <div id="rider-gate"></div>
+    <div class="grid" id="rider-main">
       <div class="card">
         <div class="online-row">
           <div>
             <h2 style="margin:0">Rider mode</h2>
-            <p class="sub" style="margin:2px 0 0" id="online-label">Online acho — notun job ashle dekhabe.</p>
+            <p class="sub" style="margin:2px 0 0" id="online-label">You are online — new jobs will appear.</p>
           </div>
           <label class="switch" aria-label="Online / offline">
             <input type="checkbox" id="online-toggle" checked>
             <span class="track"></span>
           </label>
         </div>
-        <h3>Notun job</h3>
-        <p class="sub">Accept korar age sudhu area ar payout dekhabe. Customer-er number masked thakbe, exact address accept korar por khulbe.</p>
+        <h3>New jobs</h3>
+        <p class="sub">Before accepting you only see the area and payout. The customer number stays masked; the exact address opens after you accept.</p>
         <div id="rider-available"></div>
       </div>
       <div class="card">
-        <h2>Amar delivery</h2>
-        <p class="sub">Accept kora job ekhane asbe. Pickup kore, delivery-r somoy customer-er 4-digit code niye confirm koro.</p>
+        <h2>My deliveries</h2>
+        <p class="sub">Accepted jobs appear here. Pick up, then confirm delivery with the customer's 4-digit code.</p>
         <div id="rider-mine"></div>
       </div>
     </div>
@@ -623,60 +653,69 @@
 
   <!-- ================= ADMIN ================= -->
   <div class="panel" id="panel-admin">
-    <div class="admin-hero"><h2>🏪 Admin Panel</h2><p>Dashboard, order task list, rider ar store settings — sob ek jaygay.</p></div>
-    <div class="admin-diag" id="admin-diag">Admin check hocche…</div>
+    <div class="admin-hero"><h2>🏪 Admin Panel</h2><p>Dashboard, order task list, riders and store settings — all in one place.</p></div>
+    <div class="admin-diag" id="admin-diag">Checking admin access…</div>
     <nav class="admin-nav" id="admin-nav" aria-label="Admin sections">
       <button type="button" data-sec="dashboard" aria-selected="true"><span class="ic">📊</span>Dashboard</button>
       <button type="button" data-sec="orders" aria-selected="false"><span class="ic">📦</span><span>Orders<span class="nav-badge" id="admin-orders-badge" style="display:none">0</span></span></button>
       <button type="button" data-sec="riders" aria-selected="false"><span class="ic">🛵</span>Riders</button>
-      <button type="button" data-sec="posts" aria-selected="false"><span class="ic">📢</span>Post Koro</button>
-      <button type="button" data-sec="settings" aria-selected="false"><span class="ic">🎨</span>Store Sajao</button>
+      <button type="button" data-sec="posts" aria-selected="false"><span class="ic">📢</span>Create Post</button>
+      <button type="button" data-sec="settings" aria-selected="false"><span class="ic">🎨</span>Store Settings</button>
     </nav>
     <div class="admin-alert" id="admin-alert" style="display:none"></div>
     <div class="big-actions">
-      <button type="button" id="admin-place-order" style="background:#f97316;color:#fff">➕ Order Place Koro</button>
-      <button type="button" id="admin-goto-store" style="background:#2b4c9b;color:#fff">🎨 Store Sajao / Settings</button>
-      <button type="button" id="admin-goto-posts" class="wide" style="background:#e67e22;color:#fff">📢 Post Koro — Customer dekhbe</button>
+      <button type="button" id="admin-place-order" style="background:#f97316;color:#fff">➕ Place an Order</button>
+      <button type="button" id="admin-goto-store" style="background:#2b4c9b;color:#fff">🎨 Store Settings / Settings</button>
+      <button type="button" id="admin-goto-posts" class="wide" style="background:#e67e22;color:#fff">📢 Create Post — customers will see it</button>
     </div>
     <div class="admin-sec active" id="admin-sec-dashboard">
-      <div class="rev-card"><div class="lbl">💰 Mot revenue (delivered order theke)</div><div class="big" id="admin-rev-big">AED 0</div><div class="small" id="admin-rev-small">Ekhono delivered order nai</div></div>
-      <div class="chart-card"><h3>📈 Ei soptaher order</h3><p class="sub" style="margin:0">Protidin koyta order esheche</p><div class="chart" id="admin-chart"></div></div>
+      <div class="gomeal-search"><span>🔍</span><input type="text" id="admin-search" placeholder="Search orders — ID, customer name, area..."><button type="button" id="admin-search-btn">Search</button></div>
+      <div class="balance-card"><div style="font-weight:800;opacity:.95">💰 Your Balance — total revenue</div><div class="inner"><div style="font-size:12px;font-weight:800;color:var(--muted)">Balance</div><div class="big" id="admin-balance-big">AED 0</div></div><div class="small" id="admin-balance-small" style="margin-top:10px;font-weight:700">Revenue will appear after delivered orders</div></div>
+      <div class="cat-tiles">
+        <div class="cat-tile" data-goto-sec="orders"><div class="ic">🔔</div><div class="v" id="tile-pending">0</div><div class="k">New orders<br>waiting to accept</div></div>
+        <div class="cat-tile" data-goto-sec="orders"><div class="ic">🛵</div><div class="v" id="tile-running">0</div><div class="k">Deliveries<br>in progress</div></div>
+        <div class="cat-tile" data-goto-sec="orders"><div class="ic">✅</div><div class="v" id="tile-done">0</div><div class="k">Delivered<br>complete</div></div>
+        <div class="cat-tile" data-goto-sec="riders"><div class="ic">🧑‍✈️</div><div class="v" id="tile-riders">0</div><div class="k">Approved rider<br><span id="tile-apps">0 applications waiting</span></div></div>
+      </div>
+      <div class="rev-card"><div class="lbl">💰 Total revenue (from delivered orders)</div><div class="big" id="admin-rev-big">AED 0</div><div class="small" id="admin-rev-small">No delivered orders yet</div></div>
+      <div class="chart-card"><h3>📈 This week's orders</h3><p class="sub" style="margin:0">Orders received each day</p><div class="chart" id="admin-chart"></div></div>
     <div class="stat-row">
-      <div class="stat"><div class="v" id="admin-orders">0</div><div class="k">Mot order</div></div>
-      <div class="stat"><div class="v" id="admin-revenue">AED 0</div><div class="k">Complete delivery revenue</div></div>
+      <div class="stat"><div class="v" id="admin-orders">0</div><div class="k">Total orders</div></div>
+      <div class="stat"><div class="v" id="admin-revenue">AED 0</div><div class="k">Completed deliveries revenue</div></div>
       <div class="stat"><div class="v" id="admin-riders">0</div><div class="k">Active rider</div></div>
     </div>
     <div class="stat-row">
-      <div class="stat"><div class="v" id="admin-pending">0</div><div class="k">🔔 Admin accept baki (New order)</div></div>
-      <div class="stat"><div class="v" id="admin-running">0</div><div class="k">Delivery cholche</div></div>
+      <div class="stat"><div class="v" id="admin-pending">0</div><div class="k">🔔 Waiting for admin accept (new)</div></div>
+      <div class="stat"><div class="v" id="admin-running">0</div><div class="k">Deliveries in progress</div></div>
       <div class="stat"><div class="v" id="admin-done">0</div><div class="k">Delivered</div></div>
     </div>
+      <div class="recent-card"><h3 style="margin:0 0 4px;font-size:18px">📦 Recent orders</h3><p class="sub">Latest 5 orders — go to Orders to see all</p><div id="admin-recent"></div></div>
     </div>
     <div class="admin-sec" id="admin-sec-settings">
     <div class="card" id="store-settings-card" style="margin-bottom:16px">
-      <h2>🎨 Store Sajao — Settings</h2><p class="sub"><strong>Ekhan thekei app edit hobe:</strong> store naam, logo, banner, phone, price — sob bodle niche Save chap dao.</p>
-      <p class="sub">Chobi select korle auto chhoto kore save hobe, taka lagbe na. Save button chaplei customer-ra notun sajano store dekhbe.</p>
+      <h2>🎨 Store Settings — Settings</h2><p class="sub"><strong>Edit your app here:</strong> store name, logo, banner, phone, prices — change anything and press Save below.</p>
+      <p class="sub">Images are compressed automatically and saved free. Press Save and customers instantly see your updated store.</p>
       <form id="store-form">
         <div class="two">
-          <div class="field"><label class="f">⭐ Store naam (customer app-e boro kore dekhabe)</label><input type="text" id="set-name" placeholder="Jemon: Shah Delivery / Noor Flowers"></div>
-          <div class="field"><label class="f">Tagline</label><input type="text" id="set-tagline" placeholder="Jemon: Abu Dhabi fast delivery"></div>
+          <div class="field"><label class="f">⭐ Store name (shown big in the customer app)</label><input type="text" id="set-name" placeholder="e.g. Shah Delivery / Noor Flowers"></div>
+          <div class="field"><label class="f">Tagline</label><input type="text" id="set-tagline" placeholder="e.g. Fast delivery in Abu Dhabi"></div>
         </div>
         <div class="two">
-          <div class="field"><label class="f">Logo chobi</label><img class="img-preview logo" id="prev-logo" alt=""><input type="file" id="set-logo" accept="image/*"></div>
-          <div class="field"><label class="f">Banner / cover chobi</label><img class="img-preview" id="prev-banner" alt=""><input type="file" id="set-banner" accept="image/*"></div>
+          <div class="field"><label class="f">Logo image</label><img class="img-preview logo" id="prev-logo" alt=""><input type="file" id="set-logo" accept="image/*"></div>
+          <div class="field"><label class="f">Banner / cover image</label><img class="img-preview" id="prev-banner" alt=""><input type="file" id="set-banner" accept="image/*"></div>
         </div>
         <div class="two">
-          <div class="field"><label class="f">Phone / WhatsApp</label><input type="tel" id="set-phone" placeholder="Country code shoho — jemon +971 / +880 ..."></div>
-          <div class="field"><label class="f">Khola thakar time</label><input type="text" id="set-hours" placeholder="Jemon: Sokale 8ta — Raat 12ta"></div>
+          <div class="field"><label class="f">Phone / WhatsApp</label><input type="tel" id="set-phone" placeholder="With country code — e.g. +971 / +880 ..."></div>
+          <div class="field"><label class="f">Opening hours</label><input type="text" id="set-hours" placeholder="e.g. 8 AM — 12 AM"></div>
         </div>
-        <div class="field"><label class="f">Store address</label><input type="text" id="set-address" placeholder="Dokaan / office address"></div>
-        <div class="field"><label class="f">Announcement (customer-der upore dekhabe)</label><input type="text" id="set-announce" placeholder="Jemon: Ajke first delivery-te offer!"></div>
+        <div class="field"><label class="f">Store address</label><input type="text" id="set-address" placeholder="Shop / office address"></div>
+        <div class="field"><label class="f">Announcement (shown at the top for customers)</label><input type="text" id="set-announce" placeholder="e.g. Offer on first delivery today!"></div>
         <div class="two">
           <div class="field"><label class="f">Currency (AED/BDT/USD...)</label><input type="text" id="set-currency" placeholder="AED" maxlength="5"></div></div><div class="two"><div class="field"><label class="f">Base price</label><input type="number" id="set-base" min="0" step="0.5" placeholder="12"></div>
           <div class="field"><label class="f">Proti km price</label><input type="number" id="set-perkm" min="0" step="0.1" placeholder="1.8"></div>
         </div>
-        <div class="preview-box"><div style="font-weight:800;margin-bottom:8px">👀 Customer app-e emon dekhabe (Preview)</div><img id="preview-banner" alt="" style="display:none"><div id="preview-name" style="font-size:26px;font-weight:900;margin-top:8px">Delivery App</div><div id="preview-tagline" class="sub"></div><div id="preview-announce" style="font-weight:700"></div></div>
-        <button class="btn btn-primary save-big" type="submit">💾 SAVE KORO — Store update hobe</button>
+        <div class="preview-box"><div style="font-weight:800;margin-bottom:8px">👀 Customer preview</div><img id="preview-banner" alt="" style="display:none"><div id="preview-name" style="font-size:26px;font-weight:900;margin-top:8px">Delivery App</div><div id="preview-tagline" class="sub"></div><div id="preview-announce" style="font-weight:700"></div></div>
+        <button class="btn btn-primary save-big" type="submit">💾 SAVE — update store</button>
         <p class="err" id="store-err"></p>
         <p class="sub" id="store-ok" style="display:none;color:var(--ok);font-weight:700;margin-top:10px"></p>
       </form>
@@ -684,28 +723,28 @@
     </div>
     <div class="admin-sec" id="admin-sec-posts">
       <div class="card">
-        <h2>📢 Post Koro</h2>
-        <p class="sub">Offer / announcement post koro — <strong>customer app-er home-e sathe sathe dekhabe</strong>, rider-o dekhbe.</p>
+        <h2>📢 Create Post</h2>
+        <p class="sub">Post an offer / announcement — <strong>it appears instantly on the customer app home</strong>, riders see it too.</p>
         <form id="post-form">
-          <div class="field"><label class="f">Post-er title *</label><input type="text" id="post-title" placeholder="Jemon: Ajke 20% OFF!"></div>
-          <div class="field"><label class="f">Post-er lekha</label><textarea id="post-text" placeholder="Jemon: Prothom order-e delivery charge free..."></textarea></div>
+          <div class="field"><label class="f">Post title *</label><input type="text" id="post-title" placeholder="e.g. 20% OFF today!"></div>
+          <div class="field"><label class="f">Post text</label><textarea id="post-text" placeholder="e.g. Free delivery charge on your first order..."></textarea></div>
           <div class="two">
-            <div class="field"><label class="f">Type</label><select id="post-type"><option value="Offer">🎁 Offer</option><option value="Announcement">📢 Announcement</option><option value="Notun Service">🆕 Notun Service</option></select></div>
-            <div class="field"><label class="f">Chobi (optional)</label><img class="img-preview" id="prev-post" alt=""><input type="file" id="post-image" accept="image/*"></div>
+            <div class="field"><label class="f">Type</label><select id="post-type"><option value="Offer">🎁 Offer</option><option value="Announcement">📢 Announcement</option><option value="New Service">🆕 New Service</option></select></div>
+            <div class="field"><label class="f">Image (optional)</label><img class="img-preview" id="prev-post" alt=""><input type="file" id="post-image" accept="image/*"></div>
           </div>
-          <button class="btn btn-primary save-big" type="submit" id="post-submit">📢 POST KORO — Customer dekhbe</button>
+          <button class="btn btn-primary save-big" type="submit" id="post-submit">📢 POST NOW — customers will see it</button>
           <p class="err" id="post-err"></p>
           <p class="sub" id="post-ok" style="display:none;color:var(--ok);font-weight:700;margin-top:10px"></p>
         </form>
       </div>
-      <h3 style="margin:18px 0 10px">Amar post gula</h3>
+      <h3 style="margin:18px 0 10px">My posts</h3>
       <div id="admin-post-list"></div>
     </div>
     <div class="admin-sec" id="admin-sec-orders">
       <h2 style="margin:0 0 4px;font-size:24px;font-weight:800">Task list</h2>
-      <p class="sub">Order card-e tap korle full detail khulbe.</p>
+      <p class="sub">Tap an order card to open full details.</p>
       <div class="task-tabs" id="admin-filters">
-        <button type="button" data-filter="all" aria-selected="true">Sob</button>
+        <button type="button" data-filter="all" aria-selected="true">All</button>
         <button type="button" data-filter="new" aria-selected="false">New</button>
         <button type="button" data-filter="preparing" aria-selected="false">Preparing</button>
         <button type="button" data-filter="delivery" aria-selected="false">Delivery</button>
@@ -713,13 +752,15 @@
       <div id="admin-order-list"></div>
     </div>
     <div class="admin-sec" id="admin-sec-riders">
+      <div class="card" style="margin-bottom:16px">
+        <h2>📥 Rider application <span class="nav-badge" id="admin-apps-badge" style="display:none">0</span></h2>
+        <p class="sub">Anyone can apply from the Rider app. <strong>Only when you approve</strong> does their Rider ID open; before that they see no jobs.</p>
+        <div id="admin-app-list"></div>
+      </div>
       <div class="card">
-        <h2>🛵 Rider manage</h2>
-        <p class="sub">Notun rider add koro, dorkar hole pause ba remove koro.</p>
-        <form id="add-rider-form" style="display:flex;gap:8px;margin-bottom:8px">
-          <input type="text" id="new-rider" placeholder="Rider-er naam" aria-label="Rider-er naam" style="flex:1">
-          <button class="btn btn-teal btn-sm" type="submit" style="min-height:46px;padding:10px 18px">Add</button>
-        </form>
+        <h2>🛵 Approved rider + live location</h2>
+        <p class="sub">Online riders' live pins show on the map. Pause or remove a rider if needed.</p>
+        <div id="admin-riders-map"></div>
         <div id="admin-rider-list"></div>
       </div>
     </div>
@@ -727,80 +768,80 @@
 
   <!-- ================= GITHUB LIVE ================= -->
   <section class="block" id="github">
-    <h2>App live ache — GitHub + Firebase free</h2>
-    <p class="intro">Ei app GitHub Pages-e live, ar order/login Firebase free backend-e save hoy. Card lagbe na.</p>
+    <h2>App is live — GitHub + Firebase free</h2>
+    <p class="intro">This app is live on GitHub Pages, and orders/login are saved on the Firebase free backend. No card needed.</p>
     <div class="steps">
       <div class="step">
         <div class="num">1</div>
-        <h3>Repository banao</h3>
-        <p>github.com-e giye <strong>New repository</strong> te tap koro. Name dao <code>delivery-app</code>, <strong>Public</strong> select kore <strong>Create repository</strong> dao.</p>
+        <h3>Create a repository</h3>
+        <p>Go to github.com and tap <strong>New repository</strong>. Name it <code>delivery-app</code>, select <strong>Public</strong> and press <strong>Create repository</strong>.</p>
       </div>
       <div class="step">
         <div class="num">2</div>
-        <h3>index.html download koro</h3>
-        <p>Niche-r button diye ei app-er file-ta download koro. File-er naam obosshoi <code>index.html</code> thakte hobe.</p>
+        <h3>Download index.html</h3>
+        <p>Download this app file with the button below. The file name must be <code>index.html</code>.</p>
       </div>
       <div class="step">
         <div class="num">3</div>
-        <h3>File upload koro</h3>
-        <p>Repository-te <strong>Add file → Upload files</strong> giye <code>index.html</code> select koro, tarpor <strong>Commit changes</strong> dao.</p>
+        <h3>Upload the file</h3>
+        <p>In the repository go to <strong>Add file → Upload files</strong>, select <code>index.html</code>, then press <strong>Commit changes</strong>.</p>
       </div>
       <div class="step">
         <div class="num">4</div>
-        <h3>Pages on koro</h3>
-        <p><strong>Settings → Pages</strong> giye Branch: <code>main</code>, folder: <code>/ (root)</code> select kore <strong>Save</strong> dao. 1–2 minute pore live link pabe: <code>username.github.io/delivery-app</code></p>
+        <h3>Turn on Pages</h3>
+        <p>Go to <strong>Settings → Pages</strong>, select Branch: <code>main</code>, folder: <code>/ (root)</code> and press <strong>Save</strong>. In 1–2 minutes your live link is ready: <code>username.github.io/delivery-app</code></p>
       </div>
     </div>
     <div class="live-actions">
       <button class="btn btn-primary" id="download-btn" style="width:auto">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
-        index.html download koro
+        Download index.html
       </button>
-      <button class="btn btn-ghost" id="copy-repo-btn">Repository naam copy: delivery-app</button>
+      <button class="btn btn-ghost" id="copy-repo-btn">Copy repository name: delivery-app</button>
     </div>
     <div class="warn">
-      <strong>Privacy warning:</strong> Firebase web config public thaka normal; asol protection Firestore security rules diye hoy. Password kokhono share koro na.
+      <strong>Privacy warning:</strong> the Firebase web config being public is normal; real protection comes from Firestore security rules. Never share your password.
     </div>
   </section>
 
   <!-- ================= PRIVACY ================= -->
   <section class="block">
-    <h2>Privacy jekhane sobcheye besi gurutto</h2>
-    <p class="intro">Tumi bolechile privacy-te sobcheye besi gurutto dite hobe — tai design-ta evabe sajano. Login + Firestore rules diye protection enforce hoy.</p>
+    <h2>Privacy comes first</h2>
+    <p class="intro">Privacy is the top priority in this design. Login + Firestore rules enforce the protection.</p>
     <div class="privacy-grid">
       <div class="privacy-item">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-6.5 10-6.5c2 0 3.8.7 5.3 1.8M22 12s-3.5 6.5-10 6.5c-2 0-3.8-.7-5.3-1.8"/><path d="m3 3 18 18"/></svg></div>
-        <div><h3>Number masked</h3><p>Customer-er mobile number rider ar admin — karor kachei full dekhay na. Sudhu sesh 2 digit dekha jay, call app-er vitor diye hobe.</p></div>
+        <div><h3>Number masked</h3><p>The customer's mobile number is never shown in full to rider or admin. Only the last 2 digits show; calls happen inside the app.</p></div>
       </div>
       <div class="privacy-item">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></div>
-        <div><h3>Address accept korar por khule</h3><p>Job list-e sudhu area dekhay. Exact building/flat sudhu je rider job accept koreche, tar kachei khule.</p></div>
+        <div><h3>Address opens after accept</h3><p>The job list only shows the area. The exact building/flat opens only for the rider who accepted the job.</p></div>
       </div>
       <div class="privacy-item">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="currentColor"/></svg></div>
-        <div><h3>Delivery code</h3><p>Prottek order-e 4-digit code thake, sudhu customer jane. Code na dile delivery complete hobe na — vul manus parcel pabe na.</p></div>
+        <div><h3>Delivery code</h3><p>Every order has a 4-digit code only the customer knows. Without the code, delivery cannot complete — the wrong person cannot take the parcel.</p></div>
       </div>
       <div class="privacy-item">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 5.8v5.4c0 4.6 3 7.8 7 9.8 4-2 7-5.2 7-9.8V5.8L12 3Z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/></svg></div>
-        <div><h3>Admin sudhu tomar (login hole)</h3><p>Admin login-e sob order, revenue ar rider control sudhu tomar admin account-e thakbe. Customer ba rider onno karor data dekhte parbe na.</p></div>
+        <div><h3>Admin is only yours</h3><p>All orders, revenue and rider control stay in your admin account. Customers and riders cannot see anyone else's data.</p></div>
       </div>
     </div>
   </section>
 
   <!-- ================= COST ================= -->
   <section class="block">
-    <h2>Khoroch kothay, kothay free</h2>
-    <p class="intro">Sotyi hishab-ta age thekei jana valo, jate pore surprise na hoy:</p>
+    <h2>What is free, what costs</h2>
+    <p class="intro">The honest breakdown, so there are no surprises later:</p>
     <div class="cost-list">
-      <div class="cost-row"><div><div class="what">GitHub Pages hosting</div><div class="why">App live thakbe, link share korte parba</div></div><div class="price">FREE</div></div>
-      <div class="cost-row"><div><div class="what">Backend (order save, login)</div><div class="why">Firebase Spark free plan-e cholche</div></div><div class="price">FREE plan</div></div>
-      <div class="cost-row"><div><div class="what">Nijer domain (optional)</div><div class="why">Na nileo cholbe, github.io link-i kaj korbe</div></div><div class="price paid">Bochore ~AED 40+</div></div>
-      <div class="cost-row"><div><div class="what">Play Store-e app</div><div class="why">Google developer account, ekbar-i lage</div></div><div class="price paid">$25 ekbar</div></div>
-      <div class="cost-row"><div><div class="what">Apple App Store</div><div class="why">Apple developer account, prottek bochor</div></div><div class="price paid">$99 / bochor</div></div>
+      <div class="cost-row"><div><div class="what">GitHub Pages hosting</div><div class="why">App stays live, you can share the link</div></div><div class="price">FREE</div></div>
+      <div class="cost-row"><div><div class="what">Backend (order saving, login)</div><div class="why">Running on the Firebase Spark free plan</div></div><div class="price">FREE plan</div></div>
+      <div class="cost-row"><div><div class="what">Your own domain (optional)</div><div class="why">Optional — the github.io link works fine</div></div><div class="price paid">~AED 40+ / year</div></div>
+      <div class="cost-row"><div><div class="what">App on Play Store</div><div class="why">Google developer account, one-time</div></div><div class="price paid">$25 one-time</div></div>
+      <div class="cost-row"><div><div class="what">Apple App Store</div><div class="why">Apple developer account, yearly</div></div><div class="price paid">$99 / year</div></div>
     </div>
   </section>
 
-  <footer>Delivery App — Abu Dhabi · Customer · Rider · Admin<br>GitHub Pages + Firebase free backend-e live.</footer>
+  <footer>Delivery App — Abu Dhabi · Customer · Rider · Admin<br>Live on GitHub Pages + Firebase free backend.</footer>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -822,16 +863,16 @@
     {name:"Baniyas", x:13, y:-3},
     {name:"Yas Island", x:16, y:2}
   ];
-  var SIZES = {small:{label:"Chhoto (1 kg porjonto)", mult:1}, medium:{label:"Majhari (5 kg porjonto)", mult:1.35}, large:{label:"Boro (15 kg porjonto)", mult:1.8}};
-  var STATUS = ["Admin review","Rider khujche","Rider accept","Picked up","Delivered"];
-  var STATUS_BN = ["Order admin-er kache geche — admin accept korle rider pabe","Admin accept koreche — rider khujche","Rider accept koreche","Rider pickup koreche","Delivered hoye geche"]; function statusLabel(o){return o.status===5?"❌ Order cancel hoyeche":(STATUS_BN[o.status]||"");}
+  var SIZES = {small:{label:"Small (up to 1 kg)", mult:1}, medium:{label:"Medium (up to 5 kg)", mult:1.35}, large:{label:"Large (up to 15 kg)", mult:1.8}};
+  var STATUS = ["Admin review","Finding rider","Rider accepted","Picked up","Delivered"];
+  var STATUS_BN = ["Sent to admin — a rider is assigned after admin accepts","Admin accepted — finding a rider","Rider accepted your order","Rider picked up your parcel","Delivered"]; function statusLabel(o){return o.status===5?"❌ Order cancelled":(STATUS_BN[o.status]||"");}
 
   var orders = [];
   var seq = 1001;
   var size = "small";
   var riderOnline = true;
   var riders = [
-    {name:"Tumi (main rider)", status:"Online", trips:0},
+    {name:"You (main rider)", status:"Online", trips:0},
     {name:"Demo Rider 2", status:"Online", trips:0},
     {name:"Demo Rider 3", status:"Paused", trips:0}
   ];
@@ -849,10 +890,14 @@
   var auth = firebase.auth();
   var db = firebase.firestore();
   var currentUser = null;
-  var store = {name:"Shah Delivery",tagline:"Fast delivery — sob deshe 🌍",logo:"",banner:"",phone:"",hours:"",address:"",announce:"",basePrice:12,perKm:1.8};
+  var store = {name:"Shah Delivery",tagline:"Fast delivery — worldwide 🌍",logo:"",banner:"",phone:"",hours:"",address:"",announce:"",basePrice:12,perKm:1.8};
   var adminFilter = "all";
   var pendingLogo = null, pendingBanner = null, pendingPostImage = null;
   var posts = []; var listenErr = ""; var storeErr = "";
+  var myRider=null, myApplication=null, riderApps=[], approvedRiders=[], riderLocs={};
+  var riderUnsubs=[], locUnsubs={}, watchId=null, lastLocWrite=0, pendingRiderPhoto=null;
+  var livePinMaps={}, adminRidersMap=null, adminRiderMarkers={};
+  function isApprovedRider(){ return !!(myRider && myRider.approved===true && myRider.paused!==true); }
   var unsubs = [];
   var orderMap = {};
   function myCodes(){ try{ return JSON.parse(localStorage.getItem("dlv-codes")||"{}"); }catch(e){ return {}; } }
@@ -865,7 +910,10 @@
   function rebuildOrders(){
     orders = Object.keys(orderMap).map(function(k){ return orderMap[k]; })
       .sort(function(a,b){ return (b.createdMs||0)-(a.createdMs||0); });
+    orders.forEach(function(o){ if(o.riderUid&&(o.status===2||o.status===3)) watchRiderLoc(o.riderUid); });
+    livePinMaps={};
     render();
+    orders.forEach(function(o){ if(o.riderUid) updateLivePins(o.riderUid); });
   }
   function listenOrders(){
     unsubs.forEach(function(u){ u(); }); unsubs=[]; orderMap={};
@@ -888,7 +936,7 @@
           }
         });
         rebuildOrders();
-      }, function(err){ listenErr = err.message; console.warn("Firestore listen:", err.message); toast("⚠️ Order load hocche na: "+err.message); renderAdmin(); }));
+      }, function(err){ listenErr = err.message; console.warn("Firestore listen:", err.message); toast("⚠️ Orders failed to load: "+err.message); renderAdmin(); }));
     });
   }
 
@@ -930,7 +978,7 @@
     var a = AREAS[+pickSel.value], b = AREAS[+dropSel.value];
     var r = priceFor(a,b,size);
     $("est-amt").textContent = cur() + " " + r.price;
-    $("est-meta").textContent = a.name + " → " + b.name + " · pray " + r.km.toFixed(1) + " km · " + SIZES[size].label;
+    $("est-meta").textContent = a.name + " → " + b.name + " · about " + r.km.toFixed(1) + " km · " + SIZES[size].label;
     return r;
   }
   pickSel.addEventListener("change", updateEstimate);
@@ -955,9 +1003,9 @@
     var exact=$(which+"-exact");
     if(address && (!exact.value.trim() || source!=="gps")) exact.value=shortAddr(address);
     var chip=$(which+"-chip");
-    chip.innerHTML='<span>✅ <b>'+(which==="pick"?"Pickup":"Drop-off")+' location save:</b> '+esc(address||"Map pin")+'<br><small>'+lat.toFixed(5)+', '+lng.toFixed(5)+'</small></span><button type="button" class="loc-clear" data-clear-loc="'+which+'" aria-label="Location muche dao">✕</button>';
+    chip.innerHTML='<span>✅ <b>'+(which==="pick"?"Pickup":"Drop-off")+' location saved:</b> '+esc(address||"Map pin")+'<br><small>'+lat.toFixed(5)+', '+lng.toFixed(5)+'</small></span><button type="button" class="loc-clear" data-clear-loc="'+which+'" aria-label="Clear location">✕</button>';
     chip.classList.add("show");
-    $(which+"-gps-status").textContent="✅ Location add hoyeche. Bodlate chaile abar search/map/GPS dao, ba ✕ chap diye muche dao.";
+    $(which+"-gps-status").textContent="✅ Location added. To change it, search/map/GPS again, or press ✕ to clear.";
     if(locMaps[which]){ locMaps[which].setView([lat,lng],Math.max(locMaps[which].getZoom(),15)); if(locMarkers[which]) locMarkers[which].setLatLng([lat,lng]); }
     updateEstimate(); syncFullMap();
   }
@@ -965,7 +1013,7 @@
     gps[which]=null;
     var chip=$(which+"-chip"); chip.classList.remove("show"); chip.innerHTML="";
     $(which+"-search").value="";
-    $(which+"-gps-status").textContent="Location muche geche — search, map ba GPS diye abar dao.";
+    $(which+"-gps-status").textContent="Location cleared — add it again by search, map or GPS.";
     updateEstimate(); syncFullMap();
   }
   document.addEventListener("click",function(e){
@@ -984,14 +1032,14 @@
     input.addEventListener("input",function(){
       var q=input.value.trim(); clearTimeout(timer);
       if(q.length<3){ box.style.display="none"; box.innerHTML=""; return; }
-      box.innerHTML='<div class="loc-none">🔍 Khujche...</div>'; box.style.display="block";
+      box.innerHTML='<div class="loc-none">🔍 Searching...</div>'; box.style.display="block";
       timer=setTimeout(function(){
         var my=++seq;
         fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&q="+encodeURIComponent(q))
           .then(function(r){return r.json();})
           .then(function(list){
             if(my!==seq) return;
-            if(!list||!list.length){ box.innerHTML='<div class="loc-none">Kichu paoa jay nai — aro details likho (area, city, desh), ba map theke pin dao.</div>'; return; }
+            if(!list||!list.length){ box.innerHTML='<div class="loc-none">Nothing found — add more detail (area, city, country), or drop a pin on the map.</div>'; return; }
             box.innerHTML="";
             list.forEach(function(it){
               var btn=document.createElement("button"); btn.type="button";
@@ -1000,12 +1048,12 @@
                 input.value=shortAddr(it.display_name);
                 box.style.display="none";
                 setLoc(which,parseFloat(it.lat),parseFloat(it.lon),it.display_name,"search");
-                toast("📍 Location add hoyeche!");
+                toast("📍 Location added!");
               });
               box.appendChild(btn);
             });
           })
-          .catch(function(){ if(my===seq) box.innerHTML='<div class="loc-none">⚠️ Search hocche na (internet check koro) — map ba GPS diye location dao.</div>'; });
+          .catch(function(){ if(my===seq) box.innerHTML='<div class="loc-none">⚠️ Search failed (check your internet) — set the location by map or GPS.</div>'; });
       },450);
     });
     input.addEventListener("blur",function(){ setTimeout(function(){box.style.display="none";},250); });
@@ -1016,9 +1064,9 @@
     var el=$(which+"-map");
     var opening=!el.classList.contains("show");
     el.classList.toggle("show",opening);
-    $(which+"-map-btn").textContent=opening?"🗺️ Map bondho koro":"🗺️ Map theke location dao";
+    $(which+"-map-btn").textContent=opening?"🗺️ Close map":"🗺️ Choose on map";
     if(!opening) return;
-    if(typeof L==="undefined"){ $(which+"-gps-status").textContent="⚠️ Map load hoy nai (internet check koro) — address search diye location dao."; return; }
+    if(typeof L==="undefined"){ $(which+"-gps-status").textContent="⚠️ Map failed to load (check your internet) — set the location by address search."; return; }
     var start=gps[which]?[gps[which].lat,gps[which].lng]:(gps.pick&&which==="drop"?[gps.pick.lat,gps.pick.lng]:[24.4539,54.3773]);
     if(!locMaps[which]){
       locMaps[which]=L.map(el).setView(start,gps[which]?15:12);
@@ -1026,32 +1074,32 @@
       locMarkers[which]=L.marker(start,{draggable:true}).addTo(locMaps[which]);
       locMaps[which].on("click",function(ev){ locMarkers[which].setLatLng(ev.latlng); reverseGeocode(which,ev.latlng.lat,ev.latlng.lng,"map"); });
       locMarkers[which].on("dragend",function(){ var ll=locMarkers[which].getLatLng(); reverseGeocode(which,ll.lat,ll.lng,"map"); });
-      $(which+"-gps-status").textContent="🗺️ Map-e tap kore pin bosao, ba pin ta tene thik jaygay nao.";
+      $(which+"-gps-status").textContent="🗺️ Tap the map to drop the pin, or drag the pin to the exact place.";
     } else if(gps[which]){ locMaps[which].setView(start,15); locMarkers[which].setLatLng(start); }
     setTimeout(function(){ locMaps[which].invalidateSize(); },120);
   }
   $("pick-map-btn").addEventListener("click",function(){toggleMap("pick");});
   $("drop-map-btn").addEventListener("click",function(){toggleMap("drop");});
   function gpsErrorText(err){
-    if(err&&err.code===1) return "⚠️ Location permission bondho. Phone Settings → Apps → Shah app → Permissions → Location → Allow dao. Na hole upore address search ba map diye location dao — GPS charao hobe.";
-    if(err&&err.code===2) return "⚠️ GPS signal paoa jacche na. Baire giye try koro, ba address search/map diye location dao.";
-    if(err&&err.code===3) return "⚠️ Location pete deri hocche. Abar try koro, ba address search/map diye location dao.";
-    return "⚠️ Location paoa jay nai — address search ba map diye location dao, GPS charao order hobe. Purono app hole notun APK install koro.";
+    if(err&&err.code===1) return "⚠️ Location permission is off. Phone Settings → Apps → Shah app → Permissions → Location → Allow. Or use address search / map above — it works without GPS.";
+    if(err&&err.code===2) return "⚠️ No GPS signal. Try outdoors, or set the location by address search / map.";
+    if(err&&err.code===3) return "⚠️ Location is taking too long. Try again, or set it by address search / map.";
+    return "⚠️ Location not found — set it by address search or map; ordering works without GPS. If your app is old, install the latest APK.";
   }
   function getGps(which){
     var st=$(which+"-gps-status");
-    if(!navigator.geolocation){ st.textContent="⚠️ Ei phone/browser-e GPS nai — address search ba map diye location dao."; return; }
-    if(!window.isSecureContext){ st.textContent="⚠️ GPS sudhu secure (https) link-e kaj kore — address search ba map diye location dao."; return; }
-    st.textContent="📍 Location khujche... permission chaile Allow chap dao.";
+    if(!navigator.geolocation){ st.textContent="⚠️ GPS is not available on this phone/browser — set the location by address search or map."; return; }
+    if(!window.isSecureContext){ st.textContent="⚠️ GPS only works on a secure (https) link — set the location by address search or map."; return; }
+    st.textContent="📍 Finding your location... press Allow if asked.";
     navigator.geolocation.getCurrentPosition(function(pos){
       reverseGeocode(which,pos.coords.latitude,pos.coords.longitude,"gps");
-      toast("📍 Location add hoyeche!");
+      toast("📍 Location added!");
     },function(err1){
       if(err1&&err1.code===1){ st.textContent=gpsErrorText(err1); return; }
-      st.textContent="📍 Abar try korchi (kom accuracy)...";
+      st.textContent="📍 Trying again (lower accuracy)...";
       navigator.geolocation.getCurrentPosition(function(pos){
         reverseGeocode(which,pos.coords.latitude,pos.coords.longitude,"gps");
-        toast("📍 Location add hoyeche!");
+        toast("📍 Location added!");
       },function(err2){ st.textContent=gpsErrorText(err2); },
       {enableHighAccuracy:false,timeout:15000,maximumAge:60000});
     },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
@@ -1063,11 +1111,11 @@
   /* ---- FULL MAP: customer booking + order maps ---- */
   var fullMap=null, fullMarkers={}, fullRoute=null, mapMode="pick";
   function pinIcon(kind,label){
-    return L.divIcon({className:"",html:'<div class="map-pin-label'+(kind==="drop"?" drop":"")+'">'+label+'</div>',iconSize:[90,28],iconAnchor:[45,28]});
+    return L.divIcon({className:"",html:'<div class="map-pin-label'+(kind==="drop"?" drop":kind==="rider"?" rider":"")+'">'+label+'</div>',iconSize:[110,28],iconAnchor:[55,28]});
   }
   function initFullMap(){
     var el=$("full-map"); if(!el||fullMap) { if(fullMap) setTimeout(function(){fullMap.invalidateSize();},120); return; }
-    if(typeof L==="undefined"){ el.innerHTML='<div class="empty"><strong>Map load hoy nai</strong>Internet check kore page refresh koro. Address search diyeo location hobe.</div>'; return; }
+    if(typeof L==="undefined"){ el.innerHTML='<div class="empty"><strong>Map failed to load</strong>Check your internet and refresh. Address search also works.</div>'; return; }
     fullMap=L.map(el,{scrollWheelZoom:true}).setView([24.4539,54.3773],12);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(fullMap);
     fullMap.on("click",function(ev){ reverseGeocode(mapMode,ev.latlng.lat,ev.latlng.lng,"map"); });
@@ -1089,10 +1137,10 @@
     if(pts.length===2){
       fullRoute=L.polyline(pts,{color:"#0e7c66",weight:5,dashArray:"8 8"}).addTo(fullMap);
       fullMap.fitBounds(pts,{padding:[50,50]});
-      $("full-map-hint").textContent="✅ Pickup + Drop-off pin bosano hoyeche — route line dekhacche. Pin tene bodlate paro.";
+      $("full-map-hint").textContent="✅ Pickup + drop-off pins are set — the route line is showing. Drag a pin to change it.";
     } else if(pts.length===1){
       fullMap.setView(pts[0],15);
-      $("full-map-hint").textContent=(gps.pick?"Ekhon 🔴 Drop-off select kore map-e tap koro.":"Ekhon 🟢 Pickup select kore map-e tap koro.");
+      $("full-map-hint").textContent=(gps.pick?"Now select 🔴 Drop-off and tap the map.":"Now select 🟢 Pickup and tap the map.");
     }
   }
   function setMapMode(m){
@@ -1107,12 +1155,12 @@
 
   function orderMapHtml(o,approx){
     var hasP=o.pickLat!=null&&o.pickLng!=null, hasD=o.dropLat!=null&&o.dropLng!=null;
-    if(!hasP&&!hasD) return '<div class="order-map" data-order-map="1" data-nopin="1"></div><p class="loc-hint">📍 Customer map pin dey nai — address diye map kholo niche button-e.</p>';
+    if(!hasP&&!hasD) return '<div class="order-map" data-order-map="1" data-nopin="1"></div><p class="loc-hint">📍 The customer did not set a map pin — open the map from the address buttons below.</p>';
     function r(v){ return approx?Math.round(v*100)/100:v; }
-    return '<div class="order-map" data-order-map="1"'+(approx?' data-approx="1"':"")+
+    return '<div class="order-map" data-order-map="1"'+(approx?' data-approx="1"':"")+((!approx&&o.riderUid&&(o.status===2||o.status===3))?' data-rider-uid="'+esc(o.riderUid)+'"':"")+
       (hasP?' data-plat="'+r(+o.pickLat)+'" data-plng="'+r(+o.pickLng)+'"':"")+
       (hasD?' data-dlat="'+r(+o.dropLat)+'" data-dlng="'+r(+o.dropLng)+'"':"")+'></div>'+
-      (approx?'<p class="loc-hint">📍 Motamuti area dekhacche — exact pin accept korar por khulbe.</p>':"");
+      (approx?'<p class="loc-hint">📍 Approximate area only — the exact pin opens after you accept.</p>':"");
   }
   function initOrderMaps(){
     if(typeof L==="undefined") return;
@@ -1130,7 +1178,13 @@
         L.marker(dp,{icon:pinIcon("drop","🔴 Drop-off")}).addTo(map);
         if(el.dataset.approx) L.circle(dp,{radius:900,color:"#c0392b",fillOpacity:.15}).addTo(map);
       }
-      if(pts.length===2){ L.polyline(pts,{color:"#0e7c66",weight:5,dashArray:"8 8"}).addTo(map); map.fitBounds(pts,{padding:[45,45]}); }
+      if(el.dataset.riderUid){
+        var ruid=el.dataset.riderUid, loc=riderLocs[ruid];
+        var entry={map:map,marker:null};
+        if(loc&&loc.lat!=null){ entry.marker=L.marker([loc.lat,loc.lng],{icon:pinIcon("rider","🛵 Rider live")}).addTo(map); pts.push([loc.lat,loc.lng]); }
+        (livePinMaps[ruid]=livePinMaps[ruid]||[]).push(entry);
+      }
+      if(pts.length>=2){ L.polyline(pts.slice(0,2),{color:"#0e7c66",weight:5,dashArray:"8 8"}).addTo(map); map.fitBounds(pts,{padding:[45,45]}); }
       else if(pts.length===1) map.setView(pts[0],13);
       else map.setView([24.4539,54.3773],11);
       setTimeout(function(){ map.invalidateSize(); },120);
@@ -1154,9 +1208,9 @@
   /* ---- single-role app mode: ?role=customer|rider|admin ---- */
   var lockedRole = new URLSearchParams(window.location.search).get("role");
   var ROLE_INFO = {
-    customer:{title:"Shah Customer",badge:"🛍️ CUSTOMER APP",lead:"Parcel pathao ar live tracking dekho. Rider accept korar age exact address keu dekhbe na."},
-    rider:{title:"Shah Rider",badge:"🛵 RIDER APP",lead:"Notun job nao, pickup koro, delivery code diye complete kore earnings dekho."},
-    admin:{title:"Shah Admin",badge:"🏪 ADMIN APP",lead:"Store sajao — naam, logo, banner, price sob ekhan theke. Sob order ar rider control-o ekhane."}
+    customer:{title:"Shah Customer",badge:"🛍️ CUSTOMER APP",lead:"Send a parcel and track it live. Nobody sees the exact address before the rider accepts."},
+    rider:{title:"Shah Rider",badge:"🛵 RIDER APP",lead:"Take new jobs, pick up, complete with the delivery code and see your earnings."},
+    admin:{title:"Shah Admin",badge:"🏪 ADMIN APP",lead:"Set up your store — name, logo, banner and prices, all here. All orders and rider control too."}
   };
   if(["customer","rider","admin"].indexOf(lockedRole) !== -1){
     document.body.classList.add("role-"+lockedRole);
@@ -1176,19 +1230,19 @@
     var dropExact = $("drop-exact").value.trim();
     var err = $("book-err");
     if(!name || phone.replace(/\D/g,"").length < 7){
-      err.textContent = "Naam ar thik mobile number dao — rider jogajog korte parbe, kintu number masked thakbe.";
+      err.textContent = "Enter your name and a valid mobile number — the rider can contact you, but your number stays masked.";
       err.style.display = "block"; return;
     }
     if(!pickExact || !dropExact){
-      err.textContent = "Pickup ar drop-off exact address dao. Eta sudhu assigned rider accept korar por dekhbe.";
+      err.textContent = "Enter the exact pickup and drop-off addresses. Only the assigned rider sees them, after accepting.";
       err.style.display = "block"; return;
     }
     if(pickSel.value === dropSel.value && pickExact === dropExact){
-      err.textContent = "Pickup ar drop-off ek-i jayga hoye geche — drop-off address bodle dao.";
+      err.textContent = "Pickup and drop-off are the same place — change the drop-off address.";
       err.style.display = "block"; return;
     }
     if(!currentUser){
-      err.textContent = "Age upore login koro, tarpor order hobe.";
+      err.textContent = "Please log in first, then you can order.";
       err.style.display = "block"; window.scrollTo({top:0,behavior:"smooth"}); return;
     }
     err.style.display = "none";
@@ -1211,10 +1265,10 @@
       });
     }).then(function(){
       saveMyCode(displayId, code);
-      toast("Order " + displayId + " admin-er kache geche! Admin accept korle rider asbe. Delivery code: " + code + " — mone rekho."); if(false) toast(" Delivery code: " + code + " — customer-ke bolo, mone rekho."); if(lockedRole==="admin"){setTimeout(function(){$("panel-customer").classList.remove("active","admin-order-open");$("panel-admin").classList.add("active");gotoAdminSec("orders");},1200);}
+      toast("Order " + displayId + " sent to admin! A rider comes after admin accepts. Delivery code: " + code + " — remember it."); if(lockedRole==="admin"){setTimeout(function(){$("panel-customer").classList.remove("active","admin-order-open");$("panel-admin").classList.add("active");gotoAdminSec("orders");},1200);}
       $("customer-orders").scrollIntoView({behavior:"smooth", block:"nearest"});
     }).catch(function(e){
-      err.textContent = "Order save hoy nai: " + e.message;
+      err.textContent = "Order could not be saved: " + e.message;
       err.style.display = "block";
     });
   });
@@ -1222,7 +1276,7 @@
   /* ---- order card builders ---- */
   function timeline(o){
     var h = '<div class="timeline">';
-    if(o.status===5) return '<div class="order-meta" style="color:#c0392b;font-weight:800">❌ Admin order cancel koreche. Dorkar hole store-e call koro.</div>';
+    if(o.status===5) return '<div class="order-meta" style="color:#c0392b;font-weight:800">❌ Admin cancelled this order. Call the store if needed.</div>';
     STATUS.forEach(function(s,i){
       h += '<div class="tl' + (i<=o.status ? " on":"") + '">' + s + "</div>";
     });
@@ -1239,6 +1293,7 @@
       var pq=(o.pickLat!=null)?(o.pickLat+","+o.pickLng):encodeURIComponent((o.pickExact||"")+" "+(o.city||"")+" "+(o.country||""));
       var dq=(o.dropLat!=null)?(o.dropLat+","+o.dropLng):encodeURIComponent((o.dropExact||"")+" "+(o.city||"")+" "+(o.country||""));
       h += orderMapHtml(o,false);
+      if(o.riderUid&&(o.status===2||o.status===3)) h += '<div class="live-loc" id="live-'+o.docId+'">🛵 Finding rider live location… the pin appears here when the rider is online.</div>';
       h += '<div class="order-actions"><a class="call-btn" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+pq+'">🗺️ Pickup Map</a><a class="call-btn" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination='+dq+'">🧭 Drop-off Direction</a></div>';
     }
     return h + "</div>";
@@ -1253,11 +1308,11 @@
     var box = $("customer-orders");
     var mine = currentUser ? orders.filter(function(o){ return o.customerUid===currentUser.uid; }) : [];
     if(!currentUser){
-      box.innerHTML = '<div class="empty"><strong>Login koro</strong>Login korle tomar order ekhane dekhabe, onno keu dekhbe na.</div>';
+      box.innerHTML = '<div class="empty"><strong>Please log in</strong>Your orders appear here after login — nobody else can see them.</div>';
       return;
     }
     if(!mine.length){
-      box.innerHTML = '<div class="empty"><strong>Ekhono kono order nai</strong>Baam diker form theke prothom parcel book koro, tracking ekhane dekhabe.</div>';
+      box.innerHTML = '<div class="empty"><strong>No orders yet</strong>Book your first parcel from the form — tracking will appear here.</div>';
       return;
     }
     box.innerHTML = mine.map(function(o){
@@ -1265,7 +1320,7 @@
       h += '<div class="order-meta">' + esc((SIZES[o.size]||SIZES.small).label) + " · Cash on delivery / bank transfer" +
            (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
       if(o.status <= 3){
-        h += '<div class="code-box"><div class="lbl">Delivery code — parcel peye rider-ke bolo. Onno kauke dio na.</div><div class="code">' + (o.code || "••••") + "</div></div>";
+        h += '<div class="code-box"><div class="lbl">Delivery code — tell it to the rider when you receive the parcel. Do not share it with anyone else.</div><div class="code">' + (o.code || "••••") + "</div></div>";
       }
       h += timeline(o) + "</div>";
       return h;
@@ -1276,8 +1331,67 @@
   function riderStats(){ try{ return JSON.parse(localStorage.getItem("dlv-rider-stats")||'{"acc":0,"dec":0}'); }catch(e){ return {acc:0,dec:0}; } }
   function acceptanceRate(){ var st=riderStats(), t=st.acc+st.dec; return t?Math.round(st.acc/t*100):100; }
   function bumpRiderStat(k){ var st=riderStats(); st[k]=(st[k]||0)+1; try{localStorage.setItem("dlv-rider-stats",JSON.stringify(st));}catch(e){} }
+  function renderRiderGate(){
+    var gate=$("rider-gate"), main=$("rider-main");
+    if(!gate||!main) return;
+    if(!currentUser){ gate.innerHTML=""; main.style.display=""; return; }
+    if(isApprovedRider()){ gate.innerHTML=""; main.style.display=""; return; }
+    main.style.display="none";
+    if(myRider && myRider.paused===true){
+      gate.innerHTML='<div class="card pending-box"><div class="big-ic">⏸️</div><h2>Your rider account is paused</h2><p class="sub">Admin paused your account. Please contact the store admin to resume.</p></div>';
+      return;
+    }
+    if(myApplication && myApplication.status==="pending"){
+      gate.innerHTML='<div class="card pending-box"><div class="big-ic">⏳</div><h2>Waiting for admin approval</h2><p class="sub">Your rider application has been sent. When admin approves, your Rider ID will open and jobs will appear here automatically.</p><p class="sub"><strong>'+esc(myApplication.name||"")+'</strong> · '+esc(myApplication.vehicle||"")+' · '+esc([myApplication.city,myApplication.country].filter(Boolean).join(", "))+'</p></div>';
+      return;
+    }
+    var rejected = myApplication && myApplication.status==="rejected";
+    gate.innerHTML='<div class="card apply-card"><h2>🛵 Apply to become a rider</h2><p class="sub">'+
+      (rejected?'<strong style="color:var(--danger)">Your previous application was not approved. You can apply again.</strong><br>':"")+
+      'Anyone can apply. Fill in your details — <strong>only after admin approval</strong> will your Rider ID open and jobs appear.</p>'+
+      '<form id="rider-apply-form">'+
+      '<div class="field"><label class="f">Full name *</label><input type="text" id="app-name" placeholder="Your name"></div>'+
+      '<div class="two"><div class="field"><label class="f">Mobile number *</label><input type="tel" id="app-phone" placeholder="+971 / +880 ..."></div>'+
+      '<div class="field"><label class="f">Vehicle *</label><select id="app-vehicle"><option>Motorcycle</option><option>Bicycle</option><option>Car</option><option>Van</option><option>On foot</option></select></div></div>'+
+      '<div class="two"><div class="field"><label class="f">City *</label><input type="text" id="app-city" placeholder="City"></div>'+
+      '<div class="field"><label class="f">Country *</label><input type="text" id="app-country" placeholder="Country"></div></div>'+
+      '<div class="field"><label class="f">Your photo (optional)</label><img class="img-preview logo" id="prev-rider-photo" alt=""><input type="file" id="app-photo" accept="image/*"></div>'+
+      '<button class="btn btn-primary save-big" type="submit">📨 Send application to admin</button>'+
+      '<p class="err" id="app-err"></p></form>'+
+      (isAdminUser(currentUser)?'<div class="order-actions"><button type="button" class="btn btn-teal" id="self-approve">✅ I am admin — approve myself as rider</button></div>':"")+
+      '</div>';
+    var form=$("rider-apply-form");
+    if(form) form.addEventListener("submit",function(e){
+      e.preventDefault();
+      var err=$("app-err"); err.style.display="none";
+      var name=$("app-name").value.trim(), phone=$("app-phone").value.trim(),
+          city=$("app-city").value.trim(), country=$("app-country").value.trim();
+      if(!name||phone.replace(/\D/g,"").length<7||!city||!country){
+        err.textContent="Please fill in name, a valid mobile number, city and country."; err.style.display="block"; return;
+      }
+      db.collection("riderApplications").doc(currentUser.uid).set({
+        uid:currentUser.uid,email:currentUser.email||"",name:name,phone:phone,
+        vehicle:$("app-vehicle").value,city:city,country:country,
+        photo:pendingRiderPhoto||"",status:"pending",
+        createdAt:firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){ pendingRiderPhoto=null; toast("✅ Application sent! Waiting for admin approval."); })
+        .catch(function(e){ err.textContent="Application failed: "+e.message; err.style.display="block"; });
+    });
+    var ph=$("app-photo");
+    if(ph) ph.addEventListener("change",function(){ if(this.files[0]) compressImage(this.files[0],400,function(d){ if(d){pendingRiderPhoto=d;$("prev-rider-photo").src=d;$("prev-rider-photo").style.display="block";} }); });
+    var sa=$("self-approve");
+    if(sa) sa.addEventListener("click",function(){
+      db.collection("riders").doc(currentUser.uid).set({
+        uid:currentUser.uid,email:currentUser.email||"",name:(currentUser.displayName||"Shah (Admin Rider)"),
+        phone:"",vehicle:"Motorcycle",city:"",country:"",photo:"",approved:true,paused:false,online:false,
+        approvedAt:firebase.firestore.FieldValue.serverTimestamp()
+      },{merge:true}).then(function(){ toast("✅ You are approved as a rider. Jobs will now appear."); })
+        .catch(function(e){ toast("Approve failed: "+e.message); });
+    });
+  }
   function renderRider(){
-    var avail = currentUser ? orders.filter(function(o){ return o.status===1 && o.customerUid!==currentUser.uid; }) : [];
+    renderRiderGate();
+    var avail = (currentUser&&isApprovedRider()) ? orders.filter(function(o){ return o.status===1 && o.customerUid!==currentUser.uid; }) : [];
     var mine = currentUser ? orders.filter(function(o){ return o.riderUid===currentUser.uid && o.status>0; }) : [];
     var earned = mine.filter(function(o){ return o.status===4; })
                        .reduce(function(s,o){ return s + Math.round(o.price*0.8); }, 0);
@@ -1286,17 +1400,17 @@
     $("rider-trips").textContent = trips;
     $("rider-jobs").textContent = riderOnline ? avail.filter(function(o){ return declinedJobs().indexOf(o.id)===-1; }).length : 0;
     $("online-label").textContent = riderOnline
-      ? "Online acho — notun job ashle dekhabe."
-      : "Offline acho — job dekhabe na. Online hole switch on koro.";
+      ? "You are online — new jobs will appear and your live location is shared with admin and your customer."
+      : "You are offline — no jobs, and your live location is not shared.";
 
     var box = $("rider-available");
     var declined = declinedJobs();
     var shownAvail = avail.filter(function(o){ return declined.indexOf(o.id)===-1; });
     if(!riderOnline){
-      box.innerHTML = '<div class="empty"><strong>Tumi offline</strong>Job pete online switch on koro.</div>';
+      box.innerHTML = '<div class="empty"><strong>You are offline</strong>Turn the online switch on to get jobs.</div>';
     } else if(!shownAvail.length){
-      box.innerHTML = '<div class="empty"><strong>Notun job nai ekhon</strong>Customer order korlei New Order screen ekhane asbe.' +
-        (declined.length ? '<br><button class="btn btn-ghost btn-sm" data-act="undecline" style="margin-top:10px">Decline kora job abar dekhao (' + declined.length + ')</button>' : "") + "</div>";
+      box.innerHTML = '<div class="empty"><strong>No new jobs right now</strong>When a customer orders and admin accepts, the New Order screen appears here.' +
+        (declined.length ? '<br><button class="btn btn-ghost btn-sm" data-act="undecline" style="margin-top:10px">Show declined jobs again (' + declined.length + ')</button>' : "") + "</div>";
     } else {
       var rate = acceptanceRate();
       box.innerHTML = shownAvail.map(function(o){
@@ -1307,7 +1421,7 @@
         h += '<div class="no-rate">Your Acceptance Rate is ' + rate + '%</div>';
         h += orderMapHtml(o,true);
         h += '<div class="no-body"><h4>Delivery Details</h4>';
-        h += '<div class="dd-row"><div><div class="kind">🏪 Pick Up</div><div class="where">' + esc(o.pickArea) + ', Abu Dhabi<br>Exact address accept korar por khulbe</div></div><div class="mins">~ ' + pickMin + 'min</div></div>';
+        h += '<div class="dd-row"><div><div class="kind">🏪 Pick Up</div><div class="where">' + esc(o.pickArea) + ', Abu Dhabi<br>Exact address opens after you accept</div></div><div class="mins">~ ' + pickMin + 'min</div></div>';
         h += '<div class="dd-row"><div><div class="kind">📍 Drop Off</div><div class="where">' + esc(o.dropArea) + ', Abu Dhabi<br>Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + '</span></div></div><div class="mins">~ ' + dropMin + 'min</div></div>';
         h += '<div class="order-meta">' + esc((SIZES[o.size]||SIZES.small).label) + " · " + (+o.km||0).toFixed(1) + " km · Order " + o.id + "</div>";
         h += '<div class="count-wrap"><div class="count-bar"><div class="count-fill"></div></div><div class="count-txt">30 seconds to auto-decline</div></div>';
@@ -1320,20 +1434,20 @@
 
     var mbox = $("rider-mine");
     if(!mine.length){
-      mbox.innerHTML = '<div class="empty"><strong>Accept kora job nai</strong>Notun job accept korle delivery ekhan theke complete korte parba.</div>';
+      mbox.innerHTML = '<div class="empty"><strong>No accepted jobs</strong>Accept a new job and complete the delivery from here.</div>';
     } else {
       mbox.innerHTML = mine.map(function(o){
         var h = '<div class="order">' + headHtml(o, "Payout " + (o.currency||cur()) + " " + Math.round(o.price*0.8)) + routeHtml(o, true);
         h += '<div class="order-meta">Customer: ' + esc(o.customer) + ' · <span class="masked">' + maskPhone(o.phone) + "</span>" +
              (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
         if(o.status === 2){
-          h += '<div class="order-actions"><button class="btn btn-teal" data-act="pickup" data-id="' + o.id + '">Pickup korechi</button></div>';
+          h += '<div class="order-actions"><button class="btn btn-teal" data-act="pickup" data-id="' + o.id + '">I picked it up</button></div>';
         } else if(o.status === 3){
           h += '<div class="code-entry"><input type="text" inputmode="numeric" maxlength="4" placeholder="••••" aria-label="Delivery code" id="code-' + o.id + '">' +
-               '<button class="btn btn-teal" data-act="deliver" data-id="' + o.id + '">Code diye deliver</button></div>' +
-               '<p class="err" id="err-' + o.id + '">Code mile nai — customer-er kach theke thik code-ta nao.</p>';
+               '<button class="btn btn-teal" data-act="deliver" data-id="' + o.id + '">Deliver with code</button></div>' +
+               '<p class="err" id="err-' + o.id + '">Wrong code — ask the customer for the correct code.</p>';
         } else if(o.status === 4){
-          h += '<div class="order-meta" style="color:var(--ok);font-weight:700">Delivery complete — payout earnings-e jog hoyeche.</div>';
+          h += '<div class="order-meta" style="color:var(--ok);font-weight:700">Delivery complete — payout added to your earnings.</div>';
         }
         return h + "</div>";
       }).join("");
@@ -1342,16 +1456,16 @@
 
   function renderDiag(){
     var el=$("admin-diag"); if(!el) return;
-    var email=currentUser?(currentUser.email||"(email nai)"):"Login nai";
+    var email=currentUser?(currentUser.email||"(no email)"):"Not logged in";
     var adm=isAdminUser(currentUser);
     var h="👤 Login email: <strong>"+esc(email)+"</strong><br>";
-    h+="🔑 Admin access: "+(adm?'<span class="ok">Hya ✅</span>':'<span class="bad">Na ❌</span>')+"<br>";
-    h+="📦 Live order count: <strong>"+(adm?orders.length:"— (admin login lagbe)")+"</strong>";
-    if(adm) h+=" (New/accept baki: <strong>"+orders.filter(function(o){return o.status===0;}).length+"</strong>)";
+    h+="🔑 Admin access: "+(adm?'<span class="ok">Yes ✅</span>':'<span class="bad">No ❌</span>')+"<br>";
+    h+="📦 Live order count: <strong>"+(adm?orders.length:"— (admin login needed)")+"</strong>";
+    if(adm) h+=" (New / waiting to accept: <strong>"+orders.filter(function(o){return o.status===0;}).length+"</strong>)";
     if(listenErr) h+='<br><span class="bad">⚠️ Order listener error: '+esc(listenErr)+"</span>";
     if(storeErr) h+='<br><span class="bad">⚠️ Store load error: '+esc(storeErr)+"</span>";
-    if(currentUser && !adm) h+="<br><strong>Ei email admin na, tai order/store save hobe na.</strong> Admin email: <strong>arafi3366@gmail.com</strong> ba <strong>gonsonnika@gmail.com</strong><br><button type=\"button\" class=\"btn btn-primary\" id=\"diag-logout\" style=\"margin-top:10px\">Logout kore admin email diye login koro</button>";
-    if(!currentUser) h+="<br><strong>Age admin email diye login koro.</strong>";
+    if(currentUser && !adm) h+="<br><strong>This email is not an admin, so orders/store cannot be saved.</strong> Admin emails: <strong>arafi3366@gmail.com</strong> or <strong>gonsonnika@gmail.com</strong><br><button type=\"button\" class=\"btn btn-primary\" id=\"diag-logout\" style=\"margin-top:10px\">Log out and log in with an admin email</button>";
+    if(!currentUser) h+="<br><strong>Please log in with an admin email first.</strong>";
     el.innerHTML=h;
     var badge=$("admin-orders-badge");
     if(badge){ var n=orders.filter(function(o){return o.status===0;}).length; badge.textContent=n; badge.style.display=(adm&&n>0)?"inline-block":"none"; }
@@ -1360,16 +1474,16 @@
     renderDiag();
     if(!isAdminUser(currentUser)){
       $("admin-orders").textContent = "0"; $("admin-revenue").textContent = "AED 0";
-      $("admin-order-list").innerHTML = '<div class="empty"><strong>Admin sudhu Shah-r jonno</strong>Admin email diye login korlei sob order dekhabe.</div>';
-      $("admin-rider-list").innerHTML = "";
+      $("admin-order-list").innerHTML = '<div class="empty"><strong>Admin is only for Shah</strong>Log in with an admin email to see all orders.</div>';
+      $("admin-rider-list").innerHTML = ""; $("admin-app-list").innerHTML=""; $("admin-recent").innerHTML="";
       $("admin-riders").textContent = "0";
       ["admin-pending","admin-running","admin-done"].forEach(function(id){ $(id).textContent="0"; });
       $("store-settings-card").style.display = "block";
       var al=$("admin-alert"); al.style.display="block";
       al.innerHTML = currentUser
-        ? "⚠️ Tumi ekhon <strong>"+esc(currentUser.email||"")+"</strong> diye login acho — eta admin email na, tai store save hobe na.<br>✅ Admin email: <strong>arafi3366@gmail.com / gonsonnika@gmail.com</strong><br>Logout kore oi email diye login koro, tarpor <strong>🎨 Store Sajao</strong> te giye store naam/logo save koro."
-        : "⚠️ Age admin email <strong>arafi3366@gmail.com / gonsonnika@gmail.com</strong> diye login koro.";
-      if(currentUser) al.innerHTML += '<br><button type="button" class="btn btn-primary" id="alert-logout" style="margin-top:10px">Logout koro</button>';
+        ? "⚠️ You are logged in as <strong>"+esc(currentUser.email||"")+"</strong> — this is not an admin email, so the store cannot be saved.<br>✅ Admin emails: <strong>arafi3366@gmail.com / gonsonnika@gmail.com</strong><br>Log out, log in with that email, then go to <strong>🎨 Store Settings</strong> to save your store name/logo."
+        : "⚠️ Please log in first with an admin email: <strong>arafi3366@gmail.com / gonsonnika@gmail.com</strong>.";
+      if(currentUser) al.innerHTML += '<br><button type="button" class="btn btn-primary" id="alert-logout" style="margin-top:10px">Log out</button>';
       return;
     }
     var revenue = orders.filter(function(o){ return o.status===4; })
@@ -1378,7 +1492,7 @@
     $("admin-revenue").textContent = cur() + " " + revenue;
     $("admin-rev-big").textContent = cur() + " " + revenue;
     var doneCount = orders.filter(function(o){return o.status===4;}).length;
-    $("admin-rev-small").textContent = doneCount ? (doneCount + " ta delivered order theke") : "Ekhono delivered order nai";
+    $("admin-rev-small").textContent = doneCount ? (doneCount + " delivered orders") : "No delivered orders yet";
     /* weekly chart: last 7 days */
     var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], counts=[0,0,0,0,0,0,0], labels=[];
     for(var di=6; di>=0; di--){
@@ -1390,7 +1504,7 @@
     $("admin-chart").innerHTML=counts.map(function(c,i){
       return '<div class="col"><div class="val">'+c+'</div><div class="bar" style="height:'+Math.max(4,Math.round(c/maxC*105))+'px"></div><div class="day">'+labels[i]+'</div></div>';
     }).join("");
-    $("admin-riders").textContent = riders.filter(function(r){ return r.status==="Online"; }).length;
+    $("admin-riders").textContent = approvedRiders.filter(function(r){ return r.approved&&!r.paused; }).length;
     $("store-settings-card").style.display = "block";
     $("admin-alert").style.display="none";
     $("admin-pending").textContent = orders.filter(function(o){return o.status===0;}).length;
@@ -1405,7 +1519,7 @@
       return true;
     });
     if(!shown.length){
-      box.innerHTML = '<div class="empty"><strong>Ei list-e order nai</strong>Customer booking korlei task ekhane dekhabe.</div>';
+      box.innerHTML = '<div class="empty"><strong>No orders in this list</strong>Customer bookings will appear here as tasks.</div>';
     } else {
       box.innerHTML = shown.map(function(o){
         var when = o.createdMs ? new Date(o.createdMs).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "";
@@ -1415,28 +1529,53 @@
         h += '<div class="t-meta">🕐 ' + esc(when) + " · " + esc(o.pickArea) + " → " + esc(o.dropArea) + '<br><span class="status' + (o.status===4?" done":"") + '">' + statusLabel(o) + "</span></div>";
         h += '<div class="task-detail">';
         h += '<div class="progress-row"><div class="ring" style="background:conic-gradient(#2b4c9b ' + pct + '%, var(--line) 0)"><span>' + (Math.min(o.status,4)+1) + "/5</span></div>" +
-             "<div><strong>" + (STATUS[o.status]||"Cancel") + "</strong><div class=\"t-meta\">" + statusLabel(o) + (o.riderEmail ? "<br>Rider: " + esc(o.riderEmail) : "<br>Rider ekhono assign hoy nai") + "</div></div></div>";
+             "<div><strong>" + (STATUS[o.status]||"Cancel") + "</strong><div class=\"t-meta\">" + statusLabel(o) + (o.riderEmail ? "<br>Rider: " + esc(o.riderEmail) : "<br>No rider assigned yet") + "</div></div></div>";
         h += "<h3 style=\"margin:0 0 10px\">Task info</h3>" + routeHtml(o, true);
         h += '<div class="order-meta">Customer: <strong>' + esc(o.customer) + '</strong> · <span class="masked">' + maskPhone(o.phone) + "</span><br>" +
              esc((SIZES[o.size]||SIZES.small).label) + " · " + (+o.km||0).toFixed(1) + " km" + (o.note ? "<br>Note: " + esc(o.note) : "") + "</div>";
         h += '<div class="order-actions"><a class="call-btn" href="tel:' + esc(o.phone) + '">📞 Call customer</a></div>';
-        if(o.status===0) h += '<div class="order-actions"><button class="btn btn-teal" data-admin-act="accept" data-id="'+o.id+'" style="flex:1;min-height:56px;font-size:17px">✅ Accept — Rider-ke pathao</button><button class="btn" data-admin-act="reject" data-id="'+o.id+'" style="flex:1;min-height:56px;background:#c0392b;color:#fff">❌ Reject / Cancel</button></div>';
-        if(o.status===1) h += '<div class="order-meta" style="font-weight:800;color:var(--ok)">✅ Admin accept koreche — ekhon rider app-e job dekhabe.</div>';
+        if(o.status===0) h += '<div class="order-actions"><button class="btn btn-teal" data-admin-act="accept" data-id="'+o.id+'" style="flex:1;min-height:56px;font-size:17px">✅ Accept — send to riders</button><button class="btn" data-admin-act="reject" data-id="'+o.id+'" style="flex:1;min-height:56px;background:#c0392b;color:#fff">❌ Reject / Cancel</button></div>';
+        if(o.status===1) h += '<div class="order-meta" style="font-weight:800;color:var(--ok)">✅ Admin accepted — the job is now visible in the Rider app.</div>';
         h += "</div></div>";
         return h;
       }).join("");
     }
 
-    $("admin-rider-list").innerHTML = riders.map(function(r,i){
-      var initials = r.name.replace(/\(.*?\)/g,"").trim().split(/\s+/).slice(0,2)
-                        .map(function(w){ return w.charAt(0).toUpperCase(); }).join("") || "R";
-      return '<div class="rider-row"><div class="avatar">' + esc(initials) + '</div>' +
-        '<div class="rider-info"><div class="n">' + esc(r.name) + '</div>' +
-        '<div class="m">' + r.trips + " complete delivery</div></div>" +
-        '<span class="pill' + (r.status!=="Online" ? " off":"") + '">' + r.status + "</span>" +
-        '<button class="icon-btn" data-rider-act="toggle" data-i="' + i + '">' + (r.status==="Online" ? "Pause" : "Resume") + "</button>" +
-        '<button class="icon-btn danger" data-rider-act="remove" data-i="' + i + '" aria-label="Remove ' + esc(r.name) + '">Remove</button></div>';
-    }).join("") || '<div class="empty"><strong>Rider nai</strong>Upor theke notun rider add koro.</div>';
+    /* tiles + balance + recent (GoMeal dashboard) */
+    $("admin-balance-big").textContent = cur() + " " + revenue;
+    $("admin-balance-small").textContent = doneCount ? (doneCount + " delivered orders") : "Revenue will appear after delivered orders";
+    $("tile-pending").textContent = orders.filter(function(o){return o.status===0;}).length;
+    $("tile-running").textContent = orders.filter(function(o){return o.status===1||o.status===2||o.status===3;}).length;
+    $("tile-done").textContent = doneCount;
+    $("tile-riders").textContent = approvedRiders.filter(function(r){return r.approved;}).length;
+    var pendApps = riderApps.filter(function(a){return a.status==="pending";});
+    $("tile-apps").textContent = pendApps.length + " application" + (pendApps.length===1?"":"s") + " waiting";
+    var abadge=$("admin-apps-badge"); if(abadge){ abadge.textContent=pendApps.length; abadge.style.display=pendApps.length?"inline-block":"none"; }
+    $("admin-recent").innerHTML = orders.slice(0,5).map(function(o){
+      return '<div class="app-row"><div style="font-size:30px">📦</div><div class="rider-info"><div class="n">'+o.id+' · '+esc(o.customer||"")+'</div><div class="m">'+esc(o.pickArea)+" → "+esc(o.dropArea)+'</div></div><span class="status'+(o.status===4?" done":"")+'">'+statusLabel(o)+'</span><strong>'+(o.currency||cur())+" "+o.price+"</strong></div>";
+    }).join("") || '<div class="empty"><strong>No orders yet</strong>New orders will appear here.</div>';
+    /* applications */
+    $("admin-app-list").innerHTML = riderApps.length ? riderApps.map(function(a){
+      var when=a.createdMs?new Date(a.createdMs).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
+      var h='<div class="app-row">'+(a.photo?'<img src="'+a.photo+'" alt="">':'<div class="avatar">'+esc((a.name||"R").charAt(0).toUpperCase())+"</div>")+
+        '<div class="rider-info"><div class="n">'+esc(a.name||"")+' <span class="pill'+(a.status!=="pending"?" off":"")+'">'+esc(a.status||"pending")+'</span></div>'+
+        '<div class="m">📞 '+esc(a.phone||"")+' · '+esc(a.email||"")+'<br>🛵 '+esc(a.vehicle||"")+' · 🌍 '+esc([a.city,a.country].filter(Boolean).join(", "))+(when?"<br>🕐 "+esc(when):"")+"</div></div>";
+      if(a.status==="pending") h+='<button class="btn btn-teal btn-sm" data-app-act="approve" data-uid="'+a.uid+'">✅ Approve — open Rider ID</button><button class="btn btn-sm" data-app-act="reject" data-uid="'+a.uid+'" style="background:#c0392b;color:#fff">❌ Reject</button>';
+      return h+"</div>";
+    }).join("") : '<div class="empty"><strong>No rider applications yet</strong>When someone applies from the Rider app, it will appear here for your approval.</div>';
+    /* approved riders */
+    $("admin-rider-list").innerHTML = approvedRiders.length ? approvedRiders.map(function(r){
+      var loc=riderLocs[r.uid]||r;
+      var fresh = loc.updatedMs && (Date.now()-loc.updatedMs<120000);
+      var online = r.online===true && fresh;
+      return '<div class="app-row">'+(r.photo?'<img src="'+r.photo+'" alt="">':'<div class="avatar">'+esc((r.name||"R").charAt(0).toUpperCase())+"</div>")+
+        '<div class="rider-info"><div class="n"><span class="online-dot'+(online?" on":"")+'"></span>'+esc(r.name||"")+(r.paused?' <span class="pill off">Paused</span>':"")+'</div>'+
+        '<div class="m">📞 '+esc(r.phone||"—")+' · '+esc(r.email||"")+'<br>🛵 '+esc(r.vehicle||"")+' · 🌍 '+esc([r.city,r.country].filter(Boolean).join(", "))+
+        '<br>'+(online?"🟢 Live location on map":"⚪ Offline / no live location")+"</div></div>"+
+        '<button class="icon-btn" data-approved-act="toggle" data-uid="'+r.uid+'">'+(r.paused?"Resume":"Pause")+"</button>"+
+        '<button class="icon-btn danger" data-approved-act="remove" data-uid="'+r.uid+'">Remove</button></div>';
+    }).join("") : '<div class="empty"><strong>No approved riders yet</strong>Approve an application above and the rider will appear here with live location.</div>';
+    setTimeout(initAdminRidersMap,80);
   }
 
   function render(){ renderCustomer(); renderRider(); renderAdmin(); setTimeout(initOrderMaps,60); }
@@ -1449,7 +1588,7 @@
       if(list.indexOf(did)===-1) list.push(did);
       try{localStorage.setItem("dlv-declined",JSON.stringify(list));}catch(e){}
       bumpRiderStat("dec");
-      toast("Job decline korecho. Onno rider nite parbe.");
+      toast("Job declined. Another rider can take it.");
       render(); return;
     }
     if(btn && btn.getAttribute("data-act")==="undecline"){
@@ -1460,27 +1599,28 @@
       var o = orders.filter(function(x){ return x.id===btn.getAttribute("data-id"); })[0];
       if(!o) return;
       var act = btn.getAttribute("data-act");
-      if(!currentUser){ toast("Age login koro."); return; }
+      if(!currentUser){ toast("Please log in first."); return; }
       var ref = db.collection("orders").doc(o.docId);
       if(act === "accept"){
+        if(!isApprovedRider()){ toast("Only admin-approved riders can accept jobs. Apply in the Rider app and wait for approval."); return; }
         ref.update({status:2, riderUid:currentUser.uid, riderEmail:currentUser.email||""})
-          .then(function(){ bumpRiderStat("acc"); toast(o.id + " accept hoyeche — exact address ekhon khuleche."); })
-          .catch(function(e){ toast("Accept hoy nai: " + e.message); });
+          .then(function(){ bumpRiderStat("acc"); toast(o.id + " accepted — the exact address is now open."); })
+          .catch(function(e){ toast("Accept failed: " + e.message); });
       }
       if(act === "pickup"){
-        ref.update({status:3}).then(function(){ toast("Pickup confirm. Delivery-te customer-er code lagbe."); })
-          .catch(function(e){ toast("Update hoy nai: " + e.message); });
+        ref.update({status:3}).then(function(){ toast("Pickup confirmed. You will need the customer code at delivery."); })
+          .catch(function(e){ toast("Update failed: " + e.message); });
       }
       if(act === "deliver"){
         var input = $("code-" + o.id);
         var entered = input ? input.value.trim() : "";
         sha256(entered).then(function(hash){
           if(hash === o.codeHash){
-            return ref.update({status:4}).then(function(){ toast("Delivery complete! Payout earnings-e jog holo."); });
+            return ref.update({status:4}).then(function(){ toast("Delivery complete! Payout added to earnings."); });
           }
           var err = $("err-" + o.id);
           if(err) err.style.display = "block";
-        }).catch(function(e){ toast("Update hoy nai: " + e.message); });
+        }).catch(function(e){ toast("Update failed: " + e.message); });
       }
       render();
       return;
@@ -1488,46 +1628,62 @@
     var abtn = e.target.closest("button[data-admin-act]");
     if(abtn){
       var ao = orders.filter(function(x){ return x.id===abtn.getAttribute("data-id"); })[0];
-      if(!ao || !currentUser || !isAdminUser(currentUser)){ toast("Sudhu admin accept korte parbe."); return; }
+      if(!ao || !currentUser || !isAdminUser(currentUser)){ toast("Only admin can accept orders."); return; }
       var aref = db.collection("orders").doc(ao.docId);
       if(abtn.getAttribute("data-admin-act")==="accept"){
-        aref.update({status:1}).then(function(){ toast("✅ Order accept! Ekhon rider app-e job jabe."); gotoAdminSec("orders"); })
-        .catch(function(e){ toast("Accept hoy nai: "+e.message); });
+        aref.update({status:1}).then(function(){ toast("✅ Order accepted! The job now goes to the Rider app."); gotoAdminSec("orders"); })
+        .catch(function(e){ toast("Accept failed: "+e.message); });
       } else {
-        if(confirm("Order cancel korba? Customer cancel dekhbe."))
-          aref.update({status:5}).then(function(){ toast("Order cancel hoyeche."); })
-          .catch(function(e){ toast("Cancel hoy nai: "+e.message); });
+        if(confirm("Cancel this order? The customer will see it as cancelled."))
+          aref.update({status:5}).then(function(){ toast("Order cancelled."); })
+          .catch(function(e){ toast("Cancel failed: "+e.message); });
       }
       return;
     }
-    var rbtn = e.target.closest("button[data-rider-act]");
-    if(rbtn){
-      var i = +rbtn.getAttribute("data-i");
-      if(rbtn.getAttribute("data-rider-act") === "toggle"){
-        riders[i].status = riders[i].status === "Online" ? "Paused" : "Online";
-        toast(riders[i].name + " ekhon " + riders[i].status + ".");
+    var appBtn = e.target.closest("button[data-app-act]");
+    if(appBtn){
+      if(!isAdminUser(currentUser)){ toast("Only admin can approve riders."); return; }
+      var auid=appBtn.getAttribute("data-uid");
+      var app=riderApps.filter(function(a){return a.uid===auid;})[0];
+      if(appBtn.getAttribute("data-app-act")==="approve" && app){
+        db.collection("riders").doc(auid).set({uid:auid,email:app.email||"",name:app.name||"",phone:app.phone||"",
+          vehicle:app.vehicle||"",city:app.city||"",country:app.country||"",photo:app.photo||"",
+          approved:true,paused:false,online:false,approvedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
+        .then(function(){ return db.collection("riderApplications").doc(auid).update({status:"approved"}); })
+        .then(function(){ toast("✅ Rider approved — their Rider ID is now open."); })
+        .catch(function(e){ toast("Approve failed: "+e.message); });
       } else {
-        toast(riders[i].name + " remove hoyeche.");
-        riders.splice(i,1);
+        if(confirm("Reject this rider application?"))
+          db.collection("riderApplications").doc(auid).update({status:"rejected"})
+            .then(function(){ toast("Application rejected."); })
+            .catch(function(e){ toast("Reject failed: "+e.message); });
       }
-      render();
+      return;
+    }
+    var abtn2 = e.target.closest("button[data-approved-act]");
+    if(abtn2){
+      if(!isAdminUser(currentUser)){ toast("Only admin can manage riders."); return; }
+      var ruid2=abtn2.getAttribute("data-uid");
+      var rr=approvedRiders.filter(function(r){return r.uid===ruid2;})[0];
+      if(abtn2.getAttribute("data-approved-act")==="toggle" && rr){
+        db.collection("riders").doc(ruid2).update({paused:!rr.paused})
+          .then(function(){ toast(rr.paused?"Rider resumed.":"Rider paused — they cannot take jobs."); })
+          .catch(function(e){ toast("Update failed: "+e.message); });
+      } else {
+        if(confirm("Remove this rider? Their Rider ID will close."))
+          db.collection("riders").doc(ruid2).delete()
+            .then(function(){ toast("Rider removed."); })
+            .catch(function(e){ toast("Remove failed: "+e.message); });
+      }
+      return;
     }
   });
 
   $("online-toggle").addEventListener("change", function(){
     riderOnline = this.checked;
+    if(riderOnline) startLiveLocation(); else stopLiveLocation(true);
     render();
-    toast(riderOnline ? "Online acho — job ashle dekhabe." : "Offline hoye gele.");
-  });
-
-  $("add-rider-form").addEventListener("submit", function(e){
-    e.preventDefault();
-    var name = $("new-rider").value.trim();
-    if(!name){ toast("Age rider-er naam likho."); return; }
-    riders.push({name:name, status:"Online", trips:0});
-    $("new-rider").value = "";
-    render();
-    toast(name + " rider hishebe add hoyeche.");
+    toast(riderOnline ? "You are online — jobs and live location are on." : "You are offline — live location sharing stopped.");
   });
 
   /* ---- GitHub download + copy ---- */
@@ -1571,14 +1727,14 @@
     a.href = url; a.download = "index.html";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
-    toast("index.html download holo — ekhon GitHub repo-te upload koro.");
+    toast("index.html downloaded — now upload it to your GitHub repo.");
   });
   $("copy-repo-btn").addEventListener("click", function(){
-    var done = function(){ toast("Repository naam copy hoyeche: delivery-app"); };
+    var done = function(){ toast("Repository name copied: delivery-app"); };
     if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText("delivery-app").then(done, function(){ toast("Copy hoy nai — naam-ta: delivery-app"); });
+      navigator.clipboard.writeText("delivery-app").then(done, function(){ toast("Copy failed — the name is: delivery-app"); });
     } else {
-      toast("Repository naam: delivery-app");
+      toast("Repository name: delivery-app");
     }
   });
 
@@ -1591,7 +1747,7 @@
     } else {
       $("login-app-name").textContent = store.name || "Shah Delivery";
       $("store-name").textContent = store.name || "Shah Delivery";
-      $("store-tagline").textContent = store.tagline || "Abu Dhabi delivery — live";
+      $("store-tagline").textContent = store.tagline || "Fast delivery — live";
     }
     var logo=$("store-logo"), banner=$("store-banner");
     logo.src=store.logo||"shah-logo.png"; logo.style.display="block"; $("login-logo").src=store.logo||"shah-logo.png";
@@ -1635,10 +1791,10 @@
       URL.revokeObjectURL(url);
       var q=0.82, out=cv.toDataURL("image/jpeg",q);
       while(out.length>700*1024 && q>0.35){ q-=0.12; out=cv.toDataURL("image/jpeg",q); }
-      if(out.length>700*1024){ toast("Chobi-ta onek boro — chhoto chobi dao."); cb(null); return; }
+      if(out.length>700*1024){ toast("That image is too large — please use a smaller image."); cb(null); return; }
       cb(out);
     };
-    img.onerror=function(){ toast("Chobi pora jay nai."); cb(null); };
+    img.onerror=function(){ toast("Could not read that image."); cb(null); };
     img.src=url;
   }
   $("set-logo").addEventListener("change",function(){ if(this.files[0]) compressImage(this.files[0],400,function(d){ if(d){pendingLogo=d;$("prev-logo").src=d;$("prev-logo").style.display="block";} }); });
@@ -1666,7 +1822,7 @@
   $("store-form").addEventListener("submit",function(e){
     e.preventDefault();
     var err=$("store-err"), ok=$("store-ok"); err.style.display="none"; ok.style.display="none";
-    if(!currentUser || !isAdminUser(currentUser)){ err.textContent="Save hobe na — tumi "+(currentUser?currentUser.email:"login nai")+" diye acho. Admin email "+ADMIN_EMAIL+" diye login kore save koro."; err.style.display="block"; return; }
+    if(!currentUser || !isAdminUser(currentUser)){ err.textContent="Cannot save — you are logged in as "+(currentUser?currentUser.email:"nobody")+". Log in with the admin email "+ADMIN_EMAIL+" to save."; err.style.display="block"; return; }
     var data={ name:$("set-name").value.trim()||"Shah Delivery", tagline:$("set-tagline").value.trim(),
       phone:$("set-phone").value.trim(), hours:$("set-hours").value.trim(), address:$("set-address").value.trim(),
       announce:$("set-announce").value.trim(), currency:($("set-currency").value.trim().toUpperCase()||"AED"), basePrice:parseFloat($("set-base").value)||12,
@@ -1675,11 +1831,11 @@
       updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
     db.collection("settings").doc("store").set(data,{merge:true}).then(function(){
       pendingLogo=null; pendingBanner=null;
-      ok.textContent="✅ Store save hoyeche! Customer app-e ekhon-i dekhabe."; ok.style.display="block";
-      toast("Store sajano save hoyeche 🎉");
+      ok.textContent="✅ Store saved! Customers see it right away."; ok.style.display="block";
+      toast("Store settings saved 🎉");
     }).catch(function(e){
-      err.textContent="❌ Store save hoy nai. Karon: "+e.message+" — admin email diye login acho kina upore check koro.";
-      err.style.display="block"; toast("❌ Store save hoy nai: "+e.message);
+      err.textContent="❌ Store could not be saved. Reason: "+e.message+" — check above that you are logged in with an admin email.";
+      err.style.display="block"; toast("❌ Store save failed: "+e.message);
     });
   });
   function updatePreview(){
@@ -1700,7 +1856,7 @@
     if(lockedRole==="admin"){
       $("panel-customer").classList.add("active","admin-order-open");
       $("panel-admin").classList.remove("active");
-      toast("Customer-er hoye order place koro — form fill kore Rider book koro chap dao.");
+      toast("Place the order for the customer — fill the form and press Book a rider.");
       window.scrollTo({top:0,behavior:"smooth"});
     } else { setRole("customer"); }
   });
@@ -1712,13 +1868,13 @@
     h+='<div class="post-body"><span class="post-type">'+esc(p.type||"Announcement")+'</span><h3>'+esc(p.title)+"</h3>";
     if(p.text) h+='<div style="line-height:1.6">'+esc(p.text)+"</div>";
     h+='<div class="post-time">🕐 '+esc(when)+" · "+esc(store.name||"Shah Delivery")+"</div>";
-    if(admin) h+='<div class="order-actions"><button type="button" class="btn" data-post-del="'+p.docId+'" style="background:#c0392b;color:#fff">🗑️ Post delete koro</button></div>';
+    if(admin) h+='<div class="order-actions"><button type="button" class="btn" data-post-del="'+p.docId+'" style="background:#c0392b;color:#fff">🗑️ Delete post</button></div>';
     return h+"</div></div>";
   }
   function renderPosts(){
     var box=$("customer-posts");
     if(box) box.innerHTML=posts.length?posts.map(function(p){return postCard(p,false);}).join("")
-      :'<div class="empty"><strong>Ekhono kono post nai</strong>Admin offer/post dile ekhane dekhabe.</div>';
+      :'<div class="empty"><strong>No posts yet</strong>Admin offers/posts will appear here.</div>';
     var strip=$("rider-post-strip");
     if(strip){
       if(posts.length){ strip.style.display="block"; strip.innerHTML="📢 <strong>"+esc(posts[0].title)+"</strong>"+(posts[0].text?" — "+esc(posts[0].text):""); }
@@ -1726,7 +1882,7 @@
     }
     var abox=$("admin-post-list");
     if(abox) abox.innerHTML=posts.length?posts.map(function(p){return postCard(p,true);}).join("")
-      :'<div class="empty"><strong>Ekhono post koro nai</strong>Upor theke prothom post koro, customer sathe sathe dekhbe.</div>';
+      :'<div class="empty"><strong>No posts yet</strong>Create your first post above — customers see it instantly.</div>';
   }
   function listenPosts(){
     db.collection("posts").onSnapshot(function(snap){
@@ -1734,48 +1890,187 @@
         d.createdMs=d.createdAt&&d.createdAt.toMillis?d.createdAt.toMillis():0; return d; })
         .sort(function(a,b){return b.createdMs-a.createdMs;});
       renderPosts();
-    },function(err){ console.warn("Posts:",err.message); toast("⚠️ Post load hocche na: "+err.message); });
+    },function(err){ console.warn("Posts:",err.message); toast("⚠️ Posts failed to load: "+err.message); });
   }
   $("post-image").addEventListener("change",function(){ if(this.files[0]) compressImage(this.files[0],1000,function(d){ if(d){pendingPostImage=d;$("prev-post").src=d;$("prev-post").style.display="block";} }); });
   $("post-form").addEventListener("submit",function(e){
     e.preventDefault();
     var err=$("post-err"), ok=$("post-ok"); err.style.display="none"; ok.style.display="none";
     if(!currentUser || !isAdminUser(currentUser)){
-      err.textContent="❌ Post hobe na — tumi "+(currentUser?currentUser.email:"login nai")+" diye acho. Admin email arafi3366@gmail.com / gonsonnika@gmail.com diye login koro.";
-      err.style.display="block"; toast("❌ Post hoy nai — admin login lagbe."); return;
+      err.textContent="❌ Cannot post — you are logged in as "+(currentUser?currentUser.email:"nobody")+". Log in with an admin email: arafi3366@gmail.com / gonsonnika@gmail.com.";
+      err.style.display="block"; toast("❌ Post failed — admin login needed."); return;
     }
     var title=$("post-title").value.trim();
-    if(!title){ err.textContent="Age post-er title likho."; err.style.display="block"; return; }
-    var btn=$("post-submit"); btn.disabled=true; btn.textContent="Post hocche…";
+    if(!title){ err.textContent="Please write a post title first."; err.style.display="block"; return; }
+    var btn=$("post-submit"); btn.disabled=true; btn.textContent="Posting…";
     db.collection("posts").add({title:title,text:$("post-text").value.trim(),type:$("post-type").value,
       image:pendingPostImage||"",createdAt:firebase.firestore.FieldValue.serverTimestamp(),
       authorEmail:currentUser.email||""})
     .then(function(){
-      btn.disabled=false; btn.textContent="📢 POST KORO — Customer dekhbe";
+      btn.disabled=false; btn.textContent="📢 POST NOW — customers will see it";
       pendingPostImage=null; $("post-form").reset(); $("prev-post").style.display="none";
-      ok.textContent="✅ Post hoyeche! Customer app-e ekhon-i dekhabe."; ok.style.display="block";
-      toast("📢 Post live hoyeche — customer dekhte pabe 🎉");
+      ok.textContent="✅ Posted! Customers see it right away."; ok.style.display="block";
+      toast("📢 Post is live — customers can see it 🎉");
     }).catch(function(e){
-      btn.disabled=false; btn.textContent="📢 POST KORO — Customer dekhbe";
-      err.textContent="❌ Post save hoy nai. Karon: "+e.message;
-      err.style.display="block"; toast("❌ Post hoy nai: "+e.message);
+      btn.disabled=false; btn.textContent="📢 POST NOW — customers will see it";
+      err.textContent="❌ Post could not be saved. Reason: "+e.message;
+      err.style.display="block"; toast("❌ Post failed: "+e.message);
     });
   });
   document.addEventListener("click",function(e){
     var del=e.target.closest("button[data-post-del]");
     if(del){
-      if(!isAdminUser(currentUser)){ toast("Sudhu admin post delete korte parbe."); return; }
-      if(confirm("Post delete korba? Customer ar dekhbe na."))
+      if(!isAdminUser(currentUser)){ toast("Only admin can delete posts."); return; }
+      if(confirm("Delete this post? Customers will no longer see it."))
         db.collection("posts").doc(del.getAttribute("data-post-del")).delete()
-          .then(function(){ toast("Post delete hoyeche."); })
-          .catch(function(err){ toast("Delete hoy nai: "+err.message); });
+          .then(function(){ toast("Post deleted."); })
+          .catch(function(err){ toast("Delete failed: "+err.message); });
       return;
     }
     if(e.target.closest("#diag-logout,#alert-logout")){
-      auth.signOut().then(function(){ toast("Logout hoyeche — ekhon admin email diye login koro."); window.scrollTo({top:0,behavior:"smooth"}); });
+      auth.signOut().then(function(){ toast("Logged out — now log in with an admin email."); window.scrollTo({top:0,behavior:"smooth"}); });
     }
   });
   $("admin-goto-posts").addEventListener("click",function(){gotoAdminSec("posts");setTimeout(function(){$("post-title").focus();},300);});
+
+  /* ---- rider apply/approval + live location ---- */
+  function agoText(ms){
+    if(!ms) return "";
+    var sec=Math.max(0,Math.round((Date.now()-ms)/1000));
+    if(sec<60) return sec+"s ago";
+    return Math.round(sec/60)+" min ago";
+  }
+  function updateLivePins(uid){
+    var loc=riderLocs[uid];
+    (livePinMaps[uid]||[]).forEach(function(entry){
+      if(!loc||loc.lat==null) return;
+      if(!entry.marker) entry.marker=L.marker([loc.lat,loc.lng],{icon:pinIcon("rider","🛵 Rider live")}).addTo(entry.map);
+      else entry.marker.setLatLng([loc.lat,loc.lng]);
+    });
+    orders.forEach(function(o){
+      if(o.riderUid!==uid) return;
+      var el=$("live-"+o.docId);
+      if(el) el.innerHTML = (loc&&loc.lat!=null)
+        ? "🛵 <strong>Rider live location</strong> on the map above · updated "+agoText(loc.updatedMs)+(loc.online?"":" · rider is offline now")
+        : "🛵 Rider live location not available yet — rider must be online in the Rider app.";
+    });
+    updateAdminRiderMarkers();
+  }
+  function watchRiderLoc(uid){
+    if(!uid||locUnsubs[uid]) return;
+    locUnsubs[uid]=db.collection("riders").doc(uid).onSnapshot(function(doc){
+      if(doc.exists){ var d=doc.data(); d.updatedMs=d.updatedAt&&d.updatedAt.toMillis?d.updatedAt.toMillis():0; riderLocs[uid]=d; }
+      updateLivePins(uid);
+    },function(err){ console.warn("Rider location:",err.message); });
+  }
+  function listenRiderData(){
+    riderUnsubs.forEach(function(u){u();}); riderUnsubs=[];
+    Object.keys(locUnsubs).forEach(function(k){locUnsubs[k]();}); locUnsubs={};
+    myRider=null; myApplication=null; riderApps=[]; approvedRiders=[];
+    if(!currentUser){ stopLiveLocation(false); return; }
+    riderUnsubs.push(db.collection("riders").doc(currentUser.uid).onSnapshot(function(doc){
+      myRider=doc.exists?doc.data():null;
+      if(myRider){ myRider.updatedMs=myRider.updatedAt&&myRider.updatedAt.toMillis?myRider.updatedAt.toMillis():0; riderLocs[currentUser.uid]=myRider; }
+      if(isApprovedRider()&&riderOnline) startLiveLocation();
+      if(!isApprovedRider()) stopLiveLocation(false);
+      render();
+    },function(err){ console.warn("My rider:",err.message); }));
+    riderUnsubs.push(db.collection("riderApplications").doc(currentUser.uid).onSnapshot(function(doc){
+      myApplication=doc.exists?doc.data():null; renderRider();
+    },function(err){ console.warn("My application:",err.message); }));
+    if(isAdminUser(currentUser)){
+      riderUnsubs.push(db.collection("riderApplications").onSnapshot(function(snap){
+        riderApps=snap.docs.map(function(doc){ var d=doc.data(); d.docId=doc.id;
+          d.createdMs=d.createdAt&&d.createdAt.toMillis?d.createdAt.toMillis():0; return d; })
+          .sort(function(a,b){ return (a.status==="pending"?0:1)-(b.status==="pending"?0:1) || b.createdMs-a.createdMs; });
+        renderAdmin();
+      },function(err){ toast("⚠️ Rider applications failed to load: "+err.message); }));
+      riderUnsubs.push(db.collection("riders").onSnapshot(function(snap){
+        approvedRiders=snap.docs.map(function(doc){ var d=doc.data(); d.docId=doc.id;
+          d.updatedMs=d.updatedAt&&d.updatedAt.toMillis?d.updatedAt.toMillis():0;
+          riderLocs[d.uid||doc.id]=d; return d; });
+        renderAdmin();
+      },function(err){ toast("⚠️ Riders failed to load: "+err.message); }));
+    }
+  }
+  function writeMyLocation(lat,lng){
+    if(!currentUser||!isApprovedRider()) return;
+    var now=Date.now();
+    if(now-lastLocWrite<10000) return;
+    lastLocWrite=now;
+    db.collection("riders").doc(currentUser.uid).set({
+      lat:lat,lng:lng,online:true,name:(myRider&&myRider.name)||"",email:currentUser.email||"",
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    },{merge:true}).catch(function(e){ console.warn("Location write:",e.message); });
+  }
+  function startLiveLocation(){
+    if(watchId!==null||!currentUser||!isApprovedRider()||!riderOnline) return;
+    if(!navigator.geolocation){ toast("⚠️ GPS is not available on this device — live location cannot be shared."); return; }
+    watchId=navigator.geolocation.watchPosition(function(pos){
+      writeMyLocation(pos.coords.latitude,pos.coords.longitude);
+    },function(err){
+      toast("⚠️ Live location is off: "+gpsErrorText(err));
+    },{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
+  }
+  function stopLiveLocation(markOffline){
+    if(watchId!==null&&navigator.geolocation){ navigator.geolocation.clearWatch(watchId); watchId=null; }
+    if(markOffline&&currentUser&&myRider){
+      lastLocWrite=0;
+      db.collection("riders").doc(currentUser.uid).set({online:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
+        .catch(function(){});
+    }
+  }
+  window.addEventListener("beforeunload",function(){ stopLiveLocation(true); });
+  function initAdminRidersMap(){
+    var el=$("admin-riders-map"); if(!el||typeof L==="undefined") return;
+    if(!adminRidersMap){
+      if(el.offsetParent===null) return;
+      adminRidersMap=L.map(el,{scrollWheelZoom:false}).setView([24.4539,54.3773],11);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(adminRidersMap);
+    }
+    setTimeout(function(){ if(adminRidersMap) adminRidersMap.invalidateSize(); },120);
+    updateAdminRiderMarkers();
+  }
+  function updateAdminRiderMarkers(){
+    if(!adminRidersMap) return;
+    var pts=[];
+    approvedRiders.forEach(function(r){
+      var loc=riderLocs[r.uid]||r;
+      var fresh=loc.updatedMs&&(Date.now()-loc.updatedMs<120000);
+      if(r.online===true&&fresh&&loc.lat!=null){
+        pts.push([loc.lat,loc.lng]);
+        if(!adminRiderMarkers[r.uid]) adminRiderMarkers[r.uid]=L.marker([loc.lat,loc.lng],{icon:pinIcon("rider","🛵 "+esc(r.name||"Rider"))}).addTo(adminRidersMap);
+        else adminRiderMarkers[r.uid].setLatLng([loc.lat,loc.lng]);
+      } else if(adminRiderMarkers[r.uid]){ adminRidersMap.removeLayer(adminRiderMarkers[r.uid]); delete adminRiderMarkers[r.uid]; }
+    });
+    if(pts.length) adminRidersMap.fitBounds(pts,{padding:[45,45],maxZoom:15});
+  }
+  /* admin search + dashboard tiles */
+  function adminSearchGo(){
+    var q=$("admin-search").value.trim().toLowerCase();
+    gotoAdminSec("orders");
+    if(!q){ renderAdmin(); return; }
+    var shown=orders.filter(function(o){
+      return (o.id+" "+(o.customer||"")+" "+(o.pickArea||"")+" "+(o.dropArea||"")+" "+(o.customerEmail||"")).toLowerCase().indexOf(q)>-1;
+    });
+    $("admin-order-list").innerHTML = shown.length
+      ? '<p class="sub">🔍 '+shown.length+' order(s) found for "'+esc(q)+'" — tap a card for details. Clear the search and press Search to see all.</p>'
+      : '<div class="empty"><strong>No order found</strong>Try another ID, name or area.</div>';
+    if(shown.length){
+      var keep=orders; orders=shown; var html=$("admin-order-list").innerHTML;
+      /* reuse card rendering by temporary filter */
+      adminFilter="all"; renderAdmin(); orders=keep;
+      $("admin-order-list").innerHTML=html+$("admin-order-list").innerHTML;
+    }
+    setTimeout(initOrderMaps,80);
+  }
+  $("admin-search-btn").addEventListener("click",adminSearchGo);
+  $("admin-search").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); adminSearchGo(); } });
+  document.addEventListener("click",function(e){
+    var tile=e.target.closest("[data-goto-sec]");
+    if(tile) gotoAdminSec(tile.getAttribute("data-goto-sec"));
+  });
+
   listenPosts();
   listenStore();
 
@@ -1788,21 +2083,21 @@
   function friendlyErr(e){
     var code=(e&&e.code)||"";
     var map={
-      "auth/invalid-email":"Email ta thik moto likho — jemon: tomar@email.com",
-      "auth/missing-email":"Age email likho.",
-      "auth/missing-password":"Password dao.",
-      "auth/weak-password":"Password kompokkhe 6 character hote hobe.",
-      "auth/email-already-in-use":"Ei email-e account ache — Log In tab theke login koro.",
-      "auth/invalid-credential":"Email ba password bhul. Abar check kore dao, ba Forgot Password chap dao.",
-      "auth/wrong-password":"Password bhul hoyeche. Abar try koro ba Forgot Password chap dao.",
-      "auth/user-not-found":"Ei email-e account nai — Sign Up tab theke account banao.",
-      "auth/too-many-requests":"Onekbar bhul try hoyeche — kichukkhon pore abar try koro.",
-      "auth/network-request-failed":"Internet connection check koro, tarpor abar try koro.",
-      "auth/popup-closed-by-user":"Google login bondho kore diyecho — abar try koro.",
-      "auth/popup-blocked":"Google login popup atke geche — email diye login koro.",
-      "auth/operation-not-allowed":"Ei login system ekhon chalu nai — onno bhabe try koro."
+      "auth/invalid-email":"Enter a valid email — e.g. you@email.com",
+      "auth/missing-email":"Please enter your email.",
+      "auth/missing-password":"Please enter your password.",
+      "auth/weak-password":"Password must be at least 6 characters.",
+      "auth/email-already-in-use":"An account already exists with this email — log in from the Log In tab.",
+      "auth/invalid-credential":"Wrong email or password. Check and try again, or press Forgot Password.",
+      "auth/wrong-password":"Wrong password. Try again or press Forgot Password.",
+      "auth/user-not-found":"No account with this email — create one from the Sign Up tab.",
+      "auth/too-many-requests":"Too many failed attempts — please try again later.",
+      "auth/network-request-failed":"Check your internet connection, then try again.",
+      "auth/popup-closed-by-user":"Google login was closed — please try again.",
+      "auth/popup-blocked":"Google login popup was blocked — log in with email instead.",
+      "auth/operation-not-allowed":"This login method is not available right now — try another way."
     };
-    return map[code] || "Kichu ekta bhul hoyeche — abar try koro.";
+    return map[code] || "Something went wrong — please try again.";
   }
   function setAuthMode(mode){
     authMode=mode;
@@ -1813,13 +2108,13 @@
     $("login-row").style.display = login?"flex":"none";
     $("login-title").textContent = login?"Welcome Back":"Create Account";
     $("login-sub").textContent = login
-      ? "Login kore order / job shuru koro — fast delivery, privacy shoho."
-      : "Notun account banao, ajkei fast delivery shuru koro.";
+      ? "Log in to start ordering / working — fast delivery, with privacy."
+      : "Create a new account and start fast delivery today.";
     $("auth-submit").textContent = login?"Log In":"Sign Up";
     $("auth-pass").setAttribute("autocomplete", login?"current-password":"new-password");
     $("login-foot").innerHTML = login
-      ? 'Account nai? <button type="button" id="foot-switch">Create an account</button>'
-      : 'Account ache? <button type="button" id="foot-switch">Log In koro</button>';
+      ? 'Do not have an account? <button type="button" id="foot-switch">Create an account</button>'
+      : 'Already have an account? <button type="button" id="foot-switch">Log In</button>';
     $("foot-switch").addEventListener("click",function(){ setAuthMode(login?"signup":"login"); authMsg(""); });
     authMsg("");
   }
@@ -1834,8 +2129,8 @@
   });
   function validEmailPass(){
     var email=$("auth-email").value.trim(), pass=$("auth-pass").value;
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ authMsg("Email ta thik moto likho — jemon: tomar@email.com"); return null; }
-    if(pass.length<6){ authMsg("Password kompokkhe 6 character hote hobe."); return null; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ authMsg("Enter a valid email — e.g. you@email.com"); return null; }
+    if(pass.length<6){ authMsg("Password must be at least 6 characters."); return null; }
     return {email:email,pass:pass};
   }
   $("auth-submit").addEventListener("click",function(){
@@ -1848,11 +2143,11 @@
         ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION;
       auth.setPersistence(persistence).then(function(){
         return auth.signInWithEmailAndPassword(v.email,v.pass);
-      }).then(function(){ done("Welcome back! Login hoyeche 🎉"); }).catch(fail);
+      }).then(function(){ done("Welcome back! You are logged in 🎉"); }).catch(fail);
     } else {
-      if($("auth-pass2").value !== v.pass){ btn.disabled=false; authMsg("Dui password mile nai — ek-i password duibar dao."); return; }
+      if($("auth-pass2").value !== v.pass){ btn.disabled=false; authMsg("Passwords do not match — enter the same password twice."); return; }
       auth.createUserWithEmailAndPassword(v.email,v.pass)
-        .then(function(){ done("Account hoyeche, login-o hoye geche 🎉"); }).catch(fail);
+        .then(function(){ done("Account created and logged in 🎉"); }).catch(fail);
     }
   });
   ["auth-email","auth-pass","auth-pass2"].forEach(function(id){
@@ -1860,18 +2155,18 @@
   });
   $("auth-forgot").addEventListener("click",function(){
     var email=$("auth-email").value.trim();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ authMsg("Age upore tomar email likho, tarpor Forgot Password chap dao."); return; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ authMsg("Enter your email above first, then press Forgot Password."); return; }
     auth.sendPasswordResetEmail(email).then(function(){
-      authMsg("Password reset email pathano hoyeche — inbox check koro (spam-o dekho).", true);
+      authMsg("Password reset email sent — check your inbox (and spam).", true);
     }).catch(function(e){ authMsg(friendlyErr(e)); });
   });
   $("auth-google").addEventListener("click",function(){
     authMsg("");
     auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
-      .then(function(){ toast("Google login hoyeche 🎉"); })
+      .then(function(){ toast("Google login successful 🎉"); })
       .catch(function(e){ authMsg(friendlyErr(e)); });
   });
-  $("auth-logout").addEventListener("click",function(){ auth.signOut().then(function(){ toast("Logout hoyeche."); }); });
+  $("auth-logout").addEventListener("click",function(){ auth.signOut().then(function(){ toast("Logged out."); }); });
   setAuthMode("login");
   auth.onAuthStateChanged(function(user){
     currentUser = user;
@@ -1883,6 +2178,7 @@
       $("user-avatar").textContent = (label.charAt(0)||"👤").toUpperCase();
     }
     listenOrders();
+    listenRiderData();
     render(); renderPosts(); renderDiag();
   });
 

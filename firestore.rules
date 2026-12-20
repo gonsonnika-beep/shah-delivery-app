@@ -11,6 +11,12 @@ service cloud.firestore {
     function onlyChanged(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
+    function isApprovedRider() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/riders/$(request.auth.uid))
+        && get(/databases/$(database)/documents/riders/$(request.auth.uid)).data.approved == true
+        && get(/databases/$(database)/documents/riders/$(request.auth.uid)).data.paused != true;
+    }
 
     match /orders/{orderId} {
       // Read: admin, the customer who placed it, the assigned rider,
@@ -21,7 +27,7 @@ service cloud.firestore {
       allow read: if isAdmin()
         || (signedIn() && resource.data.customerUid == request.auth.uid)
         || (signedIn() && resource.data.riderUid == request.auth.uid)
-        || (signedIn() && resource.data.status == 1);
+        || (isApprovedRider() && resource.data.status == 1);
 
       // Create: signed-in customer creating own order, starting available.
       allow create: if signedIn()
@@ -35,7 +41,7 @@ service cloud.firestore {
       //  - rider accept: status 1 -> 2, sets own riderUid, nothing else
       //  - assigned rider: status 2 -> 3 -> 4 only
       allow update: if isAdmin()
-        || (signedIn()
+        || (isApprovedRider()
             && resource.data.status == 1
             && request.resource.data.status == 2
             && request.resource.data.riderUid == request.auth.uid
@@ -49,16 +55,43 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Store settings: sobai dekhte parbe, sudhu admin bodlate parbe.
+    // Store settings: public read, admin write.
     match /settings/store {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Admin posts (offer/announcement): sobai dekhte parbe, sudhu admin post/delete korte parbe.
+    // Admin posts: public read, admin write.
     match /posts/{postId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // Rider applications: anyone signed-in can apply for themselves;
+    // only admin can approve/reject (status change).
+    match /riderApplications/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.status == 'pending';
+      allow update: if isAdmin()
+        || (signedIn() && request.auth.uid == uid
+            && request.resource.data.status == 'pending'
+            && resource.data.status != 'approved');
+      allow delete: if isAdmin();
+    }
+
+    // Approved riders + live location.
+    // Read: signed-in (customer sees assigned rider pin; admin sees all).
+    // Write: admin manages approval/pause; rider updates only own
+    // location/online fields, never the approved/paused flags.
+    match /riders/{uid} {
+      allow read: if signedIn();
+      allow create: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn() && request.auth.uid == uid
+            && onlyChanged(['lat','lng','online','updatedAt','name','email']));
+      allow delete: if isAdmin();
     }
 
     // Everything else: no access.
