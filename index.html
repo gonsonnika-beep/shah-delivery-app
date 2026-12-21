@@ -332,6 +332,16 @@
   .ring::before{content:"";position:absolute;inset:6px;background:var(--surface);border-radius:50%}
   .ring span{position:relative;z-index:1}
   .call-btn{display:inline-flex;align-items:center;gap:8px;background:#25d366;color:#fff;font-weight:800;border-radius:999px;padding:10px 18px;text-decoration:none;font-size:14px}
+
+  /* ===== Auto-Accept (Rider) ===== */
+  .auto-accept-box{border:2px solid #245077;background:rgba(11,99,229,.12);border-radius:18px;padding:14px;margin:0 0 16px}
+  .auto-accept-box.on{border-color:#22c55e;background:rgba(34,197,94,.14)}
+  .auto-accept-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .auto-accept-head h3{margin:0;font-size:18px}
+  .auto-accept-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .auto-accept-grid label{font-size:12.5px;font-weight:800;color:#a9c2da}
+  .auto-accept-grid input{width:100%;margin-top:5px;padding:12px;border-radius:12px;border:1px solid #245077;font-size:16px}
+  #auto-accept-label{margin:8px 0 0}
   .rider-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.rider-tabs button{flex:1;min-width:120px;padding:13px 8px;border-radius:14px;border:2px solid #d7e3e0;background:#fff;font-weight:800;cursor:pointer}.rider-tabs button[aria-selected="true"]{background:#f97316;color:#fff;border-color:#f97316}.bank-card{background:linear-gradient(135deg,#0f2a5c,#1d6fb8);color:#fff;border-radius:20px;padding:20px}.bank-card input{background:#fff}.task-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:16px}
   .task-tabs button{border:0;background:transparent;border-radius:999px;padding:10px 2px;font-weight:800;font-size:13px;color:var(--muted);min-height:44px}
   .task-tabs button[aria-selected="true"]{background:#2b4c9b;color:#fff}
@@ -828,6 +838,27 @@ body.role-customer .map-mode button{padding:8px}
             <input type="checkbox" id="online-toggle" checked>
             <span class="track"></span>
           </label>
+        </div>
+        <div class="auto-accept-box" id="auto-accept-box">
+          <div class="auto-accept-head">
+            <div>
+              <h3>⚡ Auto-Accept</h3>
+              <p class="sub" id="auto-accept-label" style="margin:2px 0 0">OFF — new jobs wait for you to tap Accept.</p>
+            </div>
+            <label class="switch" aria-label="Auto-accept new jobs">
+              <input type="checkbox" id="auto-accept-toggle">
+              <span class="track"></span>
+            </label>
+          </div>
+          <div class="auto-accept-grid">
+            <label>Max distance (km)<br><small>0 = any distance</small>
+              <input type="number" id="auto-max-km" min="0" step="0.5" inputmode="decimal" placeholder="0">
+            </label>
+            <label>Minimum fare (AED)<br><small>0 = any fare</small>
+              <input type="number" id="auto-min-fare" min="0" step="1" inputmode="decimal" placeholder="0">
+            </label>
+          </div>
+          <p class="sub" style="margin:10px 0 0">When ON and you are Online, the first matching new job is accepted automatically with sound + vibration. One job at a time. Keep this app open.</p>
         </div>
         <h3>My Orders</h3>
         <p class="sub">Choose a tab: new jobs, running deliveries, delivered, or cancelled.</p>
@@ -1695,6 +1726,95 @@ body.role-customer .map-mode button{padding:8px}
   }
 
   function declinedJobs(){ try{ return JSON.parse(localStorage.getItem("dlv-declined")||"[]"); }catch(e){ return []; } }
+  /* ---- Auto-Accept (Rider) ---- */
+  var autoAcceptBusy=false, autoAcceptTried={}, autoAudioCtx=null;
+  function autoAcceptSettings(){
+    try{ var v=JSON.parse(localStorage.getItem("dlv-auto-accept")||"{}");
+      return {on:v.on===true, maxKm:Math.max(0,+v.maxKm||0), minFare:Math.max(0,+v.minFare||0)};
+    }catch(e){ return {on:false,maxKm:0,minFare:0}; }
+  }
+  function saveAutoAcceptSettings(v){ try{localStorage.setItem("dlv-auto-accept",JSON.stringify(v));}catch(e){} }
+  function syncAutoAcceptUi(){
+    var v=autoAcceptSettings(), t=$("auto-accept-toggle"), box=$("auto-accept-box"), lbl=$("auto-accept-label");
+    if(t && document.activeElement!==t) t.checked=v.on;
+    var mk=$("auto-max-km"), mf=$("auto-min-fare");
+    if(mk && document.activeElement!==mk) mk.value=v.maxKm||"";
+    if(mf && document.activeElement!==mf) mf.value=v.minFare||"";
+    if(box) box.classList.toggle("on", v.on);
+    if(lbl) lbl.textContent = !v.on ? "OFF — new jobs wait for you to tap Accept."
+      : (!currentUser ? "ON — log in first."
+      : (!isApprovedRider() ? "ON — waiting for admin approval."
+      : (!riderOnline ? "ON — turn Online ON to auto-accept."
+      : "🟢 ON — first matching new job will be accepted automatically.")));
+  }
+  function primeAutoAcceptSound(){
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(AC){ if(!autoAudioCtx) autoAudioCtx=new AC(); if(autoAudioCtx.state==="suspended") autoAudioCtx.resume(); }
+    }catch(e){}
+  }
+  function alertAutoAccepted(){
+    try{ if(navigator.vibrate) navigator.vibrate([250,120,250,120,400]); }catch(e){}
+    try{
+      primeAutoAcceptSound();
+      if(!autoAudioCtx) return;
+      [880,1175,1568].forEach(function(freq,i){
+        var o=autoAudioCtx.createOscillator(), g=autoAudioCtx.createGain();
+        o.type="sine"; o.frequency.value=freq;
+        var t0=autoAudioCtx.currentTime+i*0.18;
+        g.gain.setValueAtTime(0.0001,t0);
+        g.gain.exponentialRampToValueAtTime(0.25,t0+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001,t0+0.16);
+        o.connect(g); g.connect(autoAudioCtx.destination);
+        o.start(t0); o.stop(t0+0.18);
+      });
+    }catch(e){}
+  }
+  function autoJobDistanceKm(o){
+    /* Distance to pickup when GPS + pickup pin are known, else route km. */
+    if(liveState.lastLat!=null && liveState.lastLng!=null && o.pickLat!=null && o.pickLng!=null)
+      return haversineKm({lat:+liveState.lastLat,lng:+liveState.lastLng},{lat:+o.pickLat,lng:+o.pickLng});
+    return +o.km||0;
+  }
+  function maybeAutoAccept(){
+    var v=autoAcceptSettings();
+    syncAutoAcceptUi();
+    if(!v.on || autoAcceptBusy || !riderOnline || !currentUser || !isApprovedRider()) return;
+    var running=orders.some(function(o){ return o.riderUid===currentUser.uid && (o.status===2||o.status===3); });
+    if(running) return; /* one job at a time */
+    var declined=declinedJobs();
+    var cand=orders.filter(function(o){
+      return o.status===1 && o.customerUid!==currentUser.uid
+        && declined.indexOf(o.id)===-1 && !autoAcceptTried[o.docId]
+        && (v.maxKm<=0 || autoJobDistanceKm(o)<=v.maxKm)
+        && (v.minFare<=0 || (+o.price||0)>=v.minFare);
+    }).sort(function(a,b){ return (a.createdMs||0)-(b.createdMs||0); }); /* first / oldest job */
+    if(!cand.length) return;
+    var o=cand[0];
+    autoAcceptBusy=true; autoAcceptTried[o.docId]=true;
+    var ref=db.collection("orders").doc(o.docId), uid=currentUser.uid, email=currentUser.email||"";
+    db.runTransaction(function(tx){
+      return tx.get(ref).then(function(doc){
+        if(!doc.exists) throw new Error("Job no longer exists.");
+        var d=doc.data();
+        if(d.status!==1 || (d.riderUid && d.riderUid!==uid)) throw new Error("Another rider took this job.");
+        tx.update(ref,{status:2, riderUid:uid, riderEmail:email});
+      });
+    }).then(function(){
+      autoAcceptBusy=false;
+      bumpRiderStat("acc");
+      alertAutoAccepted();
+      riderTab="running";
+      toast("⚡ Auto-accepted " + o.id + " — go to pickup. You will earn " + (o.currency||cur()) + " " + Math.round(o.price*0.8) + ".");
+      render();
+    }).catch(function(e){
+      autoAcceptBusy=false;
+      toast("⚡ Auto-accept skipped " + o.id + ": " + e.message);
+      /* next render can try the next matching job */
+      setTimeout(function(){ maybeAutoAccept(); }, 800);
+    });
+  }
+
   function riderStats(){ try{ return JSON.parse(localStorage.getItem("dlv-rider-stats")||'{"acc":0,"dec":0}'); }catch(e){ return {acc:0,dec:0}; } }
   function acceptanceRate(){ var st=riderStats(), t=st.acc+st.dec; return t?Math.round(st.acc/t*100):100; }
   function bumpRiderStat(k){ var st=riderStats(); st[k]=(st[k]||0)+1; try{localStorage.setItem("dlv-rider-stats",JSON.stringify(st));}catch(e){} }
@@ -1854,6 +1974,9 @@ body.role-customer .map-mode button{padding:8px}
         return h + "</div>";
       }).join("");
     }
+    syncAutoAcceptUi();
+    /* Defer so render finishes; guarded inside (busy/tried/running). */
+    setTimeout(maybeAutoAccept, 60);
   }
 
   function renderDiag(){
@@ -2153,6 +2276,29 @@ body.role-customer .map-mode button{padding:8px}
     render();
     toast(riderOnline ? "You are online — jobs and live location are on." : "You are offline — live location sharing stopped.");
   });
+  (function initAutoAccept(){
+    var t=$("auto-accept-toggle"), mk=$("auto-max-km"), mf=$("auto-min-fare");
+    if(!t) return;
+    syncAutoAcceptUi();
+    t.addEventListener("change", function(){
+      var v=autoAcceptSettings(); v.on=this.checked;
+      v.maxKm=Math.max(0,+(mk&&mk.value)||0); v.minFare=Math.max(0,+(mf&&mf.value)||0);
+      saveAutoAcceptSettings(v);
+      if(v.on){ primeAutoAcceptSound(); try{ if(navigator.vibrate) navigator.vibrate(120); }catch(e){} }
+      syncAutoAcceptUi();
+      toast(v.on ? "⚡ Auto-Accept ON — first matching new job will be accepted automatically." : "Auto-Accept OFF.");
+      if(v.on) setTimeout(maybeAutoAccept, 80);
+    });
+    [mk,mf].forEach(function(inp){
+      if(!inp) return;
+      inp.addEventListener("change", function(){
+        var v=autoAcceptSettings();
+        v.maxKm=Math.max(0,+(mk&&mk.value)||0); v.minFare=Math.max(0,+(mf&&mf.value)||0);
+        saveAutoAcceptSettings(v); syncAutoAcceptUi();
+        if(v.on) setTimeout(maybeAutoAccept, 80);
+      });
+    });
+  })();
 
   /* ---- GitHub download + copy ---- */
   $("download-btn").addEventListener("click", function(){
