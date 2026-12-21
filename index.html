@@ -909,6 +909,18 @@ body.role-customer .map-mode button{padding:8px}
       </div>
       <div class="rev-card"><div class="lbl">💰 Total revenue (from delivered orders)</div><div class="big" id="admin-rev-big">AED 0</div><div class="small" id="admin-rev-small">No delivered orders yet</div></div>
       <div class="rev-card"><div class="lbl">💵 Payments — COD collected vs pending</div><div class="big" id="admin-pay-big">AED 0</div><div class="small" id="admin-pay-small">No payments yet</div></div>
+      <div class="rev-card"><div class="lbl">📅 Today summary — <span id="admin-today-date">today</span></div>
+        <div class="stat-row" style="margin:10px 0 0">
+          <div class="stat"><div class="v" id="admin-today-orders">0</div><div class="k">Today's orders</div></div>
+          <div class="stat"><div class="v" id="admin-today-done">0</div><div class="k">✅ Completed today</div></div>
+          <div class="stat"><div class="v" id="admin-today-cancelled">0</div><div class="k">❌ Cancelled today</div></div>
+        </div>
+        <div class="stat-row" style="margin:10px 0 0">
+          <div class="stat"><div class="v" id="admin-today-cod">AED 0</div><div class="k">💵 COD total today</div></div>
+          <div class="stat"><div class="v" id="admin-today-bank">AED 0</div><div class="k">🏦 Bank transfer total today</div></div>
+          <div class="stat"><div class="v" id="admin-today-collected">AED 0</div><div class="k">✅ Collected today</div></div>
+        </div>
+        <div class="small" id="admin-today-small" style="margin-top:10px">No orders today yet</div></div>
       <div class="chart-card"><h3>📈 This week's orders</h3><p class="sub" style="margin:0">Orders received each day</p><div class="chart" id="admin-chart"></div></div>
     <div class="stat-row">
       <div class="stat"><div class="v" id="admin-orders">0</div><div class="k">Total orders</div></div>
@@ -2028,6 +2040,29 @@ body.role-customer .map-mode button{padding:8px}
     $("admin-pay-small").textContent = "✅ Collected (all methods): " + cur() + " " + payCollectedAll +
       " · ⏳ Pending payment: " + cur() + " " + payPending +
       " (" + orders.filter(function(o){return o.status!==5 && !orderPaid(o);}).length + " orders)";
+
+    /* today summary (device local date = Shah's Dubai day) */
+    (function(){
+      var start=new Date(); start.setHours(0,0,0,0);
+      var todays=orders.filter(function(o){ return (o.createdMs||0)>=start.getTime(); });
+      var active=todays.filter(function(o){ return o.status!==5; });
+      function sum(list){ return list.reduce(function(s,o){ return s+(+orderAmount(o)||0); },0); }
+      var cod=active.filter(function(o){ return orderPayMethod(o)==="cod"; });
+      var bank=active.filter(function(o){ return orderPayMethod(o)==="bank"; });
+      var codPaid=sum(cod.filter(orderPaid)), bankPaid=sum(bank.filter(orderPaid));
+      $("admin-today-date").textContent=start.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+      $("admin-today-orders").textContent=todays.length;
+      $("admin-today-done").textContent=todays.filter(function(o){return o.status===4;}).length;
+      $("admin-today-cancelled").textContent=todays.filter(function(o){return o.status===5;}).length;
+      $("admin-today-cod").textContent=cur()+" "+sum(cod);
+      $("admin-today-bank").textContent=cur()+" "+sum(bank);
+      $("admin-today-collected").textContent=cur()+" "+(codPaid+bankPaid);
+      $("admin-today-small").textContent=todays.length
+        ? ("💵 COD: "+cod.length+" orders, "+cur()+" "+codPaid+" collected / "+cur()+" "+(sum(cod)-codPaid)+" pending"
+           +" · 🏦 Bank: "+bank.length+" orders, "+cur()+" "+bankPaid+" received / "+cur()+" "+(sum(bank)-bankPaid)+" pending"
+           +" · Completed counts today's orders delivered (status Delivered).")
+        : "No orders today yet";
+    })();
     /* weekly chart: last 7 days */
     var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], counts=[0,0,0,0,0,0,0], labels=[];
     for(var di=6; di>=0; di--){

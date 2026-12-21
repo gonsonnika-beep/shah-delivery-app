@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ciphra VPN — Stats Dashboard</title>
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#062e22;color:#eafff5}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 40px}
+h1{margin:6px 0 2px;font-size:28px}.sub{opacity:.85;margin:0 0 18px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card{background:#0b8a5f;border:1px solid #2fbf8f;border-radius:16px;padding:16px}
+.v{font-size:34px;font-weight:900}.k{opacity:.9;font-size:13px;margin-top:2px;line-height:1.4}
+.panel{background:#083d2d;border:1px solid #145c45;border-radius:16px;padding:16px;margin-top:14px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 44px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.bar{height:12px;background:#0b8a5f;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#7ef0c1}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid #145c45;text-align:right}
+td:first-child,th:first-child{text-align:left}
+button{background:#12c48b;color:#04301f;border:0;border-radius:99px;padding:10px 18px;font-weight:800;cursor:pointer}
+.note{font-size:13px;opacity:.85;line-height:1.6}
+#msg{font-weight:700;margin:12px 0}
+</style></head><body><div class="wrap">
+<h1>🛡️ Ciphra VPN — Stats</h1>
+<p class="sub">Anonymous counts only. No name, phone, email, IP address, location or device ID is stored — only daily totals.</p>
+<button id="refresh">⟳ Refresh</button> <span id="msg">Loading…</span>
+<div class="grid">
+ <div class="card"><div class="v" id="users">—</div><div class="k">👥 Users today<br>(counted once per day per phone, approximate)</div></div>
+ <div class="card"><div class="v" id="opens">—</div><div class="k">📱 App opens today</div></div>
+ <div class="card"><div class="v" id="connects">—</div><div class="k">🔌 Connects today</div></div>
+ <div class="card"><div class="v" id="top" style="font-size:24px">—</div><div class="k">🌍 Top selected country today</div></div>
+</div>
+<div class="panel"><h3 style="margin-top:0">🌍 Selected countries today</h3><div id="countries">—</div></div>
+<div class="panel"><h3 style="margin-top:0">📅 Last 7 days (UTC)</h3><div id="week">—</div></div>
+<p class="note">Privacy note: Ciphra VPN v7+ sends only three anonymous counter increments — app open, first open of the day, and connect with the selected country. Totals are stored per day in Firebase Firestore (<code>vpnStats</code>). Counts start when users install v7 and the Firestore rules for <code>vpnStats</code> are published. Anyone with this link can see these totals, so do not share it publicly if you want them private.</p>
+</div>
+<script>
+var KEY="AIzaSyCQyIfYR_n680C9Ns4uhmiqWMw9qDVFNz8";
+var NAMES={US:"🇺🇸 United States",AE:"🇦🇪 UAE",BD:"🇧🇩 Bangladesh",IN:"🇮🇳 India",PK:"🇵🇰 Pakistan",CA:"🇨🇦 Canada",AU:"🇦🇺 Australia",IT:"🇮🇹 Italy",ES:"🇪🇸 Spain",SE:"🇸🇪 Sweden",CH:"🇨🇭 Switzerland",PL:"🇵🇱 Poland",BR:"🇧🇷 Brazil",FR:"🇫🇷 France",NL:"🇳🇱 Netherlands",DE:"🇩🇪 Germany",JP:"🇯🇵 Japan",SG:"🇸🇬 Singapore",GB:"🇬🇧 United Kingdom",KR:"🇰🇷 South Korea",NO:"🇳🇴 Norway",RO:"🇷🇴 Romania",MY:"🇲🇾 Malaysia",ID:"🇮🇩 Indonesia",TR:"🇹🇷 Turkey"};
+function dayStr(d){return d.toISOString().slice(0,10);}
+function num(f){return f&&f.integerValue?parseInt(f.integerValue,10):0;}
+async function getDay(day){
+  var r=await fetch("https://firestore.googleapis.com/v1/projects/shah-delivery-app/databases/(default)/documents/vpnStats/"+day+"?key="+KEY);
+  if(r.status===404)return{day:day,fields:{}};
+  if(!r.ok)throw new Error("Firestore "+r.status);
+  var j=await r.json();return{day:day,fields:j.fields||{}};
+}
+async function load(){
+  var msg=document.getElementById("msg");msg.textContent="Loading…";
+  try{
+    var days=[];for(var i=0;i<7;i++){var d=new Date();d.setUTCDate(d.getUTCDate()-i);days.push(dayStr(d));}
+    var rows=await Promise.all(days.map(getDay));
+    var t=rows[0].fields;
+    document.getElementById("users").textContent=num(t.dailyUsers);
+    document.getElementById("opens").textContent=num(t.opens);
+    document.getElementById("connects").textContent=num(t.connects);
+    var cs=Object.keys(NAMES).map(function(c){return[c,num(t["c_"+c])];}).filter(function(x){return x[1]>0;}).sort(function(a,b){return b[1]-a[1];});
+    document.getElementById("top").textContent=cs.length?NAMES[cs[0][0]]+" ("+cs[0][1]+")":"No connects yet";
+    var max=cs.length?cs[0][1]:1;
+    document.getElementById("countries").innerHTML=cs.length?cs.map(function(x){
+      return '<div class="bar-row"><span>'+NAMES[x[0]]+'</span><span class="bar"><i style="width:'+Math.round(x[1]/max*100)+'%"></i></span><b>'+x[1]+'</b></div>';}).join("")
+      :"No country data yet today.";
+    document.getElementById("week").innerHTML="<table><tr><th>Day (UTC)</th><th>Users</th><th>Opens</th><th>Connects</th></tr>"+
+      rows.map(function(r){return "<tr><td>"+r.day+"</td><td>"+num(r.fields.dailyUsers)+"</td><td>"+num(r.fields.opens)+"</td><td>"+num(r.fields.connects)+"</td></tr>";}).join("")+"</table>";
+    msg.textContent="Updated "+new Date().toLocaleTimeString()+" · Today = "+days[0]+" (UTC)";
+  }catch(e){msg.textContent="⚠️ Could not load stats ("+e.message+"). If this is the first setup, publish the vpnStats Firestore rules first.";}
+}
+document.getElementById("refresh").onclick=load;load();
+</script></body></html>
