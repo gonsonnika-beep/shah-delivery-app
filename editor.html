@@ -1,0 +1,104 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shah Editor — Video Editor</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:system-ui,sans-serif}body{background:#0b0b12;color:#fff}
+header{padding:14px;background:#141422;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:20px}header span{color:#8b8ba7;font-size:12px}
+main{max-width:900px;margin:auto;padding:12px}
+#stage{background:#000;border-radius:14px;overflow:hidden;display:flex;justify-content:center}
+canvas{max-width:100%;max-height:62vh;background:#000}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button,.file{background:#23233a;color:#fff;border:0;padding:11px 14px;border-radius:10px;font-size:14px;cursor:pointer}
+button.on{background:#6c3df5}.big{background:#6c3df5;font-weight:700;flex:1}
+.panel{background:#141422;border-radius:14px;padding:14px;margin:10px 0}
+.panel h3{font-size:13px;color:#9a9ab5;margin-bottom:10px;text-transform:uppercase}
+label{font-size:13px;display:block;margin:8px 0 4px}input[type=range]{width:100%}
+input[type=text],select{width:100%;padding:11px;border-radius:9px;border:1px solid #333;background:#0b0b12;color:#fff}
+input[type=color]{width:56px;height:38px;border:0;background:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#msg{color:#ffd166;font-size:13px;min-height:18px;margin:6px 0}
+video,audio{display:none}
+</style></head><body>
+<header><div><b>✂️ Shah Editor</b><br><span>Free video editor</span></div><span id="dur"></span></header>
+<main>
+<div id="stage"><canvas id="cv" width="720" height="1280"></canvas></div>
+<div id="msg">Import a video to start.</div>
+<div class="row">
+<label class="file">📹 Import Video<input id="vin" type="file" accept="video/*" hidden></label>
+<label class="file">🎵 Add Music<input id="ain" type="file" accept="audio/*" hidden></label>
+<button id="play">▶ Play</button>
+</div>
+<div class="panel"><h3>Trim</h3>
+<label>Start: <span id="sv">0.0</span>s</label><input id="start" type="range" min="0" max="100" step="0.1" value="0">
+<label>End: <span id="ev">0.0</span>s</label><input id="end" type="range" min="0" max="100" step="0.1" value="100">
+<label>Preview position</label><input id="seek" type="range" min="0" max="100" step="0.1" value="0">
+</div>
+<div class="panel"><h3>Text</h3>
+<input id="txt" type="text" placeholder="Type text overlay...">
+<div class="grid"><div><label>Size</label><input id="tsize" type="range" min="24" max="120" value="56"></div>
+<div><label>Position</label><select id="tpos"><option value="0.88">Bottom</option><option value="0.5">Middle</option><option value="0.12">Top</option></select></div>
+<div><label>Color</label><input id="tcol" type="color" value="#ffffff"></div>
+<div><label>Background</label><select id="tbg"><option value="1">On</option><option value="0">Off</option></select></div></div>
+</div>
+<div class="panel"><h3>Filter & Speed</h3><div class="row" id="filters"></div>
+<label>Speed: <span id="spv">1.0</span>x</label><input id="speed" type="range" min="0.25" max="2" step="0.25" value="1">
+<div class="grid"><div><label>Video volume</label><input id="vvol" type="range" min="0" max="1" step="0.1" value="1"></div>
+<div><label>Music volume</label><input id="avol" type="range" min="0" max="1" step="0.1" value="0.7"></div></div>
+<label>Size / Ratio</label><select id="ratio"><option value="720x1280">9:16 Shorts / Reels</option><option value="1280x720">16:9 YouTube</option><option value="1080x1080">1:1 Square</option></select>
+</div>
+<div class="row"><button class="big" id="export">⬇ Export Video</button></div>
+<p style="color:#8b8ba7;font-size:12px">Export plays the trimmed part once and records it. Keep this tab open. Output is WebM (plays on phone/YouTube). All editing happens on your device — nothing is uploaded.</p>
+</main>
+<video id="v" playsinline crossorigin="anonymous"></video><audio id="a" loop></audio>
+<script>
+const $=id=>document.getElementById(id),v=$('v'),a=$('a'),cv=$('cv'),ctx=cv.getContext('2d');
+let filter='none',hasMusic=false,exporting=false;
+const filters=[['None','none'],['Vivid','saturate(1.8) contrast(1.1)'],['Warm','sepia(.4) saturate(1.4)'],['Cool','hue-rotate(15deg) saturate(1.2)'],['B&W','grayscale(1)'],['Bright','brightness(1.25)'],['Dark','brightness(.75) contrast(1.2)'],['Vintage','sepia(.7) contrast(.9) brightness(1.05)']];
+filters.forEach(([n,f],i)=>{let b=document.createElement('button');b.textContent=n;if(!i)b.className='on';b.onclick=()=>{filter=f;document.querySelectorAll('#filters button').forEach(x=>x.className='');b.className='on';draw()};$('filters').appendChild(b)});
+function msg(t){$('msg').textContent=t}
+function draw(){
+ ctx.filter=filter;ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
+ if(v.videoWidth){let s=Math.max(cv.width/v.videoWidth,cv.height/v.videoHeight),w=v.videoWidth*s,h=v.videoHeight*s;ctx.drawImage(v,(cv.width-w)/2,(cv.height-h)/2,w,h)}
+ ctx.filter='none';
+ let t=$('txt').value.trim();if(t){let fs=+$('tsize').value;ctx.font='bold '+fs+'px system-ui';ctx.textAlign='center';
+  let lines=[];let words=t.split(' '),line='';words.forEach(w=>{if(ctx.measureText(line+' '+w).width>cv.width-60){lines.push(line);line=w}else line=line?line+' '+w:w});lines.push(line);
+  let y=cv.height*+$('tpos').value-(lines.length-1)*fs*0.6;
+  lines.forEach((l,i)=>{let yy=y+i*fs*1.2;if($('tbg').value=='1'){let w=ctx.measureText(l).width;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(cv.width/2-w/2-14,yy-fs*.85,w+28,fs*1.15)}ctx.fillStyle=$('tcol').value;ctx.fillText(l,cv.width/2,yy)})}
+}
+function loop(){draw();if(!v.paused){$('seek').value=v.currentTime;
+ if(v.currentTime>=+$('end').value){if(exporting){}else{v.currentTime=+$('start').value}}}
+ requestAnimationFrame(loop)}loop();
+$('vin').onchange=e=>{let f=e.target.files[0];if(!f)return;v.src=URL.createObjectURL(f);v.onloadedmetadata=()=>{['start','end','seek'].forEach(id=>$(id).max=v.duration);$('end').value=v.duration;$('ev').textContent=v.duration.toFixed(1);$('dur').textContent=v.duration.toFixed(1)+'s';msg('Video loaded. Trim, add text/filter, then Export.');draw()}};
+$('ain').onchange=e=>{let f=e.target.files[0];if(!f)return;a.src=URL.createObjectURL(f);hasMusic=true;msg('Music added: '+f.name)};
+$('play').onclick=()=>{if(!v.src)return msg('Import a video first.');
+ if(v.paused){if(v.currentTime<+$('start').value||v.currentTime>=+$('end').value)v.currentTime=+$('start').value;v.playbackRate=+$('speed').value;v.volume=+$('vvol').value;v.play();if(hasMusic){a.volume=+$('avol').value;a.play()}$('play').textContent='⏸ Pause'}
+ else{v.pause();a.pause();$('play').textContent='▶ Play'}};
+v.onpause=()=>{if(!exporting)$('play').textContent='▶ Play'};
+$('start').oninput=e=>{$('sv').textContent=(+e.target.value).toFixed(1);v.currentTime=+e.target.value;draw()};
+$('end').oninput=e=>{$('ev').textContent=(+e.target.value).toFixed(1);v.currentTime=Math.max(0,+e.target.value-0.1);draw()};
+$('seek').oninput=e=>{v.currentTime=+e.target.value;draw()};
+$('speed').oninput=e=>{$('spv').textContent=(+e.target.value).toFixed(2).replace(/0$/,'');v.playbackRate=+e.target.value};
+['txt','tsize','tpos','tcol','tbg'].forEach(id=>$(id).oninput=draw);
+$('ratio').onchange=e=>{let[w,h]=e.target.value.split('x');cv.width=+w;cv.height=+h;draw()};
+$('export').onclick=async()=>{
+ if(!v.src)return msg('Import a video first.');if(exporting)return;
+ exporting=true;$('export').textContent='⏺ Recording... keep tab open';
+ let stream=cv.captureStream(30),tracks=[...stream.getVideoTracks()];
+ try{let ac=new AudioContext(),dest=ac.createMediaStreamDestination();
+  if(+$('vvol').value>0){let s=ac.createMediaElementSource(v);let g=ac.createGain();g.gain.value=+$('vvol').value;s.connect(g);g.connect(dest);g.connect(ac.destination)}
+  if(hasMusic){let s=ac.createMediaElementSource(a);let g=ac.createGain();g.gain.value=+$('avol').value;s.connect(g);g.connect(dest)}
+  tracks.push(...dest.stream.getAudioTracks())}catch(e){}
+ let mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')?'video/webm;codecs=vp9,opus':'video/webm';
+ let rec=new MediaRecorder(new MediaStream(tracks),{mimeType:mime,videoBitsPerSecond:8000000}),chunks=[];
+ rec.ondataavailable=e=>chunks.push(e.data);
+ rec.onstop=()=>{let url=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));
+  let l=document.createElement('a');l.href=url;l.download='shah-editor-video.webm';l.click();
+  exporting=false;$('export').textContent='⬇ Export Video';msg('✅ Export done! Video downloaded.');v.pause();a.pause()};
+ v.currentTime=+$('start').value;v.playbackRate=+$('speed').value;v.volume=1;
+ await new Promise(r=>v.onseeked=r);
+ rec.start(200);v.play();if(hasMusic){a.currentTime=0;a.play()}
+ let iv=setInterval(()=>{msg('⏺ Exporting '+Math.max(0,v.currentTime-+$('start').value).toFixed(1)+'s / '+((+$('end').value-+$('start').value)/+$('speed').value).toFixed(1)+'s');
+  if(v.currentTime>=+$('end').value||v.ended){clearInterval(iv);rec.stop()}},200);
+};
+draw();
+</script></body></html>
