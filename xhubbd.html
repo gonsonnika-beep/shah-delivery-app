@@ -78,10 +78,12 @@ body.locked header,body.locked .wrap,body.locked footer{display:none}
 <p class="muted" id="loginMsg"></p></div>
 <div id="pubBox" style="display:none">
 <p class="muted" id="who"></p>
-<select id="kind"><option value="post">📝 Post</option><option value="video">🎬 Video (YouTube / MP4 link)</option><option value="apk">📱 APK App (download link)</option></select>
+<select id="kind"><option value="post">📝 Post</option><option value="video">🎬 Video (upload file or link)</option><option value="apk">📱 APK App (download link)</option></select>
 <input id="title" placeholder="Title">
 <textarea id="text" rows="3" placeholder="Description"></textarea>
-<input id="url" placeholder="Video or APK download link (leave empty for a post)">
+<input id="url" placeholder="Video link (YouTube / MP4) or APK download link">
+<label class="muted" style="display:block;margin:8px 0">🎬 OR upload a video file directly (max 30 MB): <input id="videoFile" type="file" accept="video/*"></label>
+<p class="muted">For a video: choose a video file above OR paste a YouTube/MP4 link. One of the two is required — publishing a video with neither is blocked.</p>
 <input id="version" placeholder="Version (for APK, e.g. 1.0)">
 <label class="muted">Photo (optional): <input id="photo" type="file" accept="image/*"></label>
 <label class="muted" style="display:block;margin:8px 0"><input id="adult" type="checkbox" style="width:auto"> 🔞 Mark as 18+ (only shown after age confirmation)</label>
@@ -89,7 +91,7 @@ body.locked header,body.locked .wrap,body.locked footer{display:none}
 <div class="row"><button class="btn" id="publish" style="background:#9be815;color:#12240a">✅ Publish — everyone will see it</button>
 <button class="btn" id="logout">Logout</button></div>
 <p class="muted" id="pubMsg"></p>
-<p class="muted">Large video/APK files: upload to GitHub/YouTube first, then paste the link here. Photos upload directly.</p>
+<p class="muted">Video files up to 30 MB upload directly here. Bigger videos: upload to YouTube first, then paste the link. APK: paste the download link. Photos upload directly.</p>
 <hr style="border-color:#24402a;margin:18px 0">
 <h3>📩 Subscriber email list (<span id="subCount">0</span>)</h3>
 <p class="muted">Visitor emails appear here when they subscribe. After publishing a new post, tap “Notify” below to email all subscribers at once from your mail app. Automatic email needs a separate email service (e.g. Mailchimp/Brevo) — export the CSV to import there.</p>
@@ -135,7 +137,11 @@ var BUILTIN=[
 var items=[], tab="all", user=null;
 function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function isAdmin(){return user&&ADMIN.indexOf((user.email||"").toLowerCase())>=0}
-function ytId(u){var m=String(u||"").match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/);return m?m[1]:""}
+function ytId(u){u=String(u||"");
+ var m=u.match(/(?:youtube\.com\/(?:shorts\/|live\/|embed\/|v\/)|youtu\.be\/)([\w-]{6,})/);if(m)return m[1];
+ m=u.match(/youtube\.com\/watch\?[^#]*\bv=([\w-]{6,})/);return m?m[1]:""}
+function isDirectVideo(u){return /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(String(u||""))
+ ||/firebasestorage\.googleapis\.com|googlevideo\.com/i.test(String(u||""))}
 
 /* like + comment (public) */
 function slugKey(p){return p.docId||String(p.title||"item").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
@@ -179,7 +185,7 @@ function socialHtml(p){var k=slugKey(p),cs=commentsFor(p);
  return h}
 function ageConfirmed(){return lsGet("xhub_age_confirmed","")==="yes"}
 function card(p){
- if(p.adult&&!ageConfirmed()){
+ if(p.adult&&!ageConfirmed()&&!isAdmin()){
   return '<div class="card"><span class="badge">🔞 18+</span><h3>Age-restricted content</h3>'
    +'<div class="muted">Connect with Google and confirm you are 18 or older to view this item.</div>'
    +socialHtml(p)+'</div>'}
@@ -188,9 +194,15 @@ function card(p){
  if(p.image)h+='<img src="'+esc(p.image)+'" alt="">';
  h+='<h3>'+esc(p.title)+(p.version?' <small class="muted">v'+esc(p.version)+'</small>':'')+'</h3>';
  if(p.text)h+='<div class="muted">'+esc(p.text)+'</div>';
- if(p.kind==="video"&&p.url){var y=ytId(p.url);
-   h+=y?'<iframe src="https://www.youtube-nocookie.com/embed/'+y+'" allowfullscreen loading="lazy"></iframe>'
-        :'<video controls preload="metadata" src="'+esc(p.url)+'"></video>';}
+ if(p.kind==="video"){
+   if(p.fileId){h+='<div data-vwrap="'+esc(p.fileId)+'"><button class="dl" data-playfile="'+esc(p.fileId)
+     +'" data-mime="'+esc(p.mime||"video/mp4")+'" type="button" style="border:0;cursor:pointer">▶️ Play video</button>'
+     +'<p class="muted" data-vmsg="'+esc(p.fileId)+'"></p></div>'}
+   else if(p.url){var y=ytId(p.url);
+     h+=y?'<iframe src="https://www.youtube-nocookie.com/embed/'+y+'" allowfullscreen loading="lazy"></iframe>'
+       :isDirectVideo(p.url)?'<video controls preload="metadata" playsinline src="'+esc(p.url)+'"></video>'
+       :'<a class="dl" href="'+esc(p.url)+'" target="_blank" rel="noopener">▶️ Open video link</a>';}
+   else h+='<div class="muted">⚠️ No video file or link was added to this post. Admin: delete it and publish again with a video file or a YouTube/MP4 link.</div>';}
  if(p.kind==="apk"&&p.url)h+='<a class="dl" href="'+esc(p.url)+'">⬇️ Download APK</a>';
  if(p.kind==="post"&&p.url)h+='<a class="dl" href="'+esc(p.url)+'" target="_blank" rel="noopener">Open link</a>';
  h+=socialHtml(p);
@@ -273,22 +285,71 @@ document.getElementById("photo").onchange=function(){
    photoData=c.toDataURL("image/jpeg",0.72);
    document.getElementById("pubMsg").textContent="✅ Photo ready";};
   img.src=r.result};r.readAsDataURL(f)};
+function readChunkB64(blob){return new Promise(function(res,rej){
+ var r=new FileReader();
+ r.onload=function(){res(String(r.result).split(",")[1]||"")};
+ r.onerror=function(){rej(new Error("Could not read the video file"))};
+ r.readAsDataURL(blob)})}
+/* Direct video upload: file is split into ~450KB pieces stored as docs in
+   the posts collection (xhub:false, so they never show in the feed).
+   Current published rules already allow this: admin create, public read.
+   Firebase Storage is not enabled on this project, so it is not used. */
+function uploadVideoFile(file,msg){
+ var CH=450*1024,total=Math.ceil(file.size/CH);
+ var fileId="vf"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+ var idx=0;
+ function next(){
+  if(idx>=total)return Promise.resolve(fileId);
+  var part=file.slice(idx*CH,(idx+1)*CH),cur=idx;
+  return readChunkB64(part).then(function(b64){
+   return db.collection("posts").add({xhub:false,kind:"videochunk",type:"XHubBDChunk",
+    fileId:fileId,idx:cur,total:total,data:b64,authorEmail:user.email,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()})})
+  .then(function(){idx++;
+   msg.textContent="⏳ Uploading video... "+Math.round(idx/total*100)+"% ("+idx+"/"+total+") — do not close this page.";
+   return next()})}
+ return next()}
 document.getElementById("publish").onclick=function(){
  if(!isAdmin())return;
+ var msg=document.getElementById("pubMsg");
  var t=document.getElementById("title").value.trim();
- if(!t){document.getElementById("pubMsg").textContent="Enter a title first.";return}
+ if(!t){msg.textContent="⚠️ Enter a title first.";return}
  var kind=document.getElementById("kind").value;
- db.collection("posts").add({xhub:true,kind:kind,title:t,
-  text:document.getElementById("text").value.trim(),
-  url:document.getElementById("url").value.trim(),
-  version:document.getElementById("version").value.trim(),
-  type:"XHubBD",image:photoData,adult:document.getElementById("adult").checked,
-  createdAt:firebase.firestore.FieldValue.serverTimestamp(),
-  authorEmail:user.email})
+ var url=document.getElementById("url").value.trim();
+ if(url&&!/^https?:\/\//i.test(url))url="https://"+url;
+ var vf=document.getElementById("videoFile").files[0];
+ if(kind==="video"&&!vf&&!url){
+  msg.textContent="⚠️ No video added! Choose a video file above OR paste a YouTube/MP4 link, then tap Publish.";
+  document.getElementById("videoFile").scrollIntoView({behavior:"smooth",block:"center"});return}
+ if(kind==="apk"&&!url){msg.textContent="⚠️ Paste the APK download link first, then tap Publish.";return}
+ if(kind==="video"&&vf){
+  if(vf.size>30*1024*1024){msg.textContent="⚠️ Video is too big ("+Math.round(vf.size/1048576)
+    +" MB). Max 30 MB here — upload bigger videos to YouTube and paste the link.";return}
+  msg.textContent="⏳ Uploading video... 0% — do not close this page."}
+ var btn=document.getElementById("publish");btn.disabled=true;
+ var prep=(kind==="video"&&vf)?uploadVideoFile(vf,msg):Promise.resolve("");
+ prep.then(function(fileId){
+  return db.collection("posts").add({xhub:true,kind:kind,title:t,
+   text:document.getElementById("text").value.trim(),
+   url:fileId?"":url,fileId:fileId||"",
+   mime:vf?(vf.type||"video/mp4"):"",size:vf?vf.size:0,
+   version:document.getElementById("version").value.trim(),
+   type:"XHubBD",image:photoData,adult:document.getElementById("adult").checked,
+   createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+   authorEmail:user.email})})
  .then(function(){photoData="";document.getElementById("title").value="";
   document.getElementById("text").value="";document.getElementById("url").value="";
-  lastPublishedTitle=t;renderSubscribers();document.getElementById("pubMsg").textContent="✅ Published — everyone can see it! Tap the 📧 Notify button below to email subscribers.";})
- .catch(function(e){document.getElementById("pubMsg").textContent="❌ "+e.message})};
+  document.getElementById("videoFile").value="";
+  lastPublishedTitle=t;renderSubscribers();
+  tab=(kind==="post"||kind==="video"||kind==="apk")?kind:"all";
+  document.querySelectorAll(".tabs button[data-tab]").forEach(function(x){
+   x.classList.toggle("on",x.dataset.tab===tab)});
+  render();
+  msg.textContent="✅ Published — everyone can see it below! Tap the 📧 Notify button to email subscribers.";
+  document.getElementById("feed").scrollIntoView({behavior:"smooth"})})
+ .catch(function(e){msg.textContent="❌ Publish failed: "+e.message
+   +" — nothing was published. Check internet and try again."})
+ .then(function(){btn.disabled=false})};
 document.addEventListener("click",function(e){
  var lk=e.target.closest("[data-like]");
  if(lk){var k=lk.dataset.like,l=lsGet("xhub_likes",{});
@@ -321,8 +382,33 @@ document.addEventListener("click",function(e){
    .then(function(){commentsLoaded[k2]=false;loadRemoteComments(k2)})
    .catch(function(err){console.warn("comment sync:",err.code||err.message)});
   return}
+ var pf=e.target.closest("[data-playfile]");
+ if(pf){var fid=pf.dataset.playfile,mime=pf.dataset.mime||"video/mp4";
+  var wrap=document.querySelector('[data-vwrap="'+fid+'"]');
+  var vmsg=document.querySelector('[data-vmsg="'+fid+'"]');
+  pf.disabled=true;if(vmsg)vmsg.textContent="⏳ Loading video...";
+  db.collection("posts").where("fileId","==",fid).get().then(function(snap){
+   var chunks=snap.docs.map(function(d){return d.data()})
+    .filter(function(c){return c.kind==="videochunk"})
+    .sort(function(a,b){return a.idx-b.idx});
+   if(!chunks.length)throw new Error("video file not found");
+   var parts=chunks.map(function(c){
+    var bin=atob(c.data),arr=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return arr});
+   var blob=new Blob(parts,{type:mime});
+   wrap.innerHTML='<video controls autoplay playsinline src="'+URL.createObjectURL(blob)+'"></video>';
+  }).catch(function(err){pf.disabled=false;
+   if(vmsg)vmsg.textContent="❌ Video could not load: "+err.message+" — check internet and tap Play again."});
+  return}
  var d=e.target.closest("[data-del]");if(!d||!isAdmin())return;
- if(confirm("Delete this item?"))db.collection("posts").doc(d.dataset.del).delete();});
+ if(confirm("Delete this item?")){
+  var docId=d.dataset.del;
+  var it=items.filter(function(x){return x.docId===docId})[0];
+  db.collection("posts").doc(docId).delete();
+  if(it&&it.fileId)db.collection("posts").where("fileId","==",it.fileId).get()
+   .then(function(snap){snap.docs.forEach(function(c){
+     if(c.data().kind==="videochunk")c.ref.delete()})})
+   .catch(function(){})}});
 
 /* visitor email subscribe + admin list/notify */
 var subscribers=[], lastPublishedTitle="";
