@@ -35,9 +35,12 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 <div class="card" id="adminBox">
 <h3>🔐 Admin — sudhu Shah</h3>
 <div id="loginBox">
-<input id="email" type="email" placeholder="Admin email" autocomplete="username">
+<input id="email" type="email" placeholder="Admin email" autocomplete="username" value="arafi3366@gmail.com">
 <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
-<button class="btn" id="login">Login</button> <span class="muted" id="loginMsg"></span></div>
+<div class="row"><button class="btn" id="login" style="background:#9be815;color:#12240a">Login</button>
+<button class="btn" id="forgot" type="button">🔑 Forgot Password — reset email pathao</button></div>
+<p class="muted">Password mone na thakle uporer email thik ache kina dekhe “Forgot Password” chap dao. Gmail-e password reset link jabe (Spam folder-o check koro), link theke notun password set kore ekhane login koro.</p>
+<p class="muted" id="loginMsg"></p></div>
 <div id="pubBox" style="display:none">
 <p class="muted" id="who"></p>
 <select id="kind"><option value="post">📝 Post</option><option value="video">🎬 Video (YouTube / MP4 link)</option><option value="apk">📱 APK App (download link)</option></select>
@@ -127,9 +130,20 @@ auth.onAuthStateChanged(function(u){user=u;
  if(isAdmin())document.getElementById("who").textContent="✅ Login: "+user.email;
  render();});
 document.getElementById("login").onclick=function(){
+ var msg=document.getElementById("loginMsg");msg.textContent="Login hocche...";
  auth.signInWithEmailAndPassword(document.getElementById("email").value.trim(),
   document.getElementById("pass").value)
- .catch(function(e){document.getElementById("loginMsg").textContent="❌ "+e.message})};
+ .catch(function(e){msg.textContent="❌ Login holo na. Password vul hole niche “Forgot Password” chap diye reset email nao. ("+e.message+")"})};
+document.getElementById("forgot").onclick=function(){
+ var email=document.getElementById("email").value.trim();
+ var msg=document.getElementById("loginMsg");
+ if(!email||email.indexOf("@")<0){msg.textContent="⚠️ Age upore admin email lekho, tarpor Forgot Password chap dao.";return}
+ msg.textContent="Reset email pathano hocche...";
+ auth.sendPasswordResetEmail(email)
+ .then(function(){msg.textContent="✅ Password reset email pathano hoise: "+email+" — Gmail inbox (Spam/Promotions folder-o) check kore link theke notun password set koro, tarpor ekhane login koro."})
+ .catch(function(e){msg.textContent="❌ Reset email gelo na: "+e.message})};
+document.getElementById("pass").addEventListener("keydown",function(e){
+ if(e.key==="Enter")document.getElementById("login").click()});
 document.getElementById("logout").onclick=function(){auth.signOut()};
 var photoData="";
 document.getElementById("photo").onchange=function(){
