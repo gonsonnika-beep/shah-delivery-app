@@ -127,6 +127,26 @@ input,textarea,select{background:#101018;border-color:#2e2e3e}
 .gateCard{background:#14141d;border-color:#2e2e3e}
 .chatUser{background:#101018;border-color:#262635}
 body:not(.locked) .navConnect{display:none}
+/* First-visit 18+ warning (original XHubBD design): shown before the
+   Google-connect gate on a new device/browser. Returning connected
+   visitors and the ?admin page never see it again. */
+#adultWarning{position:fixed;inset:0;background:#050508;display:none;align-items:center;justify-content:center;z-index:80;padding:18px;overflow-y:auto}
+#adultWarning.open{display:flex}
+body.adult-warning-open{overflow:hidden}
+.adultCard{background:#15151e;border:1px solid #2b2b3a;border-radius:24px;padding:28px;max-width:680px;width:100%;box-shadow:0 24px 70px rgba(0,0,0,.65);margin:auto}
+.adultTop{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
+.adultTop .logo{font-size:34px}
+.adultLang{color:#c9c9d6;border:1px solid #343445;background:#20202c;border-radius:12px;padding:10px 14px;font-weight:700}
+.adultTitle{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.adultBadge{background:#123a52;color:#38bdf8;border-radius:8px;padding:5px 10px;font-weight:900}
+.adultCard h2{font-size:30px;margin:0;line-height:1.2}
+.adultCard p{color:#d7d7e3;font-size:17px;line-height:1.65}
+.adultStorage{background:#101018;border:1px solid #2b2b3a;border-radius:16px;padding:16px 18px;margin:20px 0;color:#b9b9c9;line-height:1.6}
+.adultEnter{width:100%;border:0;border-radius:14px;padding:17px 18px;background:#9be815;color:#12240a;font-size:18px;font-weight:900;cursor:pointer}
+.adultEssential,.adultLeave{width:100%;border:0;background:none;color:#d7d7e3;font-size:17px;font-weight:700;padding:15px;cursor:pointer}
+.adultLeave{color:#9b9bab}
+.adultFine{color:#8b8b9d!important;font-size:14px!important;text-align:center}
+@media(max-width:560px){#adultWarning{padding:10px;align-items:flex-start}.adultCard{padding:22px 18px;border-radius:20px}.adultCard h2{font-size:25px}.adultCard p{font-size:16px}.adultTop .logo{font-size:29px}}
 @media(max-width:560px){.cover{height:150px}.avatar{width:88px;height:88px;font-size:38px;margin-top:-44px}.profile h1{font-size:23px}.followBtn{padding:10px 14px}.stats{gap:14px;font-size:14px}}
 </style></head><body class="locked">
 <nav class="topnav"><div class="topnavIn"><div class="logo">XHub<span>BD</span></div>
@@ -159,6 +179,18 @@ body:not(.locked) .navConnect{display:none}
 <p class="muted">18+ content stays hidden unless you confirm you are 18 or older.</p>
 </div>
 </div></div>
+<div id="adultWarning" role="dialog" aria-modal="true" aria-labelledby="adultWarningTitle">
+<div class="adultCard">
+<div class="adultTop"><div class="logo">XHub<span>BD</span></div><div class="adultLang">🌐 English</div></div>
+<div class="adultTitle"><span class="adultBadge">18+</span><h2 id="adultWarningTitle">Adult Content Warning</h2></div>
+<p>Some posts and videos on XHubBD may be marked for adults (18+). If you are under 18, or under the legal age where you live, you may not enter this website or access age-restricted content.</p>
+<p>By choosing <b>Enter</b>, you confirm that you are at least 18 and of legal age where you live. Next, you will connect with Google before watching, downloading, liking, commenting or chatting.</p>
+<div class="adultStorage">🔒 XHubBD uses essential storage to remember your age confirmation, Google connection and site settings. Optional storage is not required to enter.</div>
+<button class="adultEnter" id="adultEnterAll" type="button">Enter — I am 18 or older</button>
+<button class="adultEssential" id="adultEnterEssential" type="button">Enter — essential storage only</button>
+<button class="adultLeave" id="adultLeave" type="button">Leave</button>
+<p class="adultFine">Both Enter options confirm that you are 18+ and accept the XHubBD site rules. They differ only in your optional-storage choice.</p>
+</div></div>
 <script>
 /* Already Google-connected on this device (flag saved at connect time):
    unlock immediately on refresh so the Google popup never flashes again.
@@ -170,16 +202,47 @@ body:not(.locked) .navConnect{display:none}
    document.getElementById("gateWait").style.display="none";return}
  var email=JSON.parse(localStorage.getItem("xhub_google_connected_email")||'""');
  var age=JSON.parse(localStorage.getItem("xhub_age_confirmed")||'""');
+ var warningEntered=JSON.parse(localStorage.getItem("xhub_adult_warning_entered")||'""');
  if(email&&age){document.body.classList.remove("locked");
    document.getElementById("gateWait").style.display="none"}
  else if(email){document.getElementById("gateWait").style.display="none";
    document.getElementById("gateStep1").style.display="none";
    document.getElementById("gateStepAge").style.display="block";
    document.getElementById("gate").classList.add("open")}
- /* no flag: public preview stays visible (SEO + visitors) while Firebase
-    restores any persisted session; the Google popup opens only when the
-    visitor taps Connect / a preview card, or after connecting for the
-    18+ question. */
+ else if(!warningEntered){
+   /* First visit on this device/browser: 18+ warning first, then the
+      existing Google-connect gate. The preview remains in the page for
+      search engines, but the warning covers it until Enter or Leave. */
+   document.getElementById("gateWait").style.display="none";
+   document.getElementById("adultWarning").classList.add("open");
+   document.body.classList.add("adult-warning-open");
+   setTimeout(function(){var b=document.getElementById("adultEnterAll");if(b)b.focus()},50)}
+ /* Returning visitor who already entered the warning: public preview
+    stays visible (SEO + visitors) while Firebase restores any persisted
+    session; the Google popup opens only when the visitor taps Connect /
+    a preview card, or after connecting for the 18+ question. */
+ function enterAdultWarning(choice){
+  try{
+   localStorage.setItem("xhub_adult_warning_entered",JSON.stringify("yes"));
+   localStorage.setItem("xhub_storage_choice",JSON.stringify(choice));
+   if(!JSON.parse(localStorage.getItem("xhub_age_confirmed")||'""'))
+     localStorage.setItem("xhub_age_confirmed",JSON.stringify("yes"));
+  }catch(e){}
+  document.getElementById("adultWarning").classList.remove("open");
+  document.body.classList.remove("adult-warning-open");
+  var nowEmail="",nowAge="";
+  try{nowEmail=JSON.parse(localStorage.getItem("xhub_google_connected_email")||'""');
+      nowAge=JSON.parse(localStorage.getItem("xhub_age_confirmed")||'""')}catch(e){}
+  document.getElementById("gateWait").style.display="none";
+  if(nowEmail&&nowAge){document.body.classList.remove("locked");
+    document.getElementById("gate").classList.remove("open");return}
+  document.body.classList.add("locked");
+  document.getElementById("gateStep1").style.display=nowEmail?"none":"block";
+  document.getElementById("gateStepAge").style.display=nowEmail?"block":"none";
+  document.getElementById("gate").classList.add("open")}
+ document.getElementById("adultEnterAll").onclick=function(){enterAdultWarning("all")};
+ document.getElementById("adultEnterEssential").onclick=function(){enterAdultWarning("essential")};
+ document.getElementById("adultLeave").onclick=function(){location.replace("about:blank")};
 }catch(e){}})();
 </script>
 <div class="wrap">
