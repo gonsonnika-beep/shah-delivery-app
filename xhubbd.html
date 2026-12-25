@@ -17,7 +17,9 @@ input,textarea,select{width:100%;padding:13px;border-radius:12px;border:1px soli
 .card img{width:100%;border-radius:12px;max-height:420px;object-fit:cover}
 .card h3{margin:8px 0 4px;font-size:20px}.muted{color:#9db89d;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .badge{display:inline-block;background:#9be815;color:#12240a;font-weight:900;border-radius:99px;padding:3px 11px;font-size:12px}
-.dl{display:inline-block;background:#9be815;color:#12240a;font-weight:900;text-decoration:none;border-radius:12px;padding:13px 20px;margin-top:10px}
+.dl{display:inline-block;background:#9be815;color:#12240a;font-weight:900;text-decoration:none;border-radius:12px;padding:13px 20px;margin-top:10px;border:0;cursor:pointer;font:inherit}
+.dl:disabled{opacity:.55;cursor:wait}
+.vbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 video,iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
 .ad{border:1px dashed #3a5a3e;border-radius:14px;padding:18px;text-align:center;color:#7d9a7d;margin:18px 0}
 #adminBox{display:none}.row{display:flex;gap:8px;flex-wrap:wrap}.del{background:#7a1f1f!important}
@@ -142,6 +144,71 @@ function ytId(u){u=String(u||"");
  m=u.match(/youtube\.com\/watch\?[^#]*\bv=([\w-]{6,})/);return m?m[1]:""}
 function isDirectVideo(u){return /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(String(u||""))
  ||/firebasestorage\.googleapis\.com|googlevideo\.com/i.test(String(u||""))}
+/* video download: uploaded (chunk) + direct-link videos download as a file;
+   YouTube videos open on YouTube (no direct file to download here) */
+function videoExt(mime,url){
+ var m=String(url||"").match(/\.(mp4|webm|mov|m4v|3gp)(\?|#|$)/i);if(m)return m[1].toLowerCase();
+ mime=String(mime||"").toLowerCase();
+ if(mime.indexOf("webm")>=0)return"webm";
+ if(mime.indexOf("quicktime")>=0)return"mov";
+ if(mime.indexOf("3gpp")>=0)return"3gp";
+ return"mp4"}
+function videoFileName(title,mime,url){
+ var base=String(title||"xhubbd-video").replace(/[\\/:*?"<>|]+/g," ")
+  .replace(/\s+/g," ").trim().slice(0,80)||"xhubbd-video";
+ return base+"."+videoExt(mime,url)}
+function triggerDownload(blob,name){
+ var a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
+function loadChunkBlob(fid,mime){
+ return db.collection("posts").where("fileId","==",fid).get().then(function(snap){
+  var chunks=snap.docs.map(function(d){return d.data()})
+   .filter(function(c){return c.kind==="videochunk"})
+   .sort(function(a,b){return a.idx-b.idx});
+  if(!chunks.length)throw new Error("video file not found");
+  var parts=chunks.map(function(c){
+   var bin=atob(c.data),arr=new Uint8Array(bin.length);
+   for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return arr});
+  return new Blob(parts,{type:mime||"video/mp4"})})}
+function downloadChunkVideo(btn){
+ var fid=btn.dataset.dlfile,mime=btn.dataset.mime||"video/mp4";
+ var vmsg=document.querySelector('[data-vmsg="'+fid+'"]');
+ btn.disabled=true;if(vmsg)vmsg.textContent="⏳ Preparing download...";
+ loadChunkBlob(fid,mime).then(function(blob){
+  triggerDownload(blob,videoFileName(btn.dataset.title,mime,""));
+  if(vmsg)vmsg.textContent="✅ Download started — check your Downloads folder.";
+ }).catch(function(err){
+  if(vmsg)vmsg.textContent="❌ Download failed: "+err.message+" — check internet and tap Download again.";
+ }).then(function(){btn.disabled=false})}
+function downloadDirectVideo(btn){
+ var url=btn.dataset.dlurl;
+ var wrap=btn.closest("[data-dlwrap]");
+ var msg=wrap?wrap.querySelector("[data-dlmsg]"):null;
+ btn.disabled=true;if(msg)msg.textContent="⏳ Preparing download...";
+ fetch(url).then(function(r){
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  var total=parseInt(r.headers.get("content-length")||"0",10);
+  if(r.body&&r.body.getReader){
+   var reader=r.body.getReader(),parts=[],got=0;
+   function pump(){return reader.read().then(function(res){
+    if(res.done)return new Blob(parts,{type:r.headers.get("content-type")||"video/mp4"});
+    parts.push(res.value);got+=res.value.length;
+    if(msg)msg.textContent=total?"⏳ Downloading... "+Math.min(100,Math.round(got/total*100))+"%"
+     :"⏳ Downloading... "+Math.round(got/1048576*10)/10+" MB";
+    return pump()})}
+   return pump()}
+  return r.blob();
+ }).then(function(blob){
+  triggerDownload(blob,videoFileName(btn.dataset.title,blob.type,url));
+  if(msg)msg.textContent="✅ Download started — check your Downloads folder.";
+ }).catch(function(err){
+  /* cross-origin files can block fetch — fall back to opening the link */
+  if(msg)msg.textContent="⚠️ Direct download was blocked ("+err.message+") — opening the video link instead. Long-press the video there to save it.";
+  var a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";
+  document.body.appendChild(a);a.click();a.remove();
+ }).then(function(){btn.disabled=false})}
 
 /* like + comment (public) */
 function slugKey(p){return p.docId||String(p.title||"item").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
@@ -195,13 +262,22 @@ function card(p){
  h+='<h3>'+esc(p.title)+(p.version?' <small class="muted">v'+esc(p.version)+'</small>':'')+'</h3>';
  if(p.text)h+='<div class="muted">'+esc(p.text)+'</div>';
  if(p.kind==="video"){
-   if(p.fileId){h+='<div data-vwrap="'+esc(p.fileId)+'"><button class="dl" data-playfile="'+esc(p.fileId)
-     +'" data-mime="'+esc(p.mime||"video/mp4")+'" type="button" style="border:0;cursor:pointer">▶️ Play video</button>'
+   if(p.fileId){h+='<div data-vwrap="'+esc(p.fileId)+'"><div data-vstage="'+esc(p.fileId)+'"></div>'
+     +'<div class="vbtns"><button class="dl" data-playfile="'+esc(p.fileId)
+     +'" data-mime="'+esc(p.mime||"video/mp4")+'" type="button">▶️ Play video</button>'
+     +'<button class="dl" data-dlfile="'+esc(p.fileId)+'" data-mime="'+esc(p.mime||"video/mp4")
+     +'" data-title="'+esc(p.title||"xhubbd-video")+'" type="button">⬇️ Download video</button></div>'
      +'<p class="muted" data-vmsg="'+esc(p.fileId)+'"></p></div>'}
    else if(p.url){var y=ytId(p.url);
      h+=y?'<iframe src="https://www.youtube-nocookie.com/embed/'+y+'" allowfullscreen loading="lazy"></iframe>'
-       :isDirectVideo(p.url)?'<video controls preload="metadata" playsinline src="'+esc(p.url)+'"></video>'
-       :'<a class="dl" href="'+esc(p.url)+'" target="_blank" rel="noopener">▶️ Open video link</a>';}
+        +'<div class="vbtns"><a class="dl" href="'+esc(p.url)+'" target="_blank" rel="noopener">⬇️ Open on YouTube</a></div>'
+        +'<p class="muted">YouTube videos download from the YouTube app/site — tap above to open it there.</p>'
+       :isDirectVideo(p.url)?'<div data-dlwrap="1"><video controls preload="metadata" playsinline src="'+esc(p.url)+'"></video>'
+        +'<div class="vbtns"><button class="dl" data-dlurl="'+esc(p.url)+'" data-title="'
+        +esc(p.title||"xhubbd-video")+'" type="button">⬇️ Download video</button></div>'
+        +'<p class="muted" data-dlmsg="1"></p></div>'
+       :'<div class="vbtns"><a class="dl" href="'+esc(p.url)+'" target="_blank" rel="noopener">▶️ Open video link</a>'
+        +'<a class="dl" href="'+esc(p.url)+'" target="_blank" rel="noopener" download>⬇️ Download video</a></div>';}
    else h+='<div class="muted">⚠️ No video file or link was added to this post. Admin: delete it and publish again with a video file or a YouTube/MP4 link.</div>';}
  if(p.kind==="apk"&&p.url)h+='<a class="dl" href="'+esc(p.url)+'">⬇️ Download APK</a>';
  if(p.kind==="post"&&p.url)h+='<a class="dl" href="'+esc(p.url)+'" target="_blank" rel="noopener">Open link</a>';
@@ -382,21 +458,19 @@ document.addEventListener("click",function(e){
    .then(function(){commentsLoaded[k2]=false;loadRemoteComments(k2)})
    .catch(function(err){console.warn("comment sync:",err.code||err.message)});
   return}
+ var df=e.target.closest("[data-dlfile]");
+ if(df){downloadChunkVideo(df);return}
+ var du=e.target.closest("[data-dlurl]");
+ if(du){downloadDirectVideo(du);return}
  var pf=e.target.closest("[data-playfile]");
  if(pf){var fid=pf.dataset.playfile,mime=pf.dataset.mime||"video/mp4";
-  var wrap=document.querySelector('[data-vwrap="'+fid+'"]');
+  var stage=document.querySelector('[data-vstage="'+fid+'"]');
   var vmsg=document.querySelector('[data-vmsg="'+fid+'"]');
   pf.disabled=true;if(vmsg)vmsg.textContent="⏳ Loading video...";
-  db.collection("posts").where("fileId","==",fid).get().then(function(snap){
-   var chunks=snap.docs.map(function(d){return d.data()})
-    .filter(function(c){return c.kind==="videochunk"})
-    .sort(function(a,b){return a.idx-b.idx});
-   if(!chunks.length)throw new Error("video file not found");
-   var parts=chunks.map(function(c){
-    var bin=atob(c.data),arr=new Uint8Array(bin.length);
-    for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return arr});
-   var blob=new Blob(parts,{type:mime});
-   wrap.innerHTML='<video controls autoplay playsinline src="'+URL.createObjectURL(blob)+'"></video>';
+  loadChunkBlob(fid,mime).then(function(blob){
+   /* only the stage is replaced — the Download button below stays */
+   stage.innerHTML='<video controls autoplay playsinline src="'+URL.createObjectURL(blob)+'"></video>';
+   pf.style.display="none";if(vmsg)vmsg.textContent="";
   }).catch(function(err){pf.disabled=false;
    if(vmsg)vmsg.textContent="❌ Video could not load: "+err.message+" — check internet and tap Play again."});
   return}
