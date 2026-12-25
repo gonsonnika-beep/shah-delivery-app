@@ -22,6 +22,12 @@ video,iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background
 .ad{border:1px dashed #3a5a3e;border-radius:14px;padding:18px;text-align:center;color:#7d9a7d;margin:18px 0}
 #adminBox{display:none}.row{display:flex;gap:8px;flex-wrap:wrap}.del{background:#7a1f1f!important}
 footer{text-align:center;color:#7d9a7d;padding:24px}
+.social{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;border-top:1px solid #24402a;padding-top:12px}
+.social button{background:#1a2a1c;color:#eef5ee;border:1px solid #2e4a30;border-radius:99px;padding:9px 16px;font-weight:700;cursor:pointer;font-size:15px}
+.social button.liked{background:#9be815;color:#12240a;border-color:#9be815}
+.cbox{display:none;margin-top:10px}.cbox.open{display:block}
+.comment{background:#0f1c11;border:1px solid #24402a;border-radius:12px;padding:10px 12px;margin:8px 0}
+.comment b{color:#9be815}.comment small{color:#7d9a7d}
 </style></head><body>
 <header><div class="logo">XHub<span>BD</span></div>
 <div class="sub">xhubbd.com · Posts · Videos · Apps — by Shah Shakil Ahmed</div></header>
@@ -30,7 +36,7 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 <div class="tabs">
 <button data-tab="all" class="on">All</button><button data-tab="post">📝 Posts</button>
 <button data-tab="video">🎬 Videos</button><button data-tab="apk">📱 Apps (APK)</button>
-<button id="adminBtn" style="margin-left:auto">🔐 Admin</button></div>
+</div>
 
 <div class="card" id="adminBox">
 <h3>🔐 Admin — sudhu Shah</h3>
@@ -58,11 +64,11 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 <p class="muted">Boro video/APK file: age GitHub/YouTube-e upload kore link-ta ekhane paste koro. Photo direct upload hobe.</p>
 </div></div>
 
-<div class="ad">Advertisement<br><small>Ad slot — AdSense approval hole ekhane real ad cholbe</small></div>
+<div class="ad" data-ad-slot="top">📢 Advertisement — Ad ON<br><small>AdSense approval hole ekhane real ad cholbe</small></div>
 <div id="feed"><p class="muted">Loading...</p></div>
-<div class="ad">Advertisement</div>
+<div class="ad" data-ad-slot="bottom">📢 Advertisement — Ad ON<br><small>AdSense approval hole ekhane real ad cholbe</small></div>
 </div>
-<footer>XHubBD © Shah Shakil Ahmed · Public page — sobai dekhte parbe, edit sudhu Admin</footer>
+<footer>XHubBD © Shah Shakil Ahmed · Public page — sobai dekhte parbe, like/comment korte parbe</footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -90,6 +96,41 @@ var items=[], tab="all", user=null;
 function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function isAdmin(){return user&&ADMIN.indexOf((user.email||"").toLowerCase())>=0}
 function ytId(u){var m=String(u||"").match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/);return m?m[1]:""}
+
+/* like + comment (public) */
+function slugKey(p){return p.docId||String(p.title||"item").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
+function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var remoteLikes={}, remoteComments={}, commentsLoaded={};
+db.collection("xhubSocial").onSnapshot(function(snap){
+ snap.docs.forEach(function(d){remoteLikes[d.id]=d.data().likes||0});render();
+},function(e){console.warn("xhubSocial likes:",e.code||e.message)});
+function likeCount(p){var k=slugKey(p),l=lsGet("xhub_likes",{});
+ return Math.max(remoteLikes[k]||0,(l[k]&&l[k].count)||0)}
+function isLiked(p){var l=lsGet("xhub_likes",{});return !!(l[slugKey(p)]&&l[slugKey(p)].liked)}
+function commentsFor(p){var k=slugKey(p),local=lsGet("xhub_comments",{})[k]||[];
+ var remote=remoteComments[k]||[];var seen={},out=[];
+ remote.concat(local).forEach(function(c){var id=(c.name||"")+"|"+(c.text||"")+"|"+(c.ts||"");
+  if(!seen[id]){seen[id]=1;out.push(c)}});
+ return out.sort(function(a,b){return (a.ts||0)-(b.ts||0)})}
+function loadRemoteComments(k){
+ if(commentsLoaded[k])return;commentsLoaded[k]=true;
+ db.collection("xhubSocial").doc(k).collection("comments").orderBy("ts","asc").limit(100).get()
+ .then(function(snap){remoteComments[k]=snap.docs.map(function(d){return d.data()});render()})
+ .catch(function(e){console.warn("xhubSocial comments:",e.code||e.message)})}
+function socialHtml(p){var k=slugKey(p),cs=commentsFor(p);
+ var h='<div class="social"><button data-like="'+esc(k)+'" class="'+(isLiked(p)?"liked":"")+'">'
+  +(isLiked(p)?"❤️":"🤍")+' Like · '+likeCount(p)+'</button>'
+  +'<button data-ctoggle="'+esc(k)+'">💬 Comment · '+cs.length+'</button></div>';
+ h+='<div class="cbox" id="cbox-'+esc(k)+'"><div id="clist-'+esc(k)+'">'
+  +(cs.length?cs.map(function(c){return '<div class="comment"><b>'+esc(c.name||"Guest")+'</b> '
+    +'<small>'+(c.ts?new Date(c.ts).toLocaleDateString():"")+'</small><div>'+esc(c.text)+'</div></div>'}).join("")
+   :'<p class="muted">Ekhono comment nai — prothom comment koro!</p>')
+  +'</div><input data-cname="'+esc(k)+'" placeholder="Tomar naam (optional)" maxlength="40">'
+  +'<input data-ctext="'+esc(k)+'" placeholder="Comment lekho..." maxlength="500">'
+  +'<button class="btn" data-csend="'+esc(k)+'" style="background:#9be815;color:#12240a">💬 Comment pathao</button>'
+  +'<p class="muted" data-cmsg="'+esc(k)+'"></p></div>';
+ return h}
 function card(p){
  var h='<div class="card"><span class="badge">'+(p.kind==="video"?"🎬 VIDEO":p.kind==="apk"?"📱 APK APP":"📝 POST")+'</span>';
  if(p.image)h+='<img src="'+esc(p.image)+'" alt="">';
@@ -100,6 +141,7 @@ function card(p){
         :'<video controls preload="metadata" src="'+esc(p.url)+'"></video>';}
  if(p.kind==="apk"&&p.url)h+='<a class="dl" href="'+esc(p.url)+'">⬇️ Download APK</a>';
  if(p.kind==="post"&&p.url)h+='<a class="dl" href="'+esc(p.url)+'" target="_blank" rel="noopener">Open link</a>';
+ h+=socialHtml(p);
  if(isAdmin()&&p.docId)h+='<div style="margin-top:10px"><button class="btn del" data-del="'+p.docId+'">🗑️ Delete</button></div>';
  return h+'</div>';
 }
@@ -107,7 +149,8 @@ function render(){
  var q=document.getElementById("q").value.toLowerCase();
  var all=items.concat(BUILTIN).filter(function(p){
    return (tab==="all"||p.kind===tab)&&(!q||(p.title+" "+p.text).toLowerCase().indexOf(q)>=0)});
- document.getElementById("feed").innerHTML=all.length?all.map(card).join("")
+ document.getElementById("feed").innerHTML=all.length?all.map(function(p,i){
+   return card(p)+((i+1)%3===0&&i<all.length-1?'<div class="ad" data-ad-slot="feed">📢 Advertisement — Ad ON</div>':"")}).join("")
   :'<div class="card muted">Ekhono kichu nai. Admin publish korle ekhane dekhabe.</div>';
 }
 document.querySelectorAll(".tabs button[data-tab]").forEach(function(b){b.onclick=function(){
@@ -124,8 +167,8 @@ db.collection("posts").onSnapshot(function(snap){
 render();
 /* admin */
 var ab=document.getElementById("adminBox");
-document.getElementById("adminBtn").onclick=function(){ab.style.display=ab.style.display==="block"?"none":"block"};
-if(location.search.indexOf("admin")>=0)ab.style.display="block";
+/* Admin sudhu ?admin link-e — public page-e admin option nai */
+if(new URLSearchParams(location.search).has("admin"))ab.style.display="block";
 auth.onAuthStateChanged(function(u){user=u;
  document.getElementById("loginBox").style.display=isAdmin()?"none":"block";
  document.getElementById("pubBox").style.display=isAdmin()?"block":"none";
@@ -188,6 +231,37 @@ document.getElementById("publish").onclick=function(){
   document.getElementById("pubMsg").textContent="✅ Publish hoise — sobai dekhte parbe!";})
  .catch(function(e){document.getElementById("pubMsg").textContent="❌ "+e.message})};
 document.addEventListener("click",function(e){
+ var lk=e.target.closest("[data-like]");
+ if(lk){var k=lk.dataset.like,l=lsGet("xhub_likes",{});
+  var cur=l[k]||{count:remoteLikes[k]||0,liked:false};
+  cur.liked=!cur.liked;cur.count=Math.max(0,(Math.max(cur.count,remoteLikes[k]||0))+(cur.liked?1:-1));
+  l[k]=cur;lsSet("xhub_likes",l);render();
+  /* Firestore-eo pathano try — rules allow hole sobar kache count jabe */
+  var ref=db.collection("xhubSocial").doc(k);
+  ref.set({likes:firebase.firestore.FieldValue.increment(cur.liked?1:-1),
+    updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
+   .catch(function(err){console.warn("like sync:",err.code||err.message)});
+  return}
+ var tg=e.target.closest("[data-ctoggle]");
+ if(tg){var box=document.getElementById("cbox-"+tg.dataset.ctoggle);
+  if(box)box.classList.toggle("open");loadRemoteComments(tg.dataset.ctoggle);return}
+ var cs=e.target.closest("[data-csend]");
+ if(cs){var k2=cs.dataset.csend;
+  var nameEl=document.querySelector('[data-cname="'+k2+'"]');
+  var textEl=document.querySelector('[data-ctext="'+k2+'"]');
+  var msgEl=document.querySelector('[data-cmsg="'+k2+'"]');
+  var text=(textEl.value||"").trim();
+  if(!text){msgEl.textContent="⚠️ Age comment lekho.";return}
+  var comment={name:(nameEl.value||"").trim()||"Guest",text:text.slice(0,500),ts:Date.now()};
+  var all=lsGet("xhub_comments",{});all[k2]=(all[k2]||[]).concat([comment]);
+  lsSet("xhub_comments",all);render();
+  var box2=document.getElementById("cbox-"+k2);if(box2)box2.classList.add("open");
+  var msg2=document.querySelector('[data-cmsg="'+k2+'"]');
+  if(msg2)msg2.textContent="✅ Comment hoise!";
+  db.collection("xhubSocial").doc(k2).collection("comments").add(comment)
+   .then(function(){commentsLoaded[k2]=false;loadRemoteComments(k2)})
+   .catch(function(err){console.warn("comment sync:",err.code||err.message)});
+  return}
  var d=e.target.closest("[data-del]");if(!d||!isAdmin())return;
  if(confirm("Delete korba?"))db.collection("posts").doc(d.dataset.del).delete();});
 </script></body></html>

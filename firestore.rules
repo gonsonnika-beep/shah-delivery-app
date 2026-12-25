@@ -125,6 +125,33 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // XHubBD public like/comment: anyone can like (+1/-1 only) and comment
+    // (name/text/ts, size-limited). Admin can delete/moderate.
+    // NOTE: must be published in Firebase Console to take effect live.
+    match /xhubSocial/{itemId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['likes','updatedAt'])
+        && request.resource.data.likes == 1;
+      allow update: if onlyChanged(['likes','updatedAt'])
+        && (request.resource.data.likes == resource.data.get('likes',0) + 1
+            || request.resource.data.likes == resource.data.get('likes',0) - 1)
+        && request.resource.data.likes >= 0;
+      allow delete: if isAdmin();
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if request.resource.data.keys().hasOnly(['name','text','ts'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 40
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.ts is int;
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
     // Everything else: no access.
     match /{document=**} {
       allow read, write: if false;
