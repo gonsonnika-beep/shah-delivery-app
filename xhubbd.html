@@ -114,12 +114,12 @@ body.locked header,body.locked .wrap,body.locked footer{display:none}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-firebase.initializeApp({apiKey: "AIzaSyCQyIfYR_n680C9Ns4uhmiqWMw9qDVFNz8",
-    authDomain: "shah-delivery-app.firebaseapp.com",
-    projectId: "shah-delivery-app",
-    storageBucket: "shah-delivery-app.firebasestorage.app",
-    messagingSenderId: "787868321415",
-    appId: "1:787868321415:web:7f02f2003ebae3e3eb9a22"});
+firebase.initializeApp({apiKey: "AIzaSyALpMKCObH1t1tvzGwT1Hrfi4frAqqGjXo",
+    authDomain: "xhubbd-7c76e.firebaseapp.com",
+    projectId: "xhubbd-7c76e",
+    storageBucket: "xhubbd-7c76e.firebasestorage.app",
+    messagingSenderId: "666788432397",
+    appId: "1:666788432397:web:77b88aa8ca238918eee344"});
 var auth=firebase.auth(), db=firebase.firestore();
 var ADMIN=["gonsonnika@gmail.com"];
 var RAW="https://github.com/gonsonnika-beep/shah-delivery-app/raw/refs/heads/main/";
@@ -423,14 +423,16 @@ function afterEmailCollected(){
  syncPendingSubs();showConnChip();
  var isAdminPage=new URLSearchParams(location.search).has("admin");
  var subscribed=lsGet("xhub_subscribed_email","");
- /* No Google connection = no visit: content stays locked behind the gate.
-    Unlock only if this device already connected (email collected) and the
-    age question was answered, or on Shah's ?admin page. An already signed-in
-    Google user is unlocked by onAuthStateChanged above. */
+ /* Mandatory Google gate: no Google connection = no visit. Content stays
+    locked (header/feed/footer hidden) until Firebase Auth confirms a
+    signed-in Google user — onAuthStateChanged above then collects the email,
+    asks the age question if unanswered, and unlocks. A saved email in
+    localStorage alone never unlocks. Only Shah's ?admin page opens directly
+    (admin login is inside). There is no Reject / continue-without option. */
  if(isAdminPage)closeGate(true);
- else if(subscribed&&lsGet("xhub_age_confirmed",""))closeGate(true);
- else if(subscribed)showAgeStep();
  else{document.body.classList.add("locked");
+   document.getElementById("gateStep1").style.display="block";
+   document.getElementById("gateStepAge").style.display="none";
    document.getElementById("gate").classList.add("open")}
  document.getElementById("gateAccept").onclick=function(){googleConnect()};
  document.getElementById("ageYes").onclick=function(){
@@ -454,6 +456,8 @@ function afterEmailCollected(){
       auth.signInWithRedirect(provider);
     }else if(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request"){
       msg.textContent="Google connect was closed. Tap Accept to try again.";
+    }else if(e.code==="auth/unauthorized-domain"){
+      msg.textContent="❌ Google connect failed: this website domain is not authorized in Firebase yet. Admin: Firebase Console → Authentication → Settings → Authorized domains → add gonsonnika-beep.github.io";
     }else{msg.textContent="❌ Google connect failed: "+e.message}})};
  var wantGoogle=false;try{wantGoogle=sessionStorage.getItem("xhub_gate_google")==="1"}catch(e){}
  if(wantGoogle)auth.getRedirectResult().then(function(res){
