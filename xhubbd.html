@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>XHubBD — Posts, Videos &amp; Free Android Apps</title>
-<meta name="description" content="XHubBD (xhubbd.com) — preview posts, videos and free Android apps including Ciphra VPN, Shah Editor and Shah Bangla Translator. Connect with Google to watch, download, like and comment.">
+<meta name="description" content="XHubBD (xhubbd.com) — preview posts, videos and free Android apps including Ciphra VPN, Shah Editor and Shah Bangla Translator. Watch, download, like and comment — no sign-in needed.">
 <meta name="keywords" content="XHubBD, xhubbd.com, free Android apps, APK download, Ciphra VPN, Shah Editor, Shah Bangla Translator, videos, posts">
 <meta name="author" content="XHubBD">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="XHubBD">
 <meta property="og:title" content="XHubBD — Posts, Videos &amp; Free Android Apps">
-<meta property="og:description" content="Preview posts, videos and free Android apps on XHubBD. Connect with Google to watch and download.">
+<meta property="og:description" content="Preview posts, videos and free Android apps on XHubBD. Watch and download — no sign-in needed.">
 <meta property="og:url" content="https://gonsonnika-beep.github.io/shah-delivery-app/xhubbd.html">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="XHubBD — Posts, Videos &amp; Free Android Apps">
@@ -53,18 +53,8 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 .social button.liked{background:#9be815;color:#12240a;border-color:#9be815}
 .card.shared{outline:3px solid #9be815;outline-offset:2px}
 .cbox{display:block;margin-top:10px}
-#gate{position:fixed;inset:0;background:rgba(4,10,5,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
-#gate.open{display:flex}
-#gateWait{display:none}
-.gateCard{background:#132015;border:1px solid #2e4a30;border-radius:22px;padding:26px 22px;max-width:430px;width:100%;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6)}
-.gateCard h2{margin:6px 0 8px;font-size:26px}
-.gateCard .gbtn{width:100%;padding:15px;font-size:17px;border-radius:14px;margin:8px 0}
-/* Public preview (SEO): title + thumbnail are visible to everyone and to
-   search engines; watching/downloading/like/comment stay Google-gated.
-   body.locked therefore no longer hides the page. */
-#previewBanner{display:none;background:#1a2a1c;border:1px solid #9be815;border-radius:16px;padding:16px;margin:14px 0;text-align:center}
-body.locked #previewBanner{display:block}
-body.locked #adminBox{display:none!important}
+/* No visitor sign-in gate: after the every-visit 18+ warning, everyone
+   can watch, download, like, comment, follow and chat as a guest. */
 .previewThumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#000;display:block;margin-top:10px}
 .previewIcon{width:100%;aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,#1a2a1c,#0f1c11);display:flex;align-items:center;justify-content:center;font-size:64px;margin-top:10px}
 .intro{color:#cfe6cf;line-height:1.6;max-width:900px}
@@ -96,7 +86,6 @@ body{background:#0a0a0f;color:#f4f4f8}
 .topnav{position:sticky;top:0;z-index:40;background:rgba(10,10,15,.92);backdrop-filter:blur(14px);border-bottom:1px solid #23232e}
 .topnavIn{max-width:760px;margin:auto;padding:12px 18px;display:flex;align-items:center;gap:12px}
 .topnav .logo{font-size:24px;flex:1}.topnav .logo span{color:#9be815}
-.navConnect{background:#9be815;color:#12240a;border:0;border-radius:99px;padding:9px 16px;font-weight:900;cursor:pointer}
 header{padding:0;max-width:760px}
 .cover{height:190px;background:radial-gradient(circle at 18% 20%,rgba(155,232,21,.55),transparent 34%),radial-gradient(circle at 85% 15%,rgba(139,92,246,.65),transparent 38%),linear-gradient(120deg,#14240f,#1b1030 58%,#071a1c);position:relative;overflow:hidden}
 .cover:after{content:"XHubBD";position:absolute;right:18px;bottom:12px;font-size:44px;font-weight:900;color:rgba(255,255,255,.13);letter-spacing:-2px}
@@ -123,14 +112,11 @@ header{padding:0;max-width:760px}
 .social{border-color:#262635}.comment{background:#101018;border-color:#262635}
 input,textarea,select{background:#101018;border-color:#2e2e3e}
 .ad{border-color:#2e2e3e;color:#8b8b9d;background:#101018}
-#previewBanner{background:#171724;border-color:#3b3b52;border-radius:18px}
 #connChip{background:#171724;border-color:#2e2e3e}
-.gateCard{background:#14141d;border-color:#2e2e3e}
 .chatUser{background:#101018;border-color:#262635}
-body:not(.locked) .navConnect{display:none}
 /* 18+ warning (original XHubBD design): shown on EVERY visit/refresh,
-   before any content and before the Google-connect gate. Only the
-   private ?admin page bypasses it. */
+   before any content. This is the ONLY visitor popup — there is no
+   Google/Gmail connection gate. Only the private ?admin page bypasses it. */
 #adultWarning{position:fixed;inset:0;background:#050508;display:none;align-items:center;justify-content:center;z-index:80;padding:18px;overflow-y:auto}
 #adultWarning.open{display:flex}
 body.adult-warning-open{overflow:hidden}
@@ -149,9 +135,9 @@ body.adult-warning-open{overflow:hidden}
 .adultFine{color:#8b8b9d!important;font-size:14px!important;text-align:center}
 @media(max-width:560px){#adultWarning{padding:10px;align-items:flex-start}.adultCard{padding:22px 18px;border-radius:20px}.adultCard h2{font-size:25px}.adultCard p{font-size:16px}.adultTop .logo{font-size:29px}}
 @media(max-width:560px){.cover{height:150px}.avatar{width:88px;height:88px;font-size:38px;margin-top:-44px}.profile h1{font-size:23px}.followBtn{padding:10px 14px}.stats{gap:14px;font-size:14px}}
-</style></head><body class="locked adult-warning-open">
+</style></head><body class="adult-warning-open">
 <nav class="topnav"><div class="topnavIn"><div class="logo">XHub<span>BD</span></div>
-<button class="navConnect" type="button" data-gateopen="1">Connect</button></div></nav>
+</div></nav>
 <header>
 <div class="cover" aria-hidden="true"></div>
 <div class="profile">
@@ -159,54 +145,31 @@ body.adult-warning-open{overflow:hidden}
 <div class="profileMain"><h1>XHubBD <span class="verified" title="Official XHubBD profile">✔</span></h1>
 <div class="handle">@xhubbd · xhubbd.com</div></div>
 <button class="followBtn" id="followBtn" type="button">Follow</button></div>
-<p class="bio">Welcome to <b>XHubBD</b> — posts, videos and free Android apps (Ciphra VPN, Shah Editor, Shah Bangla Translator and more). Connect with Google to watch, download, like, comment and chat.</p>
+<p class="bio">Welcome to <b>XHubBD</b> — posts, videos and free Android apps (Ciphra VPN, Shah Editor, Shah Bangla Translator and more). Watch, download, like, comment and chat — no sign-in needed.</p>
 <div class="stats"><span><b id="followerCount">0</b> followers</span><span><b>Posts</b> &amp; videos</span><span><b>7</b> free apps</span><span><b>Chat</b> with members</span></div>
 </div></header>
-<div id="gateWait">⏳ Loading XHubBD...</div>
-<div id="gate" role="dialog" aria-modal="true">
-<div class="gateCard">
-<div class="logo" style="font-size:34px">XHub<span>BD</span></div>
-<div id="gateStep1">
-<h2>Welcome! 👋</h2>
-<p class="muted">You are seeing a public preview (titles and thumbnails only). Connect with Google to watch, download, like and comment on XHubBD. Your Google email will be collected so XHubBD can notify you about new posts, videos and apps.</p>
-<button class="btn gbtn" id="gateAccept" type="button" style="background:#9be815;color:#12240a">✅ Accept &amp; Connect with Google</button>
-<p class="muted" id="gateMsg"></p>
-</div>
-<div id="gateStepAge" style="display:none">
-<h2>🔞 Age confirmation</h2>
-<p class="muted">Some content on XHubBD may be marked 18+. Are you 18 years old or older?</p>
-<button class="btn gbtn" id="ageYes" type="button" style="background:#9be815;color:#12240a">✅ Yes, I am 18 or older</button>
-<button class="btn gbtn" id="ageNo" type="button">I am under 18</button>
-<p class="muted">18+ content stays hidden unless you confirm you are 18 or older.</p>
-</div>
-</div></div>
 <div id="adultWarning" class="open" role="dialog" aria-modal="true" aria-labelledby="adultWarningTitle">
 <div class="adultCard">
 <div class="adultTop"><div class="logo">XHub<span>BD</span></div><div class="adultLang">🌐 English</div></div>
 <div class="adultTitle"><span class="adultBadge">18+</span><h2 id="adultWarningTitle">Adult Content Warning</h2></div>
 <p>Some posts and videos on XHubBD may be marked for adults (18+). If you are under 18, or under the legal age where you live, you may not enter this website or access age-restricted content.</p>
-<p>By choosing <b>Enter</b>, you confirm that you are at least 18 and of legal age where you live. Next, you will connect with Google before watching, downloading, liking, commenting or chatting.</p>
-<div class="adultStorage">🔒 XHubBD uses essential storage to remember your age confirmation, Google connection and site settings. Optional storage is not required to enter.</div>
+<p>By choosing <b>Enter</b>, you confirm that you are at least 18 and of legal age where you live. After Enter you can watch, download, like, comment and chat — no Google or Gmail connection needed.</p>
+<div class="adultStorage">🔒 XHubBD uses essential storage to remember your age confirmation and site settings. Optional storage is not required to enter.</div>
 <button class="adultEnter" id="adultEnterAll" type="button">Enter — I am 18 or older</button>
 <button class="adultEssential" id="adultEnterEssential" type="button">Enter — essential storage only</button>
 <button class="adultLeave" id="adultLeave" type="button">Leave</button>
 <p class="adultFine">Both Enter options confirm that you are 18+ and accept the XHubBD site rules. They differ only in your optional-storage choice.</p>
 </div></div>
 <script>
-/* 18+ warning on EVERY visit/refresh (Shah's rule): it is already open
-   in the markup above, covering all content before anything can be
-   seen or tapped, even for already Google-connected visitors. Enter
-   then goes to the Google-connect gate, or straight inside when this
-   device is already connected + age-confirmed. Only the private
-   ?admin page bypasses the warning. Firebase Auth still verifies the
-   persisted session in the background; if it reports signed-out, the
-   Google gate is shown again after Enter. */
+/* 18+ warning on EVERY visit/refresh: already open in the markup above,
+   covering all content before anything can be seen or tapped. Enter is
+   the 18+ confirmation for this visit and goes straight inside — there
+   is NO Google/Gmail connection gate. Only the private ?admin page
+   bypasses the warning (admin login is inside that page). */
 (function(){try{
  if(new URLSearchParams(location.search).has("admin")){
    document.getElementById("adultWarning").classList.remove("open");
-   document.body.classList.remove("locked","adult-warning-open");
-   document.getElementById("gateWait").style.display="none";return}
- document.getElementById("gateWait").style.display="none";
+   document.body.classList.remove("adult-warning-open");return}
  document.getElementById("adultWarning").classList.add("open");
  document.body.classList.add("adult-warning-open");
  setTimeout(function(){var b=document.getElementById("adultEnterAll");if(b)b.focus()},50);
@@ -214,32 +177,19 @@ body.adult-warning-open{overflow:hidden}
   try{
    localStorage.setItem("xhub_adult_warning_entered",JSON.stringify("yes"));
    localStorage.setItem("xhub_storage_choice",JSON.stringify(choice));
-   /* Enter itself is the 18+ confirmation for this visit. */
    localStorage.setItem("xhub_age_confirmed",JSON.stringify("yes"));
   }catch(e){}
   document.getElementById("adultWarning").classList.remove("open");
   document.body.classList.remove("adult-warning-open");
-  var nowEmail="",nowAge="";
-  try{nowEmail=JSON.parse(localStorage.getItem("xhub_google_connected_email")||'""');
-      nowAge=JSON.parse(localStorage.getItem("xhub_age_confirmed")||'""')}catch(e){}
-  document.getElementById("gateWait").style.display="none";
-  if(nowEmail&&nowAge){document.body.classList.remove("locked");
-    document.getElementById("gate").classList.remove("open");return}
-  document.body.classList.add("locked");
-  document.getElementById("gateStep1").style.display=nowEmail?"none":"block";
-  document.getElementById("gateStepAge").style.display=nowEmail?"block":"none";
-  document.getElementById("gate").classList.add("open")}
+  try{if(typeof render==="function")render();if(typeof ensureGuestAuth==="function")ensureGuestAuth()}catch(e){}}
  document.getElementById("adultEnterAll").onclick=function(){enterAdultWarning("all")};
  document.getElementById("adultEnterEssential").onclick=function(){enterAdultWarning("essential")};
  document.getElementById("adultLeave").onclick=function(){location.replace("about:blank")};
 }catch(e){}})();
 </script>
 <div class="wrap">
-<div id="previewBanner"><b>👀 Public preview</b>
-<p class="muted">You can see titles and thumbnails. Connect with Google to watch videos, download apps, like and comment.</p>
-<button class="btn" type="button" data-gateopen="1" style="background:#9be815;color:#12240a;font-size:17px;padding:14px 22px">✅ Accept &amp; Connect with Google</button></div>
 <noscript><div class="card"><h3>XHubBD — Posts, Videos &amp; Free Android Apps</h3>
-<p class="muted">XHubBD: Ciphra VPN, Shah Editor, Shah Bangla Translator, Shah Customer, Shah Rider, Shah Admin and Shah AI — plus posts and videos. Please enable JavaScript and connect with Google to watch and download.</p></div></noscript>
+<p class="muted">XHubBD: Ciphra VPN, Shah Editor, Shah Bangla Translator, Shah Customer, Shah Rider, Shah Admin and Shah AI — plus posts and videos. Please enable JavaScript to watch and download.</p></div></noscript>
 <div id="connChip"></div>
 <input id="q" type="search" placeholder="🔍 Search posts, videos, apps...">
 <div class="tabs">
@@ -249,7 +199,7 @@ body.adult-warning-open{overflow:hidden}
 
 <div class="card" id="chatBox">
 <h3 style="margin-top:0">💬 Chat</h3>
-<p class="muted" id="chatHint">Tap a person to message them. Only Google-connected users appear here.</p>
+<p class="muted" id="chatHint">Tap a person to message them. No sign-in needed — you chat as a guest.</p>
 <input id="chatSearch" type="search" placeholder="🔍 Search people...">
 <div id="chatUsers"><p class="muted">⏳ Loading people...</p></div>
 <div id="chatAdminAll"></div>
@@ -307,7 +257,7 @@ body.adult-warning-open{overflow:hidden}
 <p class="muted">Video files up to 2 GB can be selected for direct upload here, but the free backend quota (about 1 GB total storage) means very large uploads may fail — for big videos, upload to YouTube first, then paste the link. APK: paste the download link. Photos upload directly.</p>
 <hr style="border-color:#24402a;margin:18px 0">
 <h3>📩 Subscriber email list (<span id="subCount">0</span>)</h3>
-<p class="muted">Visitor emails appear here when they connect with Google. Set up the free auto-email below once, and every Publish will automatically email all saved subscribers (free Gmail limit: 100 recipients/day).</p>
+<p class="muted">Visitors no longer connect with Google, so no new emails are collected. Emails saved earlier stay here, and every Publish still auto-emails those saved subscribers (free Gmail limit: 100 recipients/day).</p>
 <div style="border:1px solid #2c5b34;border-radius:12px;padding:10px;margin:8px 0">
 <b>📧 Auto email on publish (free)</b>
 <p class="muted">Mailer URL is preconfigured. Paste the secret token once and Save — it is stored in admin-only Firestore config (never in public page code) and fetched only after admin login. Setup code: <a href="xhubbd-mailer.txt" target="_blank" rel="noopener" style="color:#9be815">xhubbd-mailer.txt</a>.</p>
@@ -331,7 +281,7 @@ body.adult-warning-open{overflow:hidden}
 <div id="feed"><p class="muted">Loading...</p></div>
 <div class="ad" data-ad-slot="bottom">📢 Advertisement — Ad ON<br><small>Real ads will run here after AdSense approval</small></div>
 </div>
-<footer>XHubBD · Connect with Google to view, like, comment and share</footer>
+<footer>XHubBD · Watch, download, like, comment and share — no sign-in needed</footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -355,7 +305,7 @@ if("serviceWorker" in navigator){
     }})
   .catch(function(e){console.warn("video streaming worker:",e.message)});
 }
-/* Keep the Google session on this device across refreshes/restarts */
+/* Keep the admin / guest session on this device across refreshes */
 var authPersistenceReady=auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
  .catch(function(e){console.warn("auth persistence:",e.code||e.message)});
 var ADMIN=["gonsonnika@gmail.com"];
@@ -388,6 +338,20 @@ function effectiveBuiltin(){
 function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function isAdmin(){return user&&ADMIN.indexOf((user.email||"").toLowerCase())>=0}
 function isAdminPage(){return new URLSearchParams(location.search).has("admin")}
+/* Guest identity for Follow/Chat only: anonymous Firebase sign-in, so
+   visitors never need Google/Gmail. Watching/downloading/like/comment
+   work even if this fails. Never runs on the ?admin page. */
+var guestAuthPromise=null;
+function ensureGuestAuth(){
+ if(user)return Promise.resolve(user);
+ if(isAdminPage())return Promise.resolve(null);
+ try{if(JSON.parse(localStorage.getItem("xhub_age_confirmed")||'""')!=="yes")
+   return Promise.resolve(null)}catch(e){return Promise.resolve(null)}
+ if(!guestAuthPromise)guestAuthPromise=authPersistenceReady.then(function(){
+   return auth.signInAnonymously()}).then(function(res){return res.user})
+  .catch(function(e){guestAuthPromise=null;
+   console.warn("guest sign-in:",e.code||e.message);return null});
+ return guestAuthPromise}
 function ytId(u){u=String(u||"");
  var m=u.match(/(?:youtube\.com\/(?:shorts\/|live\/|embed\/|v\/)|youtu\.be\/)([\w-]{6,})/);if(m)return m[1];
  m=u.match(/youtube\.com\/watch\?[^#]*\bv=([\w-]{6,})/);return m?m[1]:""}
@@ -687,7 +651,7 @@ db.collection("xhubSocial").onSnapshot(function(snap){
  snap.docs.forEach(function(d){remoteLikes[d.id]=d.data().likes||0;
   remoteViews[d.id]=d.data().views||0});render();
 },function(e){console.warn("xhubSocial likes:",e.code||e.message)});
-/* Real live followers: one Firestore doc per Google user in
+/* Real live followers: one Firestore doc per guest/admin user in
    xhubFollowers/{uid}; the count is the live number of those docs.
    No fake/seeded base — nobody following shows 0. Follow toggles
    create/delete of the signed-in user's own doc only (rules). */
@@ -714,10 +678,10 @@ db.collection("xhubFollowers").onSnapshot(function(snap){
 document.getElementById("followBtn").onclick=function(){
  var u=auth.currentUser;
  if(!u){
-  /* Not connected yet: same Google gate as before; after connecting
-     the visitor taps Follow again and it saves for real. */
-  if(lsGet("xhub_google_connected_email","")&&!lsGet("xhub_age_confirmed",""))showAgeStep();
-  else showGate();
+  if(followBusy)return;followBusy=true;renderFollowers();
+  ensureGuestAuth().then(function(gu){followBusy=false;renderFollowers();
+   if(gu)document.getElementById("followBtn").click();
+   else alert("Follow could not be saved yet. Please try again in a little while.")});
   return}
  if(followBusy)return;
  followBusy=true;renderFollowers();
@@ -791,7 +755,7 @@ function loadRemoteComments(k){
   function(e){console.warn("xhubSocial comments:",e.code||e.message)})}
 /* share: native share sheet where available, copy-link fallback elsewhere.
    The shared link carries ?item=<key> so the receiver lands on this card
-   after the mandatory Google connect + age step. */
+   after the every-visit 18+ warning. */
 function shareUrl(k){
  try{var u=new URL(location.href);u.searchParams.delete("admin");
   u.searchParams.set("item",k);u.hash="";return u.toString()}
@@ -862,7 +826,7 @@ function ageConfirmed(){return lsGet("xhub_age_confirmed","")==="yes"}
 function card(p){
  if(p.adult&&!ageConfirmed()&&!isAdmin()){
   return '<div class="card" id="item-'+esc(slugKey(p))+'"><span class="badge">🔞 18+</span><h3>Age-restricted content</h3>'
-   +'<div class="muted">Connect with Google and confirm you are 18 or older to view this item.</div>'
+   +'<div class="muted">Confirm you are 18 or older (Enter on the 18+ warning) to view this item.</div>'
    +socialHtml(p)+'</div>'}
  var h='<div class="card" id="item-'+esc(slugKey(p))+'"><span class="badge">'+(p.kind==="video"?"🎬 VIDEO":p.kind==="apk"?"📱 APK APP":"📝 POST")+'</span>'
   +viewsHtml(p)
@@ -951,13 +915,11 @@ function card(p){
  return h+'</div>';
 }
 function previewCard(p){
- /* Public/SEO preview: ONLY badge + title + thumbnail. No description,
-    no play/download link, no like/comment. 18+ items show neither title
-    nor thumbnail. Tapping opens the Google gate. */
+ /* Unused legacy preview helper kept harmless: no gate buttons. */
  if(p.adult)return '<div class="card" id="item-'+esc(p.docId||"adult")+'"><span class="badge">🔞 18+</span>'
   +'<h3>Age-restricted content</h3><div class="previewIcon">🔞</div>'
-  +'<p class="muted">Connect with Google and confirm you are 18 or older to view this item.</p>'
-  +'<button class="dl" type="button" data-gateopen="1">🔒 Connect with Google to view</button></div>';
+  +'<p class="muted">Confirm you are 18 or older to view this item.</p>'
+  +'</div>';
  var thumb="";
  if(p.kind==="video"){
    var poster=p.poster||p.image||"";
@@ -971,9 +933,8 @@ function previewCard(p){
   +(p.kind==="video"?"🎬 VIDEO":p.kind==="apk"?"📱 APK APP":"📝 POST")+'</span>'
   +viewsHtml(p)
   +thumb+'<h3>'+esc(p.title)+(p.version?' <small class="muted">v'+esc(p.version)+'</small>':'')+'</h3>'
-  +'<button class="dl" type="button" data-gateopen="1">🔒 Connect with Google to '
-  +(p.kind==="video"?"watch":p.kind==="apk"?"download":"view")+'</button></article>'}
-function siteLocked(){return document.body.classList.contains("locked")}
+  +'</article>'}
+function siteLocked(){return false} /* no visitor gate */
 var sharedItemScrolled=false;
 function scrollToSharedItem(){
  if(sharedItemScrolled)return;
@@ -984,24 +945,14 @@ function scrollToSharedItem(){
 function render(){
  if(editLock)return; /* admin is editing: do not wipe the form */
  var cb=document.getElementById("chatBox");
- if(cb){var inChat=(tab==="chat"&&!!user&&!siteLocked());
+ if(cb){var inChat=(tab==="chat");
   cb.style.display=inChat?"block":"none";
   document.getElementById("feed").style.display=inChat?"none":"";
   document.querySelectorAll(".ad").forEach(function(a){a.style.display=inChat?"none":""});
-  if(tab==="chat"){if(!user||siteLocked()){tab="all";
-    document.querySelectorAll(".tabs button[data-tab]").forEach(function(x){
-     x.classList.toggle("on",x.dataset.tab==="all")})}
-   else return}}
+  if(tab==="chat"&&user)return}
  var q=document.getElementById("q").value.toLowerCase();
  var all=items.concat(effectiveBuiltin()).filter(function(p){
-   return (tab==="all"||p.kind===tab)&&(!q||(p.title+" "+(siteLocked()?"":p.text)).toLowerCase().indexOf(q)>=0)});
- if(siteLocked()&&!isAdminPage()){
-   /* Public preview: no comments/social/download data is loaded or shown */
-   document.getElementById("feed").innerHTML=all.length?all.map(previewCard).join("")
-    :(typeof feedLoaded!=="undefined"&&!feedLoaded&&tab!=="apk"
-      ?'<div class="card muted">⏳ Loading preview...</div>'
-      :'<div class="card muted">Nothing here yet. New posts from the admin will appear here.</div>');
-   scrollToSharedItem();return}
+   return (tab==="all"||p.kind===tab)&&(!q||(p.title+" "+p.text).toLowerCase().indexOf(q)>=0)});
  all.forEach(function(p){loadRemoteComments(slugKey(p))});
  /* render() rebuilds the feed on every snapshot; without this a
     playing video restarts/pauses whenever a like/comment arrives */
@@ -1027,7 +978,11 @@ function render(){
  scrollToSharedItem();
 }
 document.querySelectorAll(".tabs button[data-tab]").forEach(function(b){b.onclick=function(){
- if(b.dataset.tab==="chat"&&(!user||siteLocked())){showGate();return}
+ if(b.dataset.tab==="chat"&&!user){
+   ensureGuestAuth().then(function(gu){
+     if(gu)b.click();
+     else alert("Chat could not start yet. Please try again in a little while.")});
+   return}
  document.querySelectorAll(".tabs button[data-tab]").forEach(function(x){x.classList.remove("on")});
  b.classList.add("on");tab=b.dataset.tab;render();
  if(tab==="chat")chatRefresh()}});
@@ -1055,30 +1010,19 @@ render();
 var ab=document.getElementById("adminBox");
 /* Admin only via the ?admin link — no admin option on the public page */
 if(new URLSearchParams(location.search).has("admin"))ab.style.display="block";
-auth.onAuthStateChanged(function(u){user=u;authResolved=true;chatOnAuth(u);renderFollowers();
- if(gateWaitTimer){clearTimeout(gateWaitTimer);gateWaitTimer=null}
+auth.onAuthStateChanged(function(u){user=u;chatOnAuth(u);renderFollowers();
  document.getElementById("loginBox").style.display=isAdmin()?"none":"block";
  document.getElementById("pubBox").style.display=isAdmin()?"block":"none";
- if(u&&!isAdmin()&&isAdminPage())document.getElementById("loginMsg").textContent="❌ This email ("+(u.email||"")+") is not the admin. Log in with the admin Google account.";
+ if(u&&u.email&&!isAdmin()&&isAdminPage())document.getElementById("loginMsg").textContent="❌ This email ("+u.email+") is not the admin. Log in with the admin account.";
  if(isAdmin()){document.getElementById("who").textContent="✅ Login: "+user.email;loadSubscribers();initAutoMail()}
- if(u&&u.email){
-   /* Sync the device flags + connected chip to whoever is signed in
-      NOW, overwriting any stale saved email. On ?admin the chip stays
-      hidden (admin box shows the login); no subscriber collect there. */
-   rememberGoogleConnected(u.email.toLowerCase());
-   if(!isAdminPage()){
-     /* Persisted Google session restored: unlock straight away — no
-        popup on refresh. Email collect runs in the background so a
-        slow write never holds the gate open. */
-     afterEmailCollected(u.email.toLowerCase());
-     saveSubscriber(u.email.toLowerCase(),u.displayName||"");
-   }else render();
- }else if(!u){
-   /* Firebase confirms signed out: forget the device flag + chip;
-      public page shows the gate, admin page just shows its login */
-   forgetGoogleConnected();
-   if(!isAdminPage())showPreview();else render();
- }else render();});
+ var chip=document.getElementById("connChip");if(chip)chip.style.display="none";
+ if(!isAdminPage()&&u&&u.email&&!isAdmin()){
+   /* Old visitor Google session: visitors no longer connect with
+      Google/Gmail, so sign that session out and continue as guest.
+      Admin session on the public page is left alone. */
+   auth.signOut().catch(function(){});render();return}
+ if(!isAdminPage()&&!u)ensureGuestAuth();
+ render()});
 auth.getRedirectResult().catch(function(e){
  document.getElementById("loginMsg").textContent="❌ Google login failed: "+e.message});
 document.getElementById("googleLogin").onclick=function(){
@@ -1912,7 +1856,7 @@ document.getElementById("subCopy").onclick=function(){
    navigator.clipboard.writeText(emails).then(done).catch(function(){prompt("Copy the emails:",emails)});
  else prompt("Copy the emails:",emails);};
 
-/* ===== XHubBD Chat: Google-connected users message each other =====
+/* ===== XHubBD Chat: guest/admin users message each other =====
    Profiles: xhubUsers/{uid} (name/photo/lastSeen, no email shown).
    DM: xhubChats/{uidA_uidB} + messages subcollection, realtime.
    Admin (gonsonnika@gmail.com) sees all chats, can delete any
@@ -1920,7 +1864,7 @@ document.getElementById("subCopy").onclick=function(){
    (xhubUsers/xhubChats must be published in Firebase Console). */
 var chatUsers=[],chatChats=[],chatAllChats=[],chatOpenId="",chatOpenWith=null,
  chatUnsubs=[],chatMsgUnsub=null,chatPresenceTimer=null,chatMyBanned=false;
-function chatName(u){return (u&&(u.displayName||(u.email||"").split("@")[0]))||"User"}
+function chatName(u){return (u&&(u.displayName||(u.email||"").split("@")[0]))||("Guest-"+String((u&&u.uid)||"").slice(0,4))}
 function chatIdFor(a,b){return [a,b].sort().join("_")}
 function chatTime(ts){if(!ts)return"";var d=new Date(ts);
  return d.toLocaleDateString([],{day:"numeric",month:"short"})+" "+
@@ -1981,7 +1925,7 @@ function chatRenderUsers(){
  var list=chatUsers.filter(function(x){return x.uid!==user.uid&&
    (isAdmin()||!x.banned)&&(!q||(x.name||"").toLowerCase().indexOf(q)>=0)});
  if(!list.length){el.innerHTML='<p class="muted">No other users yet. '+
-  'People appear here after they connect with Google on XHubBD. '+
+  'People appear here after they visit XHubBD (guest chat, no sign-in). '+
   'Share the website link with your friends!</p>';return}
  el.innerHTML=list.map(function(x){
   var c=chatFor(x.uid),online=(Date.now()-(x.lastSeen||0))<180000;
@@ -2122,120 +2066,24 @@ document.addEventListener("click",function(e){
  if(crow){var c=chatAllChats.filter(function(x){
    return x.id===crow.dataset.chatchat})[0];chatOpenExisting(c)}});
 
-/* welcome gate: Accept connects Google, collects email, then age confirmation */
-function showConnChip(email){
- /* Chip always follows the CURRENT Firebase Auth user, never a stale
-    saved email (e.g. an old visitor account left in localStorage while
-    Shah is signed in as admin). Hidden on the ?admin page entirely —
-    the admin box already shows "Login: <admin email>". */
- var chip=document.getElementById("connChip");
- if(!chip)return;
- var current=String(email||(user&&user.email)||"").toLowerCase();
- if(isAdminPage()||!current){chip.style.display="none";chip.textContent="";return}
- chip.style.display="inline-block";
- chip.textContent="✅ Connected: "+current+" — you will get new post emails."}
-var authResolved=false,gateWaitTimer=null;
-function rememberGoogleConnected(email){
- email=String(email||"").toLowerCase();
- lsSet("xhub_google_connected_email",email);
- lsSet("xhub_subscribed_email",email);
- showConnChip(email)}
-function forgetGoogleConnected(){
- try{localStorage.removeItem("xhub_google_connected_email");
-     localStorage.removeItem("xhub_subscribed_email")}catch(e){}
- var chip=document.getElementById("connChip");if(chip)chip.style.display="none"}
-function showPreview(){
- /* Signed out: public preview visible, Google popup closed until tapped */
- var w=document.getElementById("gateWait");if(w)w.style.display="none";
- document.body.classList.add("locked");
- document.getElementById("gate").classList.remove("open");
- render()}
-function showGate(){
- var w=document.getElementById("gateWait");if(w)w.style.display="none";
- document.body.classList.add("locked");
- document.getElementById("gateStep1").style.display="block";
- document.getElementById("gateStepAge").style.display="none";
- document.getElementById("gate").classList.add("open")}
-function closeGate(done){
- /* Only called after Google connection (+ age answer) or on the admin page */
- if(gateWaitTimer){clearTimeout(gateWaitTimer);gateWaitTimer=null}
- var w=document.getElementById("gateWait");if(w)w.style.display="none";
- document.getElementById("gate").classList.remove("open");
- document.body.classList.remove("locked");
- render()}
-function showAgeStep(){
- var w=document.getElementById("gateWait");if(w)w.style.display="none";
- document.body.classList.add("locked");
- document.getElementById("gateStep1").style.display="none";
- document.getElementById("gateStepAge").style.display="block";
- document.getElementById("gate").classList.add("open")}
-function afterEmailCollected(email){
- showConnChip(email);
- if(!lsGet("xhub_age_confirmed",""))showAgeStep();
- else{closeGate(true);render()}}
+/* No Google/Gmail visitor gate (removed at Shah's request 25 Dec):
+   the every-visit 18+ warning is the only popup. After Enter, everyone
+   is straight inside. Follow/Chat use anonymous guest sign-in only;
+   admin login stays on the private ?admin page. */
+function showConnChip(){var chip=document.getElementById("connChip");
+ if(chip)chip.style.display="none"}
+function rememberGoogleConnected(){showConnChip()}
+function forgetGoogleConnected(){try{
+  localStorage.removeItem("xhub_google_connected_email")}catch(e){}showConnChip()}
+function showPreview(){document.body.classList.remove("locked");render()}
+function showGate(){showPreview()}
+function closeGate(){showPreview()}
+function showAgeStep(){showPreview()}
+function afterEmailCollected(){showPreview()}
 (function(){
- syncPendingSubs();showConnChip(); /* hidden until auth confirms who is signed in */
- var adminPage=isAdminPage();
- var subscribed=lsGet("xhub_subscribed_email","");
- /* Public preview + Google gate inside (Shah approved 25 Dec): everyone
-    and Google see title + thumbnail preview; watching, downloading,
-    like and comment unlock only after Firebase Auth confirms a signed-in
-    Google user, then the 18+ question if unanswered. A saved email in
-    localStorage alone never unlocks full content. Only Shah's ?admin
-    page opens directly (admin login is inside). No Reject option on the
-    connect popup itself. */
- if(adminPage)closeGate(true);
- else if(lsGet("xhub_google_connected_email","")&&lsGet("xhub_age_confirmed",""))
-   closeGate(true); /* already connected: straight in, no popup on refresh */
- else if(lsGet("xhub_google_connected_email",""))showAgeStep();
- else{showPreview();
-   /* Public preview is already visible; Firebase restores any persisted
-      session in the background and onAuthStateChanged unlocks full
-      content (or the 18+ step) without a Google popup on refresh. */
-   gateWaitTimer=setTimeout(function(){
-     if(!authResolved&&!user)showPreview()},4000)}
- document.getElementById("gateAccept").onclick=function(){googleConnect()};
- document.addEventListener("click",function(e){
-   var b=e.target.closest?e.target.closest("[data-gateopen]"):null;
-   if(!b)return;
-   if(lsGet("xhub_google_connected_email","")&&lsGet("xhub_age_confirmed","")){
-     b.textContent="✓ Following";
-     document.querySelector(".tabs").scrollIntoView({behavior:"smooth"})}
-   else if(lsGet("xhub_google_connected_email",""))showAgeStep();
-   else showGate()});
- document.getElementById("ageYes").onclick=function(){
-   lsSet("xhub_age_confirmed","yes");closeGate(true);render()};
- document.getElementById("ageNo").onclick=function(){
-   lsSet("xhub_age_confirmed","no");closeGate(true);render()};
- function googleConnect(){
-  var msg=document.getElementById("gateMsg");
-  msg.textContent="Opening Google... select your account.";
-  var provider=new firebase.auth.GoogleAuthProvider();
-  provider.setCustomParameters({prompt:"select_account"});
-  authPersistenceReady.then(function(){
-   return auth.signInWithPopup(provider)}).then(function(res){
-    var u=res.user;
-    if(u&&u.email){rememberGoogleConnected(u.email.toLowerCase());
-      msg.textContent="✅ Connected with Google: "+u.email;
-      afterEmailCollected(u.email.toLowerCase());
-      saveSubscriber(u.email.toLowerCase(),u.displayName||"")}
-   }).catch(function(e){
-    if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){
-      msg.textContent="Popup blocked — redirecting to Google...";
-      try{sessionStorage.setItem("xhub_gate_google","1")}catch(err){}
-      auth.signInWithRedirect(provider);
-    }else if(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request"){
-      msg.textContent="Google connect was closed. Tap Accept to try again.";
-    }else if(e.code==="auth/unauthorized-domain"){
-      msg.textContent="❌ Google connect failed: this website domain is not authorized in Firebase yet. Admin: Firebase Console → Authentication → Settings → Authorized domains → add gonsonnika-beep.github.io";
-    }else{msg.textContent="❌ Google connect failed: "+e.message}})};
- var wantGoogle=false;try{wantGoogle=sessionStorage.getItem("xhub_gate_google")==="1"}catch(e){}
- if(wantGoogle)auth.getRedirectResult().then(function(res){
-   try{sessionStorage.removeItem("xhub_gate_google")}catch(e){}
-   if(res&&res.user&&res.user.email&&!isAdmin()){
-     rememberGoogleConnected(res.user.email.toLowerCase());
-     afterEmailCollected(res.user.email.toLowerCase());
-     saveSubscriber(res.user.email.toLowerCase(),res.user.displayName||"")}
-  }).catch(function(){});
+ document.body.classList.remove("locked");
+ showConnChip();
+ if(!isAdminPage())ensureGuestAuth();
+ render();
 })();
 </script></body></html>
