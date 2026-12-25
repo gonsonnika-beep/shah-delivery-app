@@ -35,6 +35,9 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 <div class="card" id="adminBox">
 <h3>🔐 Admin — sudhu Shah</h3>
 <div id="loginBox">
+<button class="btn" id="googleLogin" type="button" style="width:100%;background:#fff;color:#12240a;border-color:#fff;font-size:17px;padding:15px">🔵 Google diye Login koro</button>
+<p class="muted" style="text-align:center">Password lagbe na — nijer Google account select korlei hobe. Sudhu admin email diyei dhukte parba.</p>
+<p class="muted" style="text-align:center">— ba email/password diye —</p>
 <input id="email" type="email" placeholder="Admin email" autocomplete="username" value="arafi3366@gmail.com">
 <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
 <div class="row"><button class="btn" id="login" style="background:#9be815;color:#12240a">Login</button>
@@ -126,9 +129,23 @@ if(location.search.indexOf("admin")>=0)ab.style.display="block";
 auth.onAuthStateChanged(function(u){user=u;
  document.getElementById("loginBox").style.display=isAdmin()?"none":"block";
  document.getElementById("pubBox").style.display=isAdmin()?"block":"none";
- if(u&&!isAdmin())document.getElementById("loginMsg").textContent="Ei email admin na.";
+ if(u&&!isAdmin())document.getElementById("loginMsg").textContent="❌ Ei email ("+(u.email||"")+") admin na. Admin Google account diye login koro.";
  if(isAdmin())document.getElementById("who").textContent="✅ Login: "+user.email;
  render();});
+auth.getRedirectResult().catch(function(e){
+ document.getElementById("loginMsg").textContent="❌ Google login holo na: "+e.message});
+document.getElementById("googleLogin").onclick=function(){
+ var msg=document.getElementById("loginMsg");msg.textContent="Google login khulche... nijer account select koro.";
+ var provider=new firebase.auth.GoogleAuthProvider();
+ provider.setCustomParameters({prompt:"select_account"});
+ auth.signInWithPopup(provider)
+ .catch(function(e){
+   if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){
+     msg.textContent="Popup block hoise — Google page-e niye jacche...";
+     auth.signInWithRedirect(provider);
+   }else if(e.code!=="auth/popup-closed-by-user"&&e.code!=="auth/cancelled-popup-request"){
+     msg.textContent="❌ Google login holo na: "+e.message;
+   }else{msg.textContent="Google login bondho korecho. Abar chap dao."}})};
 document.getElementById("login").onclick=function(){
  var msg=document.getElementById("loginMsg");msg.textContent="Login hocche...";
  auth.signInWithEmailAndPassword(document.getElementById("email").value.trim(),
