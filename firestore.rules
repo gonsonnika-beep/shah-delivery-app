@@ -136,12 +136,21 @@ service cloud.firestore {
     // NOTE: must be published in Firebase Console to take effect live.
     match /xhubSocial/{itemId} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['likes','updatedAt'])
-        && request.resource.data.likes == 1;
-      allow update: if onlyChanged(['likes','updatedAt'])
-        && (request.resource.data.likes == resource.data.get('likes',0) + 1
-            || request.resource.data.likes == resource.data.get('likes',0) - 1)
-        && request.resource.data.likes >= 0;
+      // likes +-1, or real video views +1 only (once per device in app).
+      allow create: if request.resource.data.keys().hasOnly(['likes','views','updatedAt'])
+        && request.resource.data.get('likes',0) >= 0
+        && request.resource.data.get('likes',0) <= 1
+        && request.resource.data.get('views',0) >= 0
+        && request.resource.data.get('views',0) <= 1
+        && (request.resource.data.get('likes',0) == 1
+            || request.resource.data.get('views',0) == 1);
+      allow update: if onlyChanged(['likes','views','updatedAt'])
+        && ((request.resource.data.get('views',0) == resource.data.get('views',0)
+             && (request.resource.data.get('likes',0) == resource.data.get('likes',0) + 1
+                 || request.resource.data.get('likes',0) == resource.data.get('likes',0) - 1)
+             && request.resource.data.get('likes',0) >= 0)
+            || (request.resource.data.get('likes',0) == resource.data.get('likes',0)
+                && request.resource.data.get('views',0) == resource.data.get('views',0) + 1));
       allow delete: if isXhubAdmin();
 
       match /comments/{commentId} {

@@ -118,6 +118,7 @@ header{padding:0;max-width:760px}
 .card{background:#14141d;border-color:#262635;border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.22)}
 .card img,.previewThumb,.previewIcon,.vstage,video,iframe{border-radius:16px}
 .badge{background:#23232f;color:#c9f79a;border:1px solid #33402a}
+.views{display:inline-block;margin-left:6px;background:rgba(0,0,0,.35);color:#d7e8d7;border:1px solid #33402a;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:700;vertical-align:middle}
 .social button,.cadmin button{background:#1c1c28;border-color:#2e2e3e}
 .social{border-color:#262635}.comment{background:#101018;border-color:#262635}
 input,textarea,select{background:#101018;border-color:#2e2e3e}
@@ -681,10 +682,52 @@ function downloadDirectVideo(btn){
 function slugKey(p){return p.builtinId||p.docId||String(p.title||"item").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
 function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-var remoteLikes={}, remoteComments={}, commentsLoaded={};
+var remoteLikes={}, remoteViews={}, remoteComments={}, commentsLoaded={};
 db.collection("xhubSocial").onSnapshot(function(snap){
- snap.docs.forEach(function(d){remoteLikes[d.id]=d.data().likes||0});render();
+ snap.docs.forEach(function(d){remoteLikes[d.id]=d.data().likes||0;
+  remoteViews[d.id]=d.data().views||0});render();
 },function(e){console.warn("xhubSocial likes:",e.code||e.message)});
+/* Real video views: +1 once per device, on first actual play tap.
+   No fake/seeded counts — a video nobody played shows 0. Stored live
+   in xhubSocial/{key}.views (rules allow views +1 only). If the write
+   is permission-denied (rules not yet published in Console), the view
+   is kept pending on this device and retried on a later visit. */
+function fmtCount(n){n=Number(n||0);
+ if(n>=1000000)return (n/1000000).toFixed(1).replace(/\.0$/,"")+"M";
+ if(n>=1000)return (n/1000).toFixed(1).replace(/\.0$/,"")+"K";
+ return String(n)}
+function viewCount(p){var k=slugKey(p),base=remoteViews[k]||0;
+ var pend=lsGet("xhub_view_pending",{})[k];
+ return pend!==undefined?Math.max(base,Number(pend||0)+1):base}
+function viewsHtml(p){if(p.kind!=="video")return "";
+ return ' <span class="views" data-views="'+esc(slugKey(p))+'" title="Views">👁 '
+  +fmtCount(viewCount(p))+'</span>'}
+function countView(k){
+ if(!k)return;
+ var viewed=lsGet("xhub_viewed",{});
+ if(viewed[k])return;
+ viewed[k]=Date.now();lsSet("xhub_viewed",viewed);
+ var pend=lsGet("xhub_view_pending",{});
+ pend[k]=remoteViews[k]||0;lsSet("xhub_view_pending",pend);
+ document.querySelectorAll('[data-views="'+k+'"]').forEach(function(el){
+  el.textContent="👁 "+fmtCount(Math.max(remoteViews[k]||0,pend[k]+1))});
+ sendViewIncrement(k)}
+function sendViewIncrement(k){
+ db.collection("xhubSocial").doc(k).set({
+  views:firebase.firestore.FieldValue.increment(1),
+  updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
+ .then(function(){var pend=lsGet("xhub_view_pending",{});
+  delete pend[k];lsSet("xhub_view_pending",pend)})
+ .catch(function(err){console.warn("view sync:",err.code||err.message);
+  /* permission-denied = definitely not counted: keep pending for a
+     later retry. Any other error may have counted — do not retry,
+     so one play can never become two views. */
+  if(!err||err.code!=="permission-denied"){
+   var pend=lsGet("xhub_view_pending",{});
+   delete pend[k];lsSet("xhub_view_pending",pend)}})}
+/* retry views that were blocked only by unpublished rules */
+setTimeout(function(){
+ Object.keys(lsGet("xhub_view_pending",{})).forEach(sendViewIncrement)},4000);
 function likeCount(p){var k=slugKey(p),l=lsGet("xhub_likes",{});
  return Math.max(remoteLikes[k]||0,(l[k]&&l[k].count)||0)}
 function isLiked(p){var l=lsGet("xhub_likes",{});return !!(l[slugKey(p)]&&l[slugKey(p)].liked)}
@@ -780,6 +823,7 @@ function card(p){
    +'<div class="muted">Connect with Google and confirm you are 18 or older to view this item.</div>'
    +socialHtml(p)+'</div>'}
  var h='<div class="card" id="item-'+esc(slugKey(p))+'"><span class="badge">'+(p.kind==="video"?"🎬 VIDEO":p.kind==="apk"?"📱 APK APP":"📝 POST")+'</span>'
+  +viewsHtml(p)
   +(p.adult?' <span class="badge">🔞 18+</span>':'')
   +(p.hidden?' <span class="badge" style="background:#7a1f1f;color:#fff">🙈 HIDDEN</span>':'');
  if(p.image&&p.kind!=="video")h+='<img src="'+esc(p.image)+'" alt="">';
@@ -800,27 +844,27 @@ function card(p){
          :'<div class="vloading">🎬 Loading video preview...</div>')
         +(vst.loading?'<div class="vloading" data-vload="'+esc(p.fileId)
            +'" style="background:rgba(0,0,0,.55)">'+esc(vst.msg||"⏳ Loading video...")+'</div>'
-          :'<button class="vplay" data-playfile="'+esc(p.fileId)+'"'+vattrs
+          :'<button class="vplay" data-playfile="'+esc(p.fileId)+'" data-vkey="'+esc(slugKey(p))+'"'+vattrs
            +' type="button" aria-label="Play video"><span>▶</span></button>'))
      +'</div>'
      +'<div class="vbtns">'
-     +(vst.url||vst.loading?'':'<button class="dl" data-playfile="'+esc(p.fileId)+'"'+vattrs
+     +(vst.url||vst.loading?'':'<button class="dl" data-playfile="'+esc(p.fileId)+'" data-vkey="'+esc(slugKey(p))+'"'+vattrs
         +' type="button">▶️ Play video</button>')
      +'<button class="dl" data-dlfile="'+esc(p.fileId)+'"'+vattrs
      +' data-title="'+esc(p.title||"xhubbd-video")+'" type="button">⬇️ Download video</button></div>'
      +'<p class="muted" data-vmsg="'+esc(p.fileId)+'">'+esc(vst.msg||"")+'</p></div>'}
    else if(p.url){var y=ytId(p.url);
      h+=y?'<div class="vstage" data-ytstage="'+y+'"><img class="vposter" src="https://i.ytimg.com/vi/'+y+'/hqdefault.jpg" alt="">'
-        +'<button class="vplay" data-playyt="'+y+'" type="button" aria-label="Play video"><span>▶</span></button></div>'
+        +'<button class="vplay" data-playyt="'+y+'" data-vkey="'+esc(slugKey(p))+'" type="button" aria-label="Play video"><span>▶</span></button></div>'
         +'<div class="vbtns"><a class="dl" href="'+esc(p.url)+'" target="_blank" rel="noopener">⬇️ Open on YouTube</a></div>'
         +'<p class="muted">YouTube videos download from the YouTube app/site — tap above to open it there.</p>'
-       :isDirectVideo(p.url)?'<div data-dlwrap="1"><video controls preload="metadata" playsinline'
+       :isDirectVideo(p.url)?'<div data-dlwrap="1"><video controls preload="metadata" playsinline data-vkey="'+esc(slugKey(p))+'"'
         +((p.poster||p.image)?' poster="'+esc(p.poster||p.image)+'"':'')
         +' src="'+esc(p.url)+(p.url.indexOf("#")>=0?"":"#t=0.5")+'"></video>'
         +'<div class="vbtns"><button class="dl" data-dlurl="'+esc(p.url)+'" data-title="'
         +esc(p.title||"xhubbd-video")+'" type="button">⬇️ Download video</button></div>'
         +'<p class="muted" data-dlmsg="1"></p></div>'
-       :'<div class="vbtns"><a class="dl" href="'+esc(p.url)+'" target="_blank" rel="noopener">▶️ Open video link</a>'
+       :'<div class="vbtns"><a class="dl" data-vkey="'+esc(slugKey(p))+'" href="'+esc(p.url)+'" target="_blank" rel="noopener">▶️ Open video link</a>'
         +'<a class="dl" href="'+esc(p.url)+'" target="_blank" rel="noopener" download>⬇️ Download video</a></div>';}
    else h+='<div class="muted">⚠️ No video file or link was added to this post. Admin: delete it and publish again with a video file or a YouTube/MP4 link.</div>';}
  if(p.kind==="apk"&&p.url)h+='<a class="dl" href="'+esc(p.url)+'">⬇️ Download APK</a>';
@@ -883,6 +927,7 @@ function previewCard(p){
  else thumb='<div class="previewIcon">'+(p.kind==="apk"?"📱":"📝")+'</div>';
  return '<article class="card" id="item-'+esc(slugKey(p))+'"><span class="badge">'
   +(p.kind==="video"?"🎬 VIDEO":p.kind==="apk"?"📱 APK APP":"📝 POST")+'</span>'
+  +viewsHtml(p)
   +thumb+'<h3>'+esc(p.title)+(p.version?' <small class="muted">v'+esc(p.version)+'</small>':'')+'</h3>'
   +'<button class="dl" type="button" data-gateopen="1">🔒 Connect with Google to '
   +(p.kind==="video"?"watch":p.kind==="apk"?"download":"view")+'</button></article>'}
@@ -1305,6 +1350,9 @@ function playUploadedVideo(pf){
     setVideoMsg(fid,st.msg)});
    return}}
  blobPlayVideo(fid,mime,chunks,size)}
+document.addEventListener("play",function(e){
+ var v=e.target;
+ if(v&&v.tagName==="VIDEO"&&v.dataset&&v.dataset.vkey)countView(v.dataset.vkey)},true);
 document.addEventListener("click",function(e){
  var sh=e.target.closest("[data-share]");
  if(sh){shareItem(sh);return}
@@ -1344,12 +1392,14 @@ document.addEventListener("click",function(e){
  var du=e.target.closest("[data-dlurl]");
  if(du){downloadDirectVideo(du);return}
  var py=e.target.closest("[data-playyt]");
- if(py){var ystage=py.closest("[data-ytstage]");
+ if(py){countView(py.dataset.vkey);var ystage=py.closest("[data-ytstage]");
   if(ystage)ystage.outerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'
    +py.dataset.playyt+'?autoplay=1" allowfullscreen allow="autoplay; encrypted-media"></iframe>';
   return}
  var pf=e.target.closest("[data-playfile]");
- if(pf){playUploadedVideo(pf);return}
+ if(pf){countView(pf.dataset.vkey);playUploadedVideo(pf);return}
+ var ov=e.target.closest("a[data-vkey]");
+ if(ov)countView(ov.dataset.vkey);
  var beb=e.target.closest("[data-bedit]");
  if(beb&&isAdmin()){var bef=document.getElementById("edit-builtin-"+beb.dataset.bedit);
   if(bef){bef.classList.add("open");editLock=true;
