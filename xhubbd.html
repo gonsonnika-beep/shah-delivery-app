@@ -171,9 +171,9 @@ body.locked #adminBox{display:none!important}
 <p class="muted">Visitor emails appear here when they connect with Google. Set up the free auto-email below once, and every Publish will automatically email all saved subscribers (free Gmail limit: 100 recipients/day).</p>
 <div style="border:1px solid #2c5b34;border-radius:12px;padding:10px;margin:8px 0">
 <b>📧 Auto email on publish (free)</b>
-<p class="muted">One-time setup: open the <a href="xhubbd-mailer.txt" target="_blank" rel="noopener" style="color:#9be815">free mailer setup code</a>, deploy it in your Google account (3 minutes), then paste its Web app URL + your secret token here. The URL/token stay only on this device — never on the public page.</p>
+<p class="muted">Mailer URL is preconfigured. Paste the secret token once and Save — it is stored in admin-only Firestore config (never in public page code) and fetched only after admin login. Setup code: <a href="xhubbd-mailer.txt" target="_blank" rel="noopener" style="color:#9be815">xhubbd-mailer.txt</a>.</p>
 <input id="mailWebhook" placeholder="Mailer Web app URL (https://script.google.com/macros/s/.../exec)">
-<input id="mailToken" placeholder="Secret token (same word as in the script)">
+<input id="mailToken" type="password" autocomplete="off" placeholder="Secret token (same word as in the script)">
 <div class="row"><button class="btn" id="mailSave" type="button" style="background:#9be815;color:#12240a">💾 Save auto email</button>
 <button class="btn" id="mailTest" type="button">✉️ Send test email</button></div>
 <p class="muted" id="autoMailMsg"></p></div>
@@ -1379,8 +1379,24 @@ function renderSubscribers(){
    +location.origin+location.pathname+"\n\n— Shah, XHubBD");
  document.getElementById("subNotify").href=
   "mailto:?bcc="+encodeURIComponent(emails.join(","))+"&subject="+subject+"&body="+body;}
+var DEFAULT_MAILER_URL="https://script.google.com/macros/s/AKfycbxwbCIvSEtmwE1edgg029K3-69Wr2j75bUz3PRKx9JI5GMHWoov9sYwT_0zJjjBAshAZw/exec";
+var mailerConfigCache=null;
 function autoMailConfig(){
- return {url:lsGet("xhub_mail_webhook",""),token:lsGet("xhub_mail_token","")}}
+ return mailerConfigCache||{url:lsGet("xhub_mail_webhook","")||DEFAULT_MAILER_URL,token:lsGet("xhub_mail_token","")}}
+function fetchAutoMailConfig(){
+ /* Token lives in admin-only Firestore xhubAdminConfig/mailer.
+    Deliberately NOT embedded/obfuscated in this public page:
+    anyone could extract it and abuse Shah's Gmail quota. */
+ if(!isAdmin())return Promise.resolve(autoMailConfig());
+ return db.collection("xhubAdminConfig").doc("mailer").get()
+  .then(function(doc){
+   if(doc.exists){var d=doc.data()||{};
+    mailerConfigCache={url:d.url||DEFAULT_MAILER_URL,token:d.token||""};
+    if(mailerConfigCache.token)lsSet("xhub_mail_token",mailerConfigCache.token);
+    lsSet("xhub_mail_webhook",mailerConfigCache.url);
+   }else mailerConfigCache=autoMailConfig();
+   return mailerConfigCache})
+  .catch(function(){mailerConfigCache=autoMailConfig();return mailerConfigCache})}
 function fetchSubscriberEmails(){
  return db.collection("xhubSubscribers").limit(500).get()
   .then(function(snap){
@@ -1396,16 +1412,16 @@ function sendAutoMail(post){
     Without the one-time mailer setup a static page cannot send mail
     by itself (Firebase email needs the paid Blaze plan), so we say
     so plainly and keep the manual Notify button as fallback. */
- var cfg=autoMailConfig();
+ return fetchAutoMailConfig().then(function(cfg){
  return fetchSubscriberEmails().then(function(emails){
   var queue={title:post.title||"",kind:post.kind||"post",
    link:post.link||"",recipientCount:emails.length,
-   status:cfg.url?"sent-to-mailer":"pending-mailer-setup",
+   status:(cfg.url&&cfg.token)?"sent-to-mailer":"pending-mailer-token",
    createdAt:firebase.firestore.FieldValue.serverTimestamp()};
   db.collection("xhubMailQueue").add(queue).catch(function(){});
   if(!emails.length)return "📧 No subscribers saved yet, so no email was sent.";
-  if(!cfg.url)
-   return "📧 Auto email is not set up yet — do the free 3-minute mailer setup above once, then every publish emails "+emails.length+" subscriber(s) automatically. For now tap 📧 Notify below.";
+  if(!cfg.url||!cfg.token)
+   return "📧 Mailer URL is ready, but secret token is not saved yet — paste token above and tap Save once, then every publish emails "+emails.length+" subscriber(s). For now tap 📧 Notify below.";
   return fetch(cfg.url,{method:"POST",mode:"no-cors",
     headers:{"Content-Type":"text/plain"},
     body:JSON.stringify({token:cfg.token,title:post.title,
@@ -1414,23 +1430,32 @@ function sendAutoMail(post){
     return "📧 Auto email sent to "+emails.length+" subscriber(s) via your free mailer (Gmail limit 100 recipients/day)."})
    .catch(function(e){
     return "⚠️ Auto email could not reach the mailer ("+e.message+") — tap 📧 Notify below to send manually."});
- })}
+ })})}
 function initAutoMail(){
  var cfg=autoMailConfig();
  var u=document.getElementById("mailWebhook"),t=document.getElementById("mailToken");
- if(u)u.value=cfg.url;if(t)t.value=cfg.token;
+ if(u)u.value=cfg.url||DEFAULT_MAILER_URL;if(t)t.value=cfg.token||"";
  var m=document.getElementById("autoMailMsg");
- if(m)m.textContent=cfg.url
+ if(m)m.textContent=cfg.token
   ?"✅ Auto email is ON — every Publish emails all saved subscribers."
-  :"⚠️ Auto email is OFF until the free mailer URL above is saved."}
+  :"⚠️ Mailer URL ready. Paste secret token once and Save to turn auto email ON.";
+ fetchAutoMailConfig().then(function(c){
+  if(u)u.value=c.url||DEFAULT_MAILER_URL;
+  if(t&&c.token)t.value=c.token;
+  if(m&&c.token)m.textContent="✅ Auto email is ON — token loaded from admin-only config. Every Publish emails all saved subscribers."})}
 document.getElementById("mailSave").onclick=function(){
- var url=document.getElementById("mailWebhook").value.trim();
+ var url=document.getElementById("mailWebhook").value.trim()||DEFAULT_MAILER_URL;
  var token=document.getElementById("mailToken").value.trim();
+ var m=document.getElementById("autoMailMsg");
+ if(!token){m.textContent="⚠️ Paste the secret token first.";return}
  lsSet("xhub_mail_webhook",url);lsSet("xhub_mail_token",token);
- initAutoMail();
- document.getElementById("autoMailMsg").textContent=url
-  ?"✅ Saved — auto email is ON. Tap Send test email to check it."
-  :"⚠️ URL is empty — auto email stays OFF."};
+ mailerConfigCache={url:url,token:token};
+ m.textContent="⏳ Saving token to admin-only config...";
+ db.collection("xhubAdminConfig").doc("mailer").set({
+  url:url,token:token,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
+  updatedBy:(auth.currentUser&&auth.currentUser.email)||""})
+ .then(function(){m.textContent="✅ Saved securely — auto email is ON. Tap Send test email to check it."})
+ .catch(function(e){m.textContent="⚠️ Saved on this device only ("+(e.code||e.message)+"). Publish updated firestore.rules in Firebase Console, then Save again for admin-only cloud config."})};
 document.getElementById("mailTest").onclick=function(){
  var m=document.getElementById("autoMailMsg");
  m.textContent="⏳ Sending test email to subscribers...";

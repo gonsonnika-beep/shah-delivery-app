@@ -192,6 +192,19 @@ service cloud.firestore {
       allow read, create, update, delete: if isXhubAdmin();
     }
 
+    // XHubBD admin-only config (mailer URL + secret token).
+    // Never public: only Shah's admin account can read/write it.
+    match /xhubAdminConfig/{docId} {
+      allow read, delete: if isXhubAdmin();
+      allow create, update: if isXhubAdmin()
+        && request.resource.data.keys().hasOnly(['url','token','updatedAt','updatedBy'])
+        && request.resource.data.url is string
+        && request.resource.data.url.size() <= 300
+        && request.resource.data.token is string
+        && request.resource.data.token.size() > 0
+        && request.resource.data.token.size() <= 200;
+    }
+
     // Everything else: no access.
     match /{document=**} {
       allow read, write: if false;
