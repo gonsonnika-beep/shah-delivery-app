@@ -8,6 +8,9 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn() && request.auth.token.email in ['arafi3366@gmail.com','gonsonnika@gmail.com'];
     }
+    function isXhubAdmin() {
+      return signedIn() && request.auth.token.email == 'gonsonnika@gmail.com';
+    }
     function onlyChanged(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
@@ -79,7 +82,10 @@ service cloud.firestore {
     // Admin posts: public read, admin write.
     match /posts/{postId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create: if (request.resource.data.get('xhub', false) == true && isXhubAdmin())
+        || (request.resource.data.get('xhub', false) != true && isAdmin());
+      allow update, delete: if (resource.data.get('xhub', false) == true && isXhubAdmin())
+        || (resource.data.get('xhub', false) != true && isAdmin());
     }
 
     // Rider applications: anyone signed-in can apply for themselves;
@@ -136,7 +142,7 @@ service cloud.firestore {
         && (request.resource.data.likes == resource.data.get('likes',0) + 1
             || request.resource.data.likes == resource.data.get('likes',0) - 1)
         && request.resource.data.likes >= 0;
-      allow delete: if isAdmin();
+      allow delete: if isXhubAdmin();
 
       match /comments/{commentId} {
         allow read: if true;
@@ -148,7 +154,7 @@ service cloud.firestore {
           && request.resource.data.text.size() <= 500
           && request.resource.data.ts is int;
         allow update: if false;
-        allow delete: if isAdmin();
+        allow delete: if isXhubAdmin();
       }
     }
 
@@ -156,7 +162,7 @@ service cloud.firestore {
     // email doc only), only admin can read/export/delete the list.
     // NOTE: must be published in Firebase Console to take effect live.
     match /xhubSubscribers/{subId} {
-      allow read, delete: if isAdmin();
+      allow read, delete: if isXhubAdmin();
       allow create: if request.resource.data.keys().hasOnly(['email','ts','source'])
         && request.resource.data.email is string
         && request.resource.data.email.size() > 5
