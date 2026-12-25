@@ -185,6 +185,13 @@ service cloud.firestore {
         && request.resource.data.source == 'xhubbd';
     }
 
+    // XHubBD auto-email queue: admin records each publish notification
+    // (sent via Shah's free Apps Script mailer, or pending setup).
+    // NOTE: must be published in Firebase Console to take effect live.
+    match /xhubMailQueue/{mailId} {
+      allow read, create, update, delete: if isXhubAdmin();
+    }
+
     // Everything else: no access.
     match /{document=**} {
       allow read, write: if false;

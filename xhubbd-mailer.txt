@@ -1,0 +1,67 @@
+XHubBD AUTO EMAIL — FREE SETUP (one time, about 3 minutes)
+==========================================================
+Why this is needed: a static website (GitHub Pages) cannot send email
+by itself, and Firebase's email extension needs the paid Blaze plan.
+This free Google Apps Script runs inside YOUR Google account and sends
+the email from your Gmail when XHubBD publishes something.
+Free limit: 100 email recipients per day on a personal Gmail account
+(Google's quota). One publish to 30 subscribers = 30 of the 100.
+
+SETUP STEPS
+1. Open https://script.google.com and sign in with gonsonnika@gmail.com
+2. Tap "New project", delete the sample code, paste ALL the code below.
+3. Change the TOKEN line to your own secret word (any long random text).
+4. Tap Deploy > New deployment > type: Web app
+   - Execute as: Me
+   - Who has access: Anyone
+   Tap Deploy, allow the permissions Google asks for.
+5. Copy the Web app URL (https://script.google.com/macros/s/.../exec)
+6. Open XHubBD admin (?admin) > "Auto email" box:
+   paste the URL + the same TOKEN, tap Save, then tap "Send test email".
+   After that, every Publish automatically emails all saved subscribers.
+
+----- COPY FROM HERE -----
+var TOKEN = "CHANGE-THIS-TO-YOUR-SECRET-WORD";
+
+function doGet() {
+  return ContentService.createTextOutput("XHubBD mailer is running. Remaining today: " + MailApp.getRemainingDailyQuota());
+}
+
+function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    if (data.token !== TOKEN) {
+      return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "bad token" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var recipients = (data.recipients || []).filter(function (x) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
+    });
+    var subject = "New on XHubBD: " + (data.title || "New post");
+    var body = "Hello!\n\nA new " + (data.kind || "post") + " has been published on XHubBD: "
+      + (data.title || "") + "\n\nWatch/open it here: " + (data.link || "")
+      + "\n\n— Shah, XHubBD";
+    var sent = 0;
+    // Gmail allows max 50 recipients per message: send in batches, BCC so
+    // subscribers never see each other's email addresses.
+    for (var i = 0; i < recipients.length; i += 50) {
+      var batch = recipients.slice(i, i + 50);
+      if (MailApp.getRemainingDailyQuota() < batch.length) break;
+      MailApp.sendEmail({
+        to: Session.getActiveUser().getEmail(),
+        bcc: batch.join(","),
+        subject: subject,
+        body: body,
+        name: "XHubBD"
+      });
+      sent += batch.length;
+    }
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: true, sent: sent, remaining: MailApp.getRemainingDailyQuota()
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+----- COPY UNTIL HERE -----

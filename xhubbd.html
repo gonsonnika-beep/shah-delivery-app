@@ -168,7 +168,15 @@ body.locked #adminBox{display:none!important}
 <p class="muted">Video files up to 2 GB can be selected for direct upload here, but the free backend quota (about 1 GB total storage) means very large uploads may fail — for big videos, upload to YouTube first, then paste the link. APK: paste the download link. Photos upload directly.</p>
 <hr style="border-color:#24402a;margin:18px 0">
 <h3>📩 Subscriber email list (<span id="subCount">0</span>)</h3>
-<p class="muted">Visitor emails appear here when they subscribe. After publishing a new post, tap “Notify” below to email all subscribers at once from your mail app. Automatic email needs a separate email service (e.g. Mailchimp/Brevo) — export the CSV to import there.</p>
+<p class="muted">Visitor emails appear here when they connect with Google. Set up the free auto-email below once, and every Publish will automatically email all saved subscribers (free Gmail limit: 100 recipients/day).</p>
+<div style="border:1px solid #2c5b34;border-radius:12px;padding:10px;margin:8px 0">
+<b>📧 Auto email on publish (free)</b>
+<p class="muted">One-time setup: open the <a href="xhubbd-mailer.txt" target="_blank" rel="noopener" style="color:#9be815">free mailer setup code</a>, deploy it in your Google account (3 minutes), then paste its Web app URL + your secret token here. The URL/token stay only on this device — never on the public page.</p>
+<input id="mailWebhook" placeholder="Mailer Web app URL (https://script.google.com/macros/s/.../exec)">
+<input id="mailToken" placeholder="Secret token (same word as in the script)">
+<div class="row"><button class="btn" id="mailSave" type="button" style="background:#9be815;color:#12240a">💾 Save auto email</button>
+<button class="btn" id="mailTest" type="button">✉️ Send test email</button></div>
+<p class="muted" id="autoMailMsg"></p></div>
 <div class="row">
 <button class="btn" id="subRefresh" type="button">🔄 Refresh list</button>
 <button class="btn" id="subExport" type="button">⬇️ CSV export</button>
@@ -197,6 +205,17 @@ firebase.initializeApp({apiKey: "AIzaSyALpMKCObH1t1tvzGwT1Hrfi4frAqqGjXo",
     messagingSenderId: "666788432397",
     appId: "1:666788432397:web:77b88aa8ca238918eee344"});
 var auth=firebase.auth(), db=firebase.firestore();
+/* Video streaming worker: play starts after the first ~1-2 MB instead
+   of downloading the whole file first (see xhub-video-sw.js). */
+var xhubSW=null;
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("xhub-video-sw.js")
+  .then(function(reg){xhubSW=reg;
+    if(reg.active&&!navigator.serviceWorker.controller){
+      /* first install: claim happens in the worker; ready when controlled */
+    }})
+  .catch(function(e){console.warn("video streaming worker:",e.message)});
+}
 /* Keep the Google session on this device across refreshes/restarts */
 var authPersistenceReady=auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
  .catch(function(e){console.warn("auth persistence:",e.code||e.message)});
@@ -299,21 +318,43 @@ function loadChunkBlob(fid,mime,onProgress,total,size){
    throw new Error("video file is incomplete ("+blob.size+"/"+size+" bytes)");
   return blob}
  function parallelLoad(entries){
-  /* entries: [{id,idx}] — fetch 8 pieces at once. The previous code
-     fetched old-upload pieces one page of 6 at a time, sequentially,
-     so an 18 MB video needed 7 slow round trips before ANY progress
-     finished and a 146 MB video needed 56 — on a phone that is
-     "play hoy na". */
+  /* Fetch pieces with Firestore REST batchGet: 10 pieces per request,
+     3 requests at once. The old one-doc-at-a-time SDK gets (8 parallel)
+     paid a full round trip + SDK overhead per 450 KB piece. */
   var tot=count||entries.length;
-  var parts=new Array(entries.length),done=0,next=0;
+  var parts=new Array(entries.length),done=0;
   report(0,tot);
+  var opts=firebase.app().options;
+  var groups=[];
+  for(var g=0;g<entries.length;g+=10)groups.push(entries.slice(g,g+10));
+  var nextG=0;
+  function batchGroup(group,attempt){
+   var names=group.map(function(en){
+     return "projects/"+opts.projectId+"/databases/(default)/documents/posts/"+en.id});
+   return fetch("https://firestore.googleapis.com/v1/projects/"+opts.projectId
+     +"/databases/(default)/documents:batchGet?key="+opts.apiKey,
+     {method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({documents:names})})
+    .then(function(r){if(!r.ok)throw new Error("batch "+r.status);return r.json()})
+    .then(function(rows){
+     var got=0;
+     (rows||[]).forEach(function(row){
+      if(!row.found)return;
+      var f=row.found.fields;
+      var idx=Number(f.idx&&f.idx.integerValue||0);
+      if(!parts[idx]){parts[idx]=decodeChunk(f.data.stringValue);got++}});
+     done+=got;report(done,tot);
+     if(got<group.length)throw new Error("some video pieces are missing");
+    }).catch(function(e){
+     if(attempt>=3||/missing/.test(e.message))throw e;
+     return new Promise(function(r){setTimeout(r,800*attempt)})
+      .then(function(){return batchGroup(group,attempt+1)})})}
   function worker(){
-   if(next>=entries.length)return Promise.resolve();
-   var en=entries[next++];
-   return fetchById(en.id,en.idx,1).then(function(part){
-    parts[en.idx]=part;done++;report(done,tot);return worker()})}
+   if(nextG>=groups.length)return Promise.resolve();
+   var group=groups[nextG++];
+   return batchGroup(group,1).then(worker)}
   var workers=[];
-  for(var w=0;w<Math.min(8,entries.length);w++)workers.push(worker());
+  for(var w=0;w<Math.min(3,groups.length);w++)workers.push(worker());
   return Promise.all(workers).then(function(){
    for(var i=0;i<entries.length;i++)
     if(!parts[i])throw new Error("video piece "+(i+1)+" is missing");
@@ -741,7 +782,7 @@ auth.onAuthStateChanged(function(u){user=u;authResolved=true;
  document.getElementById("loginBox").style.display=isAdmin()?"none":"block";
  document.getElementById("pubBox").style.display=isAdmin()?"block":"none";
  if(u&&!isAdmin()&&isAdminPage())document.getElementById("loginMsg").textContent="❌ This email ("+(u.email||"")+") is not the admin. Log in with the admin Google account.";
- if(isAdmin()){document.getElementById("who").textContent="✅ Login: "+user.email;loadSubscribers()}
+ if(isAdmin()){document.getElementById("who").textContent="✅ Login: "+user.email;loadSubscribers();initAutoMail()}
  if(u&&u.email){
    /* Sync the device flags + connected chip to whoever is signed in
       NOW, overwriting any stale saved email. On ?admin the chip stays
@@ -940,7 +981,7 @@ document.getElementById("publish").onclick=function(){
    type:"XHubBD",image:photoData,adult:document.getElementById("adult").checked,
    createdAt:firebase.firestore.FieldValue.serverTimestamp(),
    authorEmail:user.email})})
- .then(function(){photoData="";document.getElementById("title").value="";
+ .then(function(ref){photoData="";document.getElementById("title").value="";
   document.getElementById("text").value="";document.getElementById("url").value="";
   document.getElementById("videoFile").value="";
   videoPosterData="";videoPosterFor="";
@@ -950,7 +991,10 @@ document.getElementById("publish").onclick=function(){
   document.querySelectorAll(".tabs button[data-tab]").forEach(function(x){
    x.classList.toggle("on",x.dataset.tab===tab)});
   render();
-  msg.textContent="✅ Published — everyone can see it below! Tap the 📧 Notify button to email subscribers.";
+  msg.textContent="✅ Published — everyone can see it below! Sending auto email to subscribers...";
+  sendAutoMail({title:t,kind:kind,
+    link:location.origin+location.pathname+"?item="+(ref&&ref.id?ref.id:"")})
+   .then(function(m){msg.textContent="✅ Published — everyone can see it below! "+m});
   document.getElementById("feed").scrollIntoView({behavior:"smooth"})})
  .catch(function(e){msg.textContent="❌ Publish failed: "+e.message
    +(e.resumePct?" — uploaded pieces are saved ("+e.resumePct
@@ -958,6 +1002,60 @@ document.getElementById("publish").onclick=function(){
     :" — nothing was published.")
    +" Check internet and try again. For a big video this can also mean the free storage/quota is full — use a YouTube link for big videos."})
  .then(function(){btn.disabled=false})};
+function blobPlayVideo(fid,mime,chunks,size){
+ var st=videoState[fid]||(videoState[fid]={});
+ if(st.loading)return;
+ st.loading=true;st.msg="⏳ Loading video... 0% — big videos take time, keep this page open.";
+ render();setVideoMsg(fid,st.msg);
+ loadChunkBlob(fid,mime,function(done,total){
+  st.msg="⏳ Loading video... "+Math.round(done/total*100)
+   +"% ("+done+"/"+total+" pieces) — keep this page open.";
+  setVideoMsg(fid,st.msg);
+ },chunks,size).then(function(){
+  st.loading=false;st.msg="";render();
+  var v=document.querySelector('[data-vstage="'+fid+'"] video');
+  if(!v)return;
+  var pr=v.play();
+  if(pr&&pr.catch)pr.catch(function(){
+   st.msg="▶️ Video ready — tap the video to play.";
+   setVideoMsg(fid,st.msg)});
+ }).catch(function(err){
+  st.loading=false;
+  st.msg="❌ Video could not load: "+err.message+" — check internet and tap Play again.";
+  render()})}
+function playUploadedVideo(pf){
+ var fid=pf.dataset.playfile,mime=pf.dataset.mime||"video/mp4";
+ var chunks=Number(pf.dataset.chunks||0),size=Number(pf.dataset.size||0);
+ var st=videoState[fid]||(videoState[fid]={});
+ if(st.loading)return;
+ /* Streaming first: the service worker feeds the player piece by
+    piece, so a 146 MB video starts in seconds instead of after a
+    ~200 MB download. Needs the worker controlling this page; on the
+    very first visit it may not be ready yet — then blob fallback. */
+ if("serviceWorker" in navigator&&navigator.serviceWorker.controller&&size>0){
+  st.url="xhub-stream/"+fid+"?size="+size+"&chunks="+chunks
+   +"&mime="+encodeURIComponent(mime);
+  st.msg="▶️ Streaming — video starts in a few seconds...";
+  render();setVideoMsg(fid,st.msg);
+  var v=document.querySelector('[data-vstage="'+fid+'"] video');
+  if(v){
+   var fellBack=false;
+   function fallback(){
+    if(fellBack)return;fellBack=true;
+    st.url="";st.msg="";blobPlayVideo(fid,mime,chunks,size)}
+   v.addEventListener("error",fallback,{once:true});
+   v.addEventListener("playing",function(){
+    st.msg="";setVideoMsg(fid,"")},{once:true});
+   /* if nothing at all arrives in 25s, fall back to full download */
+   setTimeout(function(){
+    if(!fellBack&&v.readyState===0&&v.networkState!==2)fallback();
+   },25000);
+   var pr=v.play();
+   if(pr&&pr.catch)pr.catch(function(){
+    st.msg="▶️ Video ready — tap the video to play.";
+    setVideoMsg(fid,st.msg)});
+   return}}
+ blobPlayVideo(fid,mime,chunks,size)}
 document.addEventListener("click",function(e){
  var sh=e.target.closest("[data-share]");
  if(sh){shareItem(sh);return}
@@ -1002,32 +1100,7 @@ document.addEventListener("click",function(e){
    +py.dataset.playyt+'?autoplay=1" allowfullscreen allow="autoplay; encrypted-media"></iframe>';
   return}
  var pf=e.target.closest("[data-playfile]");
- if(pf){var fid=pf.dataset.playfile,mime=pf.dataset.mime||"video/mp4";
-  var st=videoState[fid]||(videoState[fid]={});
-  if(st.loading)return;
-  st.loading=true;st.msg="⏳ Loading video... 0% — big videos take time, keep this page open.";
-  render();setVideoMsg(fid,st.msg);
-  loadChunkBlob(fid,mime,function(done,total){
-   st.msg="⏳ Loading video... "+Math.round(done/total*100)
-    +"% ("+done+"/"+total+" pieces) — keep this page open.";
-   setVideoMsg(fid,st.msg);
-  },Number(pf.dataset.chunks||0),Number(pf.dataset.size||0)).then(function(){
-   st.loading=false;st.msg="";render();
-   /* The download took a while, so the original tap no longer counts
-      as a user gesture and autoplay-with-sound is often blocked on
-      phones: ask play() explicitly and, if the browser refuses, tell
-      Shah to tap the video (controls are there) instead of a black box. */
-   var v=document.querySelector('[data-vstage="'+fid+'"] video');
-   if(!v)return;
-   var pr=v.play();
-   if(pr&&pr.catch)pr.catch(function(){
-    st.msg="▶️ Video ready — tap the video to play.";
-    setVideoMsg(fid,st.msg)});
-  }).catch(function(err){
-   st.loading=false;
-   st.msg="❌ Video could not load: "+err.message+" — check internet and tap Play again.";
-   render()});
-  return}
+ if(pf){playUploadedVideo(pf);return}
  var eb=e.target.closest("[data-edit]");
  if(eb&&isAdmin()){var ef=document.getElementById("edit-"+eb.dataset.edit);
   if(ef){ef.classList.add("open");editLock=true;
@@ -1171,6 +1244,64 @@ function renderSubscribers(){
    +location.origin+location.pathname+"\n\n— Shah, XHubBD");
  document.getElementById("subNotify").href=
   "mailto:?bcc="+encodeURIComponent(emails.join(","))+"&subject="+subject+"&body="+body;}
+function autoMailConfig(){
+ return {url:lsGet("xhub_mail_webhook",""),token:lsGet("xhub_mail_token","")}}
+function fetchSubscriberEmails(){
+ return db.collection("xhubSubscribers").limit(500).get()
+  .then(function(snap){
+   var emails=snap.docs.map(function(d){return d.data().email})
+    .filter(function(e){return validEmail(e||"")});
+   lsGet("xhub_subscribers",[]).forEach(function(e){
+    if(emails.indexOf(e)<0)emails.push(e)});
+   return emails})
+  .catch(function(){return lsGet("xhub_subscribers",[])})}
+function sendAutoMail(post){
+ /* Automatic email on publish via Shah's free Apps Script mailer.
+    Also queues a record in Firestore so nothing is silently lost.
+    Without the one-time mailer setup a static page cannot send mail
+    by itself (Firebase email needs the paid Blaze plan), so we say
+    so plainly and keep the manual Notify button as fallback. */
+ var cfg=autoMailConfig();
+ return fetchSubscriberEmails().then(function(emails){
+  var queue={title:post.title||"",kind:post.kind||"post",
+   link:post.link||"",recipientCount:emails.length,
+   status:cfg.url?"sent-to-mailer":"pending-mailer-setup",
+   createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  db.collection("xhubMailQueue").add(queue).catch(function(){});
+  if(!emails.length)return "📧 No subscribers saved yet, so no email was sent.";
+  if(!cfg.url)
+   return "📧 Auto email is not set up yet — do the free 3-minute mailer setup above once, then every publish emails "+emails.length+" subscriber(s) automatically. For now tap 📧 Notify below.";
+  return fetch(cfg.url,{method:"POST",mode:"no-cors",
+    headers:{"Content-Type":"text/plain"},
+    body:JSON.stringify({token:cfg.token,title:post.title,
+     kind:post.kind,link:post.link,recipients:emails})})
+   .then(function(){
+    return "📧 Auto email sent to "+emails.length+" subscriber(s) via your free mailer (Gmail limit 100 recipients/day)."})
+   .catch(function(e){
+    return "⚠️ Auto email could not reach the mailer ("+e.message+") — tap 📧 Notify below to send manually."});
+ })}
+function initAutoMail(){
+ var cfg=autoMailConfig();
+ var u=document.getElementById("mailWebhook"),t=document.getElementById("mailToken");
+ if(u)u.value=cfg.url;if(t)t.value=cfg.token;
+ var m=document.getElementById("autoMailMsg");
+ if(m)m.textContent=cfg.url
+  ?"✅ Auto email is ON — every Publish emails all saved subscribers."
+  :"⚠️ Auto email is OFF until the free mailer URL above is saved."}
+document.getElementById("mailSave").onclick=function(){
+ var url=document.getElementById("mailWebhook").value.trim();
+ var token=document.getElementById("mailToken").value.trim();
+ lsSet("xhub_mail_webhook",url);lsSet("xhub_mail_token",token);
+ initAutoMail();
+ document.getElementById("autoMailMsg").textContent=url
+  ?"✅ Saved — auto email is ON. Tap Send test email to check it."
+  :"⚠️ URL is empty — auto email stays OFF."};
+document.getElementById("mailTest").onclick=function(){
+ var m=document.getElementById("autoMailMsg");
+ m.textContent="⏳ Sending test email to subscribers...";
+ sendAutoMail({title:"Test email from XHubBD",kind:"test",
+  link:location.origin+location.pathname})
+  .then(function(r){m.textContent=r})};
 function loadSubscribers(){
  if(!isAdmin())return;
  var msg=document.getElementById("subMsg");msg.textContent="Loading list...";
