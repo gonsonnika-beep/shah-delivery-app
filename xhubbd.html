@@ -158,9 +158,9 @@ body.adult-warning-open{overflow:hidden}
 <div class="profileRow"><div class="avatar" aria-hidden="true">X</div>
 <div class="profileMain"><h1>XHubBD <span class="verified" title="Official XHubBD profile">✔</span></h1>
 <div class="handle">@xhubbd · xhubbd.com</div></div>
-<button class="followBtn" type="button" data-gateopen="1">Follow</button></div>
+<button class="followBtn" id="followBtn" type="button">Follow</button></div>
 <p class="bio">Welcome to <b>XHubBD</b> — posts, videos and free Android apps (Ciphra VPN, Shah Editor, Shah Bangla Translator and more). Connect with Google to watch, download, like, comment and chat.</p>
-<div class="stats"><span><b>Posts</b> &amp; videos</span><span><b>7</b> free apps</span><span><b>Chat</b> with members</span></div>
+<div class="stats"><span><b id="followerCount">0</b> followers</span><span><b>Posts</b> &amp; videos</span><span><b>7</b> free apps</span><span><b>Chat</b> with members</span></div>
 </div></header>
 <div id="gateWait">⏳ Loading XHubBD...</div>
 <div id="gate" role="dialog" aria-modal="true">
@@ -687,6 +687,48 @@ db.collection("xhubSocial").onSnapshot(function(snap){
  snap.docs.forEach(function(d){remoteLikes[d.id]=d.data().likes||0;
   remoteViews[d.id]=d.data().views||0});render();
 },function(e){console.warn("xhubSocial likes:",e.code||e.message)});
+/* Real live followers: one Firestore doc per Google user in
+   xhubFollowers/{uid}; the count is the live number of those docs.
+   No fake/seeded base — nobody following shows 0. Follow toggles
+   create/delete of the signed-in user's own doc only (rules). */
+var followerIds={}, followersLoaded=false, followBusy=false;
+function fmtFollowers(n){n=Number(n||0);
+ if(n>=1000000)return (n/1000000).toFixed(1).replace(/\.0$/,"")+"M";
+ if(n>=1000)return (n/1000).toFixed(1).replace(/\.0$/,"")+"K";
+ return String(n)}
+function renderFollowers(){
+ var el=document.getElementById("followerCount");
+ if(el)el.textContent=fmtFollowers(Object.keys(followerIds).length);
+ var btn=document.getElementById("followBtn");
+ if(!btn)return;
+ var u=auth.currentUser;
+ var following=!!(u&&followerIds[u.uid]);
+ btn.textContent=followBusy?"...":(following?"✓ Following":"Follow");
+ btn.setAttribute("aria-pressed",following?"true":"false");
+ btn.title=following?"Tap to unfollow":"Tap to follow XHubBD"}
+db.collection("xhubFollowers").onSnapshot(function(snap){
+ followerIds={};
+ snap.docs.forEach(function(d){followerIds[d.id]=1});
+ followersLoaded=true;renderFollowers();
+},function(e){console.warn("xhubFollowers:",e.code||e.message);renderFollowers()});
+document.getElementById("followBtn").onclick=function(){
+ var u=auth.currentUser;
+ if(!u){
+  /* Not connected yet: same Google gate as before; after connecting
+     the visitor taps Follow again and it saves for real. */
+  if(lsGet("xhub_google_connected_email","")&&!lsGet("xhub_age_confirmed",""))showAgeStep();
+  else showGate();
+  return}
+ if(followBusy)return;
+ followBusy=true;renderFollowers();
+ var ref=db.collection("xhubFollowers").doc(u.uid);
+ var following=!!followerIds[u.uid];
+ var op=following?ref.delete()
+  :ref.set({uid:u.uid,ts:Date.now()});
+ op.then(function(){followBusy=false;renderFollowers()})
+ .catch(function(e){followBusy=false;renderFollowers();
+  console.warn("follow toggle:",e.code||e.message);
+  alert("Follow could not be saved yet. Please try again in a little while.")})};
 /* Real video views: +1 once per device, on first actual play tap.
    No fake/seeded counts — a video nobody played shows 0. Stored live
    in xhubSocial/{key}.views (rules allow views +1 only). If the write
@@ -1013,7 +1055,7 @@ render();
 var ab=document.getElementById("adminBox");
 /* Admin only via the ?admin link — no admin option on the public page */
 if(new URLSearchParams(location.search).has("admin"))ab.style.display="block";
-auth.onAuthStateChanged(function(u){user=u;authResolved=true;chatOnAuth(u);
+auth.onAuthStateChanged(function(u){user=u;authResolved=true;chatOnAuth(u);renderFollowers();
  if(gateWaitTimer){clearTimeout(gateWaitTimer);gateWaitTimer=null}
  document.getElementById("loginBox").style.display=isAdmin()?"none":"block";
  document.getElementById("pubBox").style.display=isAdmin()?"block":"none";

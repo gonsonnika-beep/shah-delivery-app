@@ -215,6 +215,21 @@ service cloud.firestore {
     }
 
 
+    // XHubBD real followers: one doc per Google user (uid + ts only,
+    // no email/name). Public read so the live follower count shows to
+    // everyone; a user can only create/delete their OWN follower doc.
+    // NOTE: must be published in Firebase Console to take effect live.
+    match /xhubFollowers/{uid} {
+      allow read: if true;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid','ts'])
+        && request.resource.data.uid == uid
+        && request.resource.data.ts is int;
+      allow update: if false;
+      allow delete: if isXhubAdmin()
+        || (signedIn() && request.auth.uid == uid);
+    }
+
     // XHubBD Chat profiles: signed-in users see the people list
     // (name/photo/lastSeen only, no email). Own profile write;
     // admin can ban/unban (banned flag) and delete profiles.
