@@ -1,0 +1,126 @@
+name: XHubBD media move
+# Browsers cannot upload release assets directly: uploads.github.com sends
+# no CORS headers, so every cross-origin upload dies as "network error".
+# The page instead sends a repository_dispatch (api.github.com, CORS-ok,
+# Contents:write token) and this workflow assembles the Firestore chunks
+# server-side and uploads the release asset with gh.
+on:
+  repository_dispatch:
+    types: [xhubbd-media-move]
+permissions:
+  contents: write
+concurrency:
+  group: xhubbd-media-${{ github.event.client_payload.fileId }}
+  cancel-in-progress: false
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Assemble video from Firestore chunks
+        env:
+          FILE_ID: ${{ github.event.client_payload.fileId }}
+          ASSET_NAME: ${{ github.event.client_payload.assetName }}
+          EXPECTED_SIZE: ${{ github.event.client_payload.size }}
+          CHUNK_COUNT: ${{ github.event.client_payload.chunkCount }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, re, sys, time, urllib.request
+
+          fid = os.environ["FILE_ID"]
+          name = os.environ["ASSET_NAME"]
+          size = int(os.environ.get("EXPECTED_SIZE") or 0)
+          count = int(os.environ.get("CHUNK_COUNT") or 0)
+          if not re.fullmatch(r"[A-Za-z0-9_-]{4,80}", fid):
+              sys.exit("bad fileId")
+          if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}", name) or ".." in name:
+              sys.exit("bad assetName")
+          project = "xhubbd-7c76e"
+          # Public web API key, same one shipped in xhubbd.html; chunk docs
+          # are public-read by the published Firestore rules.
+          key = "AIzaSyALpMKCObH1t1tvzGwT1Hrfi4frAqqGjXo"
+          base = f"https://firestore.googleapis.com/v1/projects/{project}/databases/(default)/documents"
+
+          def post(url, payload):
+              last = None
+              for attempt in range(4):
+                  try:
+                      req = urllib.request.Request(
+                          url, data=json.dumps(payload).encode(),
+                          headers={"Content-Type": "application/json"})
+                      with urllib.request.urlopen(req, timeout=120) as r:
+                          return json.load(r)
+                  except Exception as e:  # retry transient network/5xx
+                      last = e
+                      time.sleep(2 ** attempt)
+              raise last
+
+          # Learn piece ids (old uploads used random doc ids): select only
+          # idx/kind so the response stays tiny.
+          rows = post(f"{base}:runQuery?key={key}", {"structuredQuery": {
+              "select": {"fields": [{"fieldPath": "idx"}, {"fieldPath": "kind"}]},
+              "from": [{"collectionId": "posts"}],
+              "where": {"fieldFilter": {"field": {"fieldPath": "fileId"},
+                       "op": "EQUAL", "value": {"stringValue": fid}}}}})
+          entries = []
+          for row in rows:
+              doc = row.get("document")
+              if not doc:
+                  continue
+              f = doc.get("fields", {})
+              if f.get("kind", {}).get("stringValue") != "videochunk":
+                  continue
+              entries.append((int(f.get("idx", {}).get("integerValue", 0)),
+                              doc["name"]))
+          if not entries:
+              sys.exit("no chunks found for fileId")
+          entries.sort()
+          idxs = [i for i, _ in entries]
+          if idxs != list(range(len(entries))):
+              sys.exit(f"chunk indexes not continuous: {idxs[:5]}... n={len(idxs)}")
+          if count and len(entries) != count:
+              sys.exit(f"chunk count {len(entries)} != expected {count}")
+          print(f"{len(entries)} pieces")
+
+          written = 0
+          with open(name, "wb") as out:
+              for start in range(0, len(entries), 10):
+                  group = entries[start:start + 10]
+                  rows = post(f"{base}:batchGet?key={key}",
+                              {"documents": [n for _, n in group]})
+                  got = {}
+                  for row in rows:
+                      found = row.get("found")
+                      if not found:
+                          continue
+                      f = found["fields"]
+                      got[int(f["idx"]["integerValue"])] = f["data"]["stringValue"]
+                  for idx, _ in group:
+                      if idx not in got:
+                          sys.exit(f"piece {idx} missing")
+                      data = base64.b64decode(got[idx])
+                      out.write(data)
+                      written += len(data)
+                  print(f"pieces {min(start + 10, len(entries))}/{len(entries)}")
+          if size and written != size:
+              sys.exit(f"size mismatch {written} != {size}")
+          print(f"assembled {name}: {written} bytes")
+          PY
+      - name: Upload to GitHub Release (server-side, no CORS)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_NAME: ${{ github.event.client_payload.assetName }}
+        run: |
+          gh release view xhubbd-media --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create xhubbd-media --repo "$GITHUB_REPOSITORY" \
+                 --title "XHubBD Media" --notes "Video files for XHubBD website."
+          for attempt in 1 2 3; do
+            if gh release upload xhubbd-media "$ASSET_NAME" \
+                 --repo "$GITHUB_REPOSITORY" --clobber; then
+              echo "uploaded $ASSET_NAME"
+              exit 0
+            fi
+            echo "upload attempt $attempt failed, retrying..."
+            sleep $((attempt * 10))
+          done
+          exit 1
