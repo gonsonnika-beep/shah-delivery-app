@@ -1,8 +1,25 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XHubBD — Posts, Videos & Apps</title>
-<meta name="description" content="XHubBD by Shah — posts, videos and free Android apps (APK downloads).">
+<title>XHubBD — Posts, Videos &amp; Free Android Apps by Shah Shakil Ahmed</title>
+<meta name="description" content="XHubBD (xhubbd.com) by Shah Shakil Ahmed — preview posts, videos and free Android apps including Ciphra VPN, Shah Editor and Shah Bangla Translator. Connect with Google to watch, download, like and comment.">
+<meta name="keywords" content="XHubBD, xhubbd.com, Shah Shakil Ahmed, free Android apps, APK download, Ciphra VPN, Shah Editor, Shah Bangla Translator, videos, posts">
+<meta name="author" content="Shah Shakil Ahmed">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#0b120c">
+<link rel="canonical" href="https://gonsonnika-beep.github.io/shah-delivery-app/xhubbd.html">
+<link rel="sitemap" type="application/xml" title="Sitemap" href="https://gonsonnika-beep.github.io/shah-delivery-app/sitemap.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="XHubBD">
+<meta property="og:title" content="XHubBD — Posts, Videos &amp; Free Android Apps">
+<meta property="og:description" content="Preview posts, videos and free Android apps by Shah Shakil Ahmed. Connect with Google to watch and download.">
+<meta property="og:url" content="https://gonsonnika-beep.github.io/shah-delivery-app/xhubbd.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="XHubBD — Posts, Videos &amp; Free Android Apps">
+<meta name="twitter:description" content="Preview posts, videos and free Android apps by Shah Shakil Ahmed on XHubBD.">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"XHubBD","alternateName":"xhubbd.com","url":"https://gonsonnika-beep.github.io/shah-delivery-app/xhubbd.html","description":"Posts, videos and free Android apps by Shah Shakil Ahmed.","author":{"@type":"Person","name":"Shah Shakil Ahmed"},"mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"SoftwareApplication","name":"Ciphra VPN","applicationCategory":"UtilitiesApplication","operatingSystem":"Android"},{"@type":"SoftwareApplication","name":"Shah Editor","applicationCategory":"MultimediaApplication","operatingSystem":"Android"},{"@type":"SoftwareApplication","name":"Shah Bangla Translator","applicationCategory":"MultimediaApplication","operatingSystem":"Android"},{"@type":"SoftwareApplication","name":"Shah Customer","applicationCategory":"BusinessApplication","operatingSystem":"Android"},{"@type":"SoftwareApplication","name":"Shah Rider","applicationCategory":"BusinessApplication","operatingSystem":"Android"},{"@type":"SoftwareApplication","name":"Shah Admin","applicationCategory":"BusinessApplication","operatingSystem":"Android"},{"@type":"SoftwareApplication","name":"Shah AI","applicationCategory":"UtilitiesApplication","operatingSystem":"Android"}]}}
+</script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b120c;color:#eef5ee}
 header{padding:28px 18px 10px;max-width:900px;margin:auto}
@@ -38,12 +55,19 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 .cbox{display:block;margin-top:10px}
 #gate{position:fixed;inset:0;background:rgba(4,10,5,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #gate.open{display:flex}
-#gateWait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#9db89d;font-weight:700;z-index:49}
+#gateWait{display:none}
 .gateCard{background:#132015;border:1px solid #2e4a30;border-radius:22px;padding:26px 22px;max-width:430px;width:100%;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6)}
 .gateCard h2{margin:6px 0 8px;font-size:26px}
 .gateCard .gbtn{width:100%;padding:15px;font-size:17px;border-radius:14px;margin:8px 0}
-body.locked{overflow:hidden}
-body.locked header,body.locked .wrap,body.locked footer{display:none}
+/* Public preview (SEO): title + thumbnail are visible to everyone and to
+   search engines; watching/downloading/like/comment stay Google-gated.
+   body.locked therefore no longer hides the page. */
+#previewBanner{display:none;background:#1a2a1c;border:1px solid #9be815;border-radius:16px;padding:16px;margin:14px 0;text-align:center}
+body.locked #previewBanner{display:block}
+body.locked #adminBox{display:none!important}
+.previewThumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#000;display:block;margin-top:10px}
+.previewIcon{width:100%;aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,#1a2a1c,#0f1c11);display:flex;align-items:center;justify-content:center;font-size:64px;margin-top:10px}
+.intro{color:#cfe6cf;line-height:1.6;max-width:900px}
 #connChip{display:none;background:#1a2a1c;border:1px solid #2e4a30;border-radius:99px;padding:8px 16px;margin:10px 0;font-weight:700}
 .comment{background:#0f1c11;border:1px solid #24402a;border-radius:12px;padding:10px 12px;margin:8px 0}
 .comment b{color:#9be815}.comment small{color:#7d9a7d}
@@ -56,14 +80,15 @@ body.locked header,body.locked .wrap,body.locked footer{display:none}
 .cadmin button.cdel{background:#7a1f1f}
 </style></head><body class="locked">
 <header><div class="logo">XHub<span>BD</span></div>
-<div class="sub">xhubbd.com · Posts · Videos · Apps — by Shah Shakil Ahmed</div></header>
+<div class="sub">xhubbd.com · Posts · Videos · Apps — by Shah Shakil Ahmed</div>
+<p class="intro">Welcome to <b>XHubBD</b> — preview the latest posts, videos and free Android apps (Ciphra VPN, Shah Editor, Shah Bangla Translator and more) by Shah Shakil Ahmed. Connect with Google to watch videos, download apps, like and comment.</p></header>
 <div id="gateWait">⏳ Loading XHubBD...</div>
 <div id="gate" role="dialog" aria-modal="true">
 <div class="gateCard">
 <div class="logo" style="font-size:34px">XHub<span>BD</span></div>
 <div id="gateStep1">
 <h2>Welcome! 👋</h2>
-<p class="muted">Connect with Google to visit XHubBD. Without connecting, you cannot view posts, videos or apps. Your Google email will be collected so Shah can notify you about new posts, videos and apps.</p>
+<p class="muted">You are seeing a public preview (titles and thumbnails only). Connect with Google to watch, download, like and comment on XHubBD. Your Google email will be collected so Shah can notify you about new posts, videos and apps.</p>
 <button class="btn gbtn" id="gateAccept" type="button" style="background:#9be815;color:#12240a">✅ Accept &amp; Connect with Google</button>
 <p class="muted" id="gateMsg"></p>
 </div>
@@ -92,11 +117,18 @@ body.locked header,body.locked .wrap,body.locked footer{display:none}
    document.getElementById("gateStep1").style.display="none";
    document.getElementById("gateStepAge").style.display="block";
    document.getElementById("gate").classList.add("open")}
- /* no flag: stay locked with only the loading text while Firebase
-    restores any persisted session; gate opens only if truly signed out */
+ /* no flag: public preview stays visible (SEO + visitors) while Firebase
+    restores any persisted session; the Google popup opens only when the
+    visitor taps Connect / a preview card, or after connecting for the
+    18+ question. */
 }catch(e){}})();
 </script>
 <div class="wrap">
+<div id="previewBanner"><b>👀 Public preview</b>
+<p class="muted">You can see titles and thumbnails. Connect with Google to watch videos, download apps, like and comment.</p>
+<button class="btn" type="button" data-gateopen="1" style="background:#9be815;color:#12240a;font-size:17px;padding:14px 22px">✅ Accept &amp; Connect with Google</button></div>
+<noscript><div class="card"><h3>XHubBD — Posts, Videos &amp; Free Android Apps</h3>
+<p class="muted">XHubBD by Shah Shakil Ahmed: Ciphra VPN, Shah Editor, Shah Bangla Translator, Shah Customer, Shah Rider, Shah Admin and Shah AI — plus posts and videos. Please enable JavaScript and connect with Google to watch and download.</p></div></noscript>
 <div id="connChip"></div>
 <input id="q" type="search" placeholder="🔍 Search posts, videos, apps...">
 <div class="tabs">
@@ -593,20 +625,48 @@ function card(p){
    +'<p class="muted" data-emsg="'+p.docId+'"></p></div>'}
  return h+'</div>';
 }
+function previewCard(p){
+ /* Public/SEO preview: ONLY badge + title + thumbnail. No description,
+    no play/download link, no like/comment. 18+ items show neither title
+    nor thumbnail. Tapping opens the Google gate. */
+ if(p.adult)return '<div class="card" id="item-'+esc(p.docId||"adult")+'"><span class="badge">🔞 18+</span>'
+  +'<h3>Age-restricted content</h3><div class="previewIcon">🔞</div>'
+  +'<p class="muted">Connect with Google and confirm you are 18 or older to view this item.</p>'
+  +'<button class="dl" type="button" data-gateopen="1">🔒 Connect with Google to view</button></div>';
+ var thumb="";
+ if(p.kind==="video"){
+   var poster=p.poster||p.image||"";
+   var y=p.url?ytId(p.url):"";
+   if(poster)thumb='<img class="previewThumb" src="'+esc(poster)+'" alt="'+esc(p.title||"Video")+'" loading="lazy">';
+   else if(y)thumb='<img class="previewThumb" src="https://i.ytimg.com/vi/'+y+'/hqdefault.jpg" alt="'+esc(p.title||"Video")+'" loading="lazy">';
+   else thumb='<div class="previewIcon">🎬</div>';
+ }else if(p.image)thumb='<img class="previewThumb" src="'+esc(p.image)+'" alt="'+esc(p.title||"Post")+'" loading="lazy">';
+ else thumb='<div class="previewIcon">'+(p.kind==="apk"?"📱":"📝")+'</div>';
+ return '<article class="card" id="item-'+esc(slugKey(p))+'"><span class="badge">'
+  +(p.kind==="video"?"🎬 VIDEO":p.kind==="apk"?"📱 APK APP":"📝 POST")+'</span>'
+  +thumb+'<h3>'+esc(p.title)+(p.version?' <small class="muted">v'+esc(p.version)+'</small>':'')+'</h3>'
+  +'<button class="dl" type="button" data-gateopen="1">🔒 Connect with Google to '
+  +(p.kind==="video"?"watch":p.kind==="apk"?"download":"view")+'</button></article>'}
 function siteLocked(){return document.body.classList.contains("locked")}
 var sharedItemScrolled=false;
 function scrollToSharedItem(){
- if(sharedItemScrolled||siteLocked())return;
+ if(sharedItemScrolled)return;
  var k=new URLSearchParams(location.search).get("item");if(!k)return;
  var el=document.getElementById("item-"+k);if(!el)return;
  sharedItemScrolled=true;el.classList.add("shared");
  setTimeout(function(){el.scrollIntoView({behavior:"smooth",block:"start"})},150)}
 function render(){
  if(editLock)return; /* admin is editing: do not wipe the form */
- if(siteLocked()){document.getElementById("feed").innerHTML='<p class="muted">Connect with Google to view XHubBD.</p>';return}
  var q=document.getElementById("q").value.toLowerCase();
  var all=items.concat(BUILTIN).filter(function(p){
-   return (tab==="all"||p.kind===tab)&&(!q||(p.title+" "+p.text).toLowerCase().indexOf(q)>=0)});
+   return (tab==="all"||p.kind===tab)&&(!q||(p.title+" "+(siteLocked()?"":p.text)).toLowerCase().indexOf(q)>=0)});
+ if(siteLocked()&&!isAdminPage()){
+   /* Public preview: no comments/social/download data is loaded or shown */
+   document.getElementById("feed").innerHTML=all.length?all.map(previewCard).join("")
+    :(typeof feedLoaded!=="undefined"&&!feedLoaded&&tab!=="apk"
+      ?'<div class="card muted">⏳ Loading preview...</div>'
+      :'<div class="card muted">Nothing here yet. New posts from the admin will appear here.</div>');
+   scrollToSharedItem();return}
  all.forEach(function(p){loadRemoteComments(slugKey(p))});
  document.getElementById("feed").innerHTML=all.length?all.map(function(p,i){
    return card(p)+((i+1)%3===0&&i<all.length-1?'<div class="ad" data-ad-slot="feed">📢 Advertisement — Ad ON</div>':"")}).join("")
@@ -659,7 +719,7 @@ auth.onAuthStateChanged(function(u){user=u;authResolved=true;
    /* Firebase confirms signed out: forget the device flag + chip;
       public page shows the gate, admin page just shows its login */
    forgetGoogleConnected();
-   if(!isAdminPage())showGate();else render();
+   if(!isAdminPage())showPreview();else render();
  }else render();});
 auth.getRedirectResult().catch(function(e){
  document.getElementById("loginMsg").textContent="❌ Google login failed: "+e.message});
@@ -1126,6 +1186,12 @@ function forgetGoogleConnected(){
  try{localStorage.removeItem("xhub_google_connected_email");
      localStorage.removeItem("xhub_subscribed_email")}catch(e){}
  var chip=document.getElementById("connChip");if(chip)chip.style.display="none"}
+function showPreview(){
+ /* Signed out: public preview visible, Google popup closed until tapped */
+ var w=document.getElementById("gateWait");if(w)w.style.display="none";
+ document.body.classList.add("locked");
+ document.getElementById("gate").classList.remove("open");
+ render()}
 function showGate(){
  var w=document.getElementById("gateWait");if(w)w.style.display="none";
  document.body.classList.add("locked");
@@ -1153,25 +1219,29 @@ function afterEmailCollected(email){
  syncPendingSubs();showConnChip(); /* hidden until auth confirms who is signed in */
  var adminPage=isAdminPage();
  var subscribed=lsGet("xhub_subscribed_email","");
- /* Mandatory Google gate: no Google connection = no visit. Content stays
-    locked (header/feed/footer hidden) until Firebase Auth confirms a
-    signed-in Google user — onAuthStateChanged above then collects the email,
-    asks the age question if unanswered, and unlocks. A saved email in
-    localStorage alone never unlocks. Only Shah's ?admin page opens directly
-    (admin login is inside). There is no Reject / continue-without option. */
+ /* Public preview + Google gate inside (Shah approved 25 Dec): everyone
+    and Google see title + thumbnail preview; watching, downloading,
+    like and comment unlock only after Firebase Auth confirms a signed-in
+    Google user, then the 18+ question if unanswered. A saved email in
+    localStorage alone never unlocks full content. Only Shah's ?admin
+    page opens directly (admin login is inside). No Reject option on the
+    connect popup itself. */
  if(adminPage)closeGate(true);
  else if(lsGet("xhub_google_connected_email","")&&lsGet("xhub_age_confirmed",""))
    closeGate(true); /* already connected: straight in, no popup on refresh */
  else if(lsGet("xhub_google_connected_email",""))showAgeStep();
- else{document.body.classList.add("locked");
-   /* Do not flash the popup at already-connected visitors whose device
-      flag is missing (e.g. connected before this update): wait for
-      Firebase to restore the persisted session. onAuthStateChanged
-      unlocks them or shows the gate if signed out; timeout is only a
-      fallback if auth never answers. */
+ else{showPreview();
+   /* Public preview is already visible; Firebase restores any persisted
+      session in the background and onAuthStateChanged unlocks full
+      content (or the 18+ step) without a Google popup on refresh. */
    gateWaitTimer=setTimeout(function(){
-     if(!authResolved&&!user)showGate()},4000)}
+     if(!authResolved&&!user)showPreview()},4000)}
  document.getElementById("gateAccept").onclick=function(){googleConnect()};
+ document.addEventListener("click",function(e){
+   var b=e.target.closest?e.target.closest("[data-gateopen]"):null;
+   if(!b)return;
+   if(lsGet("xhub_google_connected_email","")&&!lsGet("xhub_age_confirmed",""))showAgeStep();
+   else showGate()});
  document.getElementById("ageYes").onclick=function(){
    lsSet("xhub_age_confirmed","yes");closeGate(true);render()};
  document.getElementById("ageNo").onclick=function(){
