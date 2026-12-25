@@ -292,6 +292,10 @@ body.adult-warning-open{overflow:hidden}
 <input id="ghToken" type="password" autocomplete="off" placeholder="GitHub token (github_pat_...)">
 <div class="row"><button class="btn" id="ghSave" type="button" style="background:#9be815;color:#12240a">💾 Save GitHub storage</button>
 <button class="btn" id="ghMigrate" type="button">🚚 Move old videos to GitHub (free space)</button></div>
+<div id="ghMigrateConfirm" style="display:none;border:1px solid #6b5a1e;background:#241f0d;border-radius:12px;padding:10px;margin:8px 0">
+<p class="muted" id="ghMigrateConfirmText" style="margin:0 0 8px"></p>
+<div class="row"><button class="btn" id="ghMigrateYes" type="button" style="background:#9be815;color:#12240a">✅ Yes, move now</button>
+<button class="btn" id="ghMigrateNo" type="button">Cancel</button></div></div>
 <p class="muted" id="ghMsg"></p></div>
 <input id="version" placeholder="Version (for APK, e.g. 1.0)">
 <label class="muted">Photo (optional): <input id="photo" type="file" accept="image/*"></label>
@@ -1280,14 +1284,28 @@ document.getElementById("ghSave").onclick=function(){
   m.textContent="✅ GitHub free storage ON — new direct videos now go to GitHub (up to 2 GB each), site storage বাঁচবে।";
   updateStorageMeter()}).catch(function(e){
   m.textContent="❌ "+e.message})};
+var ghMigratePending=null;
+document.getElementById("ghMigrateNo").onclick=function(){
+ ghMigratePending=null;
+ document.getElementById("ghMigrateConfirm").style.display="none";
+ document.getElementById("ghMsg").textContent="Move cancelled."};
 document.getElementById("ghMigrate").onclick=function(){
  var m=document.getElementById("ghMsg");
  if(!isAdmin())return;
  if(!ghToken()){m.textContent="⚠️ আগে GitHub token Save করো।";return}
  var olds=items.filter(function(p){return p.kind==="video"&&p.fileId&&p.docId});
  if(!olds.length){m.textContent="✅ Old video নেই — সব already GitHub/link-এ।";return}
- if(!confirm(olds.length+"টা old video GitHub-এ move করব? Site storage free হবে। Page বন্ধ কোরো না।"))return;
- var btn=this;btn.disabled=true;var i=0,freed=0;
+ ghMigratePending=olds;
+ document.getElementById("ghMigrateConfirmText").textContent=
+  olds.length+"টা old video GitHub-এ move করব? Site storage free হবে। Page বন্ধ কোরো না।";
+ document.getElementById("ghMigrateConfirm").style.display="block";
+ document.getElementById("ghMigrateYes").scrollIntoView({behavior:"smooth",block:"center"})};
+document.getElementById("ghMigrateYes").onclick=function(){
+ var m=document.getElementById("ghMsg");
+ if(!isAdmin()||!ghMigratePending)return;
+ var olds=ghMigratePending;ghMigratePending=null;
+ document.getElementById("ghMigrateConfirm").style.display="none";
+ var btn=document.getElementById("ghMigrate");btn.disabled=true;var i=0,freed=0;
  function step(){
   if(i>=olds.length){btn.disabled=false;
    m.textContent="✅ Move শেষ — প্রায় "+(freed/1048576).toFixed(0)
