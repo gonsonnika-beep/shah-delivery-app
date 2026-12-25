@@ -25,13 +25,36 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 .social{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;border-top:1px solid #24402a;padding-top:12px}
 .social button{background:#1a2a1c;color:#eef5ee;border:1px solid #2e4a30;border-radius:99px;padding:9px 16px;font-weight:700;cursor:pointer;font-size:15px}
 .social button.liked{background:#9be815;color:#12240a;border-color:#9be815}
-.cbox{display:none;margin-top:10px}.cbox.open{display:block}
+.cbox{display:block;margin-top:10px}
+#gate{position:fixed;inset:0;background:rgba(4,10,5,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#gate.open{display:flex}
+.gateCard{background:#132015;border:1px solid #2e4a30;border-radius:22px;padding:26px 22px;max-width:430px;width:100%;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+.gateCard h2{margin:6px 0 8px;font-size:26px}
+.gateCard .gbtn{width:100%;padding:15px;font-size:17px;border-radius:14px;margin:8px 0}
+#gateClose{background:none;border:0;color:#9db89d;font-size:15px;cursor:pointer;margin-top:8px;text-decoration:underline}
+#connChip{display:none;background:#1a2a1c;border:1px solid #2e4a30;border-radius:99px;padding:8px 16px;margin:10px 0;font-weight:700}
 .comment{background:#0f1c11;border:1px solid #24402a;border-radius:12px;padding:10px 12px;margin:8px 0}
 .comment b{color:#9be815}.comment small{color:#7d9a7d}
 </style></head><body>
 <header><div class="logo">XHub<span>BD</span></div>
 <div class="sub">xhubbd.com · Posts · Videos · Apps — by Shah Shakil Ahmed</div></header>
+<div id="gate" role="dialog" aria-modal="true">
+<div class="gateCard">
+<div class="logo" style="font-size:34px">XHub<span>BD</span></div>
+<h2>Welcome! 👋</h2>
+<p class="muted">Connect with Google or subscribe with your email to get notified about new posts, videos and apps. You can also like and comment.</p>
+<button class="btn gbtn" id="gateGoogle" type="button" style="background:#fff;color:#12240a;border-color:#fff">🔵 Connect with Google</button>
+<p class="muted" style="margin:4px 0">— or subscribe with email —</p>
+<input id="gateEmail" type="email" placeholder="your@email.com" autocomplete="email">
+<button class="btn gbtn" id="gateSubscribe" type="button" style="background:#9be815;color:#12240a">✅ Subscribe</button>
+<p class="muted" id="gateMsg"></p>
+<div class="row" style="justify-content:center">
+<button class="btn" id="gateAccept" type="button" style="background:#9be815;color:#12240a;flex:1">✅ Accept</button>
+<button class="btn" id="gateReject" type="button" style="flex:1">❌ Reject</button>
+</div>
+</div></div>
 <div class="wrap">
+<div id="connChip"></div>
 <input id="q" type="search" placeholder="🔍 Search posts, videos, apps...">
 <div class="tabs">
 <button data-tab="all" class="on">All</button><button data-tab="post">📝 Posts</button>
@@ -39,57 +62,57 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 </div>
 
 <div class="card" id="adminBox">
-<h3>🔐 Admin — sudhu Shah</h3>
+<h3>🔐 Admin — Shah only</h3>
 <div id="loginBox">
-<button class="btn" id="googleLogin" type="button" style="width:100%;background:#fff;color:#12240a;border-color:#fff;font-size:17px;padding:15px">🔵 Google diye Login koro</button>
-<p class="muted" style="text-align:center">Password lagbe na — nijer Google account select korlei hobe. Sudhu admin email diyei dhukte parba.</p>
-<p class="muted" style="text-align:center">— ba email/password diye —</p>
+<button class="btn" id="googleLogin" type="button" style="width:100%;background:#fff;color:#12240a;border-color:#fff;font-size:17px;padding:15px">🔵 Log in with Google</button>
+<p class="muted" style="text-align:center">No password needed — just select your Google account. Only the admin email can enter.</p>
+<p class="muted" style="text-align:center">— or with email / password —</p>
 <input id="email" type="email" placeholder="Admin email" autocomplete="username" value="arafi3366@gmail.com">
 <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
 <div class="row"><button class="btn" id="login" style="background:#9be815;color:#12240a">Login</button>
-<button class="btn" id="forgot" type="button">🔑 Forgot Password — reset email pathao</button></div>
-<p class="muted">Password mone na thakle uporer email thik ache kina dekhe “Forgot Password” chap dao. Gmail-e password reset link jabe (Spam folder-o check koro), link theke notun password set kore ekhane login koro.</p>
+<button class="btn" id="forgot" type="button">🔑 Forgot Password — send reset email</button></div>
+<p class="muted">Forgot your password? Check the email above, then tap “Forgot Password”. A reset link will be sent to your Gmail (check Spam too). Set a new password from the link, then log in here.</p>
 <p class="muted" id="loginMsg"></p></div>
 <div id="pubBox" style="display:none">
 <p class="muted" id="who"></p>
 <select id="kind"><option value="post">📝 Post</option><option value="video">🎬 Video (YouTube / MP4 link)</option><option value="apk">📱 APK App (download link)</option></select>
 <input id="title" placeholder="Title">
-<textarea id="text" rows="3" placeholder="Description / lekha"></textarea>
-<input id="url" placeholder="Video ba APK download link (post hole khali rakho)">
-<input id="version" placeholder="Version (APK hole, jemon 1.0)">
+<textarea id="text" rows="3" placeholder="Description"></textarea>
+<input id="url" placeholder="Video or APK download link (leave empty for a post)">
+<input id="version" placeholder="Version (for APK, e.g. 1.0)">
 <label class="muted">Photo (optional): <input id="photo" type="file" accept="image/*"></label>
-<div class="row"><button class="btn" id="publish" style="background:#9be815;color:#12240a">✅ Publish — sobai dekhbe</button>
+<div class="row"><button class="btn" id="publish" style="background:#9be815;color:#12240a">✅ Publish — everyone will see it</button>
 <button class="btn" id="logout">Logout</button></div>
 <p class="muted" id="pubMsg"></p>
-<p class="muted">Boro video/APK file: age GitHub/YouTube-e upload kore link-ta ekhane paste koro. Photo direct upload hobe.</p>
+<p class="muted">Large video/APK files: upload to GitHub/YouTube first, then paste the link here. Photos upload directly.</p>
 <hr style="border-color:#24402a;margin:18px 0">
 <h3>📩 Subscriber email list (<span id="subCount">0</span>)</h3>
-<p class="muted">Visitor-ra subscribe korle tader email ekhane dekhba. Notun post publish hole niche “Notify” button chap dile tomar mail app khulbe — sob subscriber-ke ekbare email pathate parba. Auto email jabe na, karon auto pathate alada email service (jemon Mailchimp/Brevo) lagbe.</p>
+<p class="muted">Visitor emails appear here when they subscribe. After publishing a new post, tap “Notify” below to email all subscribers at once from your mail app. Automatic email needs a separate email service (e.g. Mailchimp/Brevo) — export the CSV to import there.</p>
 <div class="row">
-<button class="btn" id="subRefresh" type="button">🔄 List refresh</button>
+<button class="btn" id="subRefresh" type="button">🔄 Refresh list</button>
 <button class="btn" id="subExport" type="button">⬇️ CSV export</button>
-<button class="btn" id="subCopy" type="button">📋 Email copy</button>
-<a class="btn" id="subNotify" href="#" style="text-decoration:none;background:#9be815;color:#12240a">📧 Sobai-ke Notify email</a>
+<button class="btn" id="subCopy" type="button">📋 Copy emails</button>
+<a class="btn" id="subNotify" href="#" style="text-decoration:none;background:#9be815;color:#12240a">📧 Notify all subscribers</a>
 </div>
 <p class="muted" id="subMsg"></p>
-<div id="subList"><p class="muted">Login korle list load hobe...</p></div>
+<div id="subList"><p class="muted">The list loads after you log in...</p></div>
 </div></div>
 
 
 <div class="card" id="subscribeBox">
-<h3>📩 Notun post / video / app ele khobor pao</h3>
-<p class="muted">Tomar email dao — XHubBD-te notun kichu publish hole Shah email-e janiye dibe. Spam hobe na.</p>
+<h3>📩 Get notified about new posts, videos & apps</h3>
+<p class="muted">Enter your email — when something new is published on XHubBD, Shah will notify you by email. No spam.</p>
 <div class="row" style="flex-wrap:nowrap">
-<input id="subEmail" type="email" placeholder="tomar@email.com" autocomplete="email" style="margin:0">
+<input id="subEmail" type="email" placeholder="your@email.com" autocomplete="email" style="margin:0">
 <button class="btn" id="subscribe" type="button" style="background:#9be815;color:#12240a;white-space:nowrap">✅ Subscribe</button>
 </div>
 <p class="muted" id="subscribeMsg"></p>
 </div>
-<div class="ad" data-ad-slot="top">📢 Advertisement — Ad ON<br><small>AdSense approval hole ekhane real ad cholbe</small></div>
+<div class="ad" data-ad-slot="top">📢 Advertisement — Ad ON<br><small>Real ads will run here after AdSense approval</small></div>
 <div id="feed"><p class="muted">Loading...</p></div>
-<div class="ad" data-ad-slot="bottom">📢 Advertisement — Ad ON<br><small>AdSense approval hole ekhane real ad cholbe</small></div>
+<div class="ad" data-ad-slot="bottom">📢 Advertisement — Ad ON<br><small>Real ads will run here after AdSense approval</small></div>
 </div>
-<footer>XHubBD © Shah Shakil Ahmed · Public page — sobai dekhte parbe, like/comment korte parbe</footer>
+<footer>XHubBD © Shah Shakil Ahmed · Public page — everyone can view, like and comment</footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -105,10 +128,10 @@ var auth=firebase.auth(), db=firebase.firestore();
 var ADMIN=["arafi3366@gmail.com","gonsonnika@gmail.com"];
 var RAW="https://github.com/gonsonnika-beep/shah-delivery-app/raw/refs/heads/main/";
 var BUILTIN=[
- {kind:"apk",title:"Ciphra VPN",version:"9.0",text:"Free VPN app — ek tap-e connect.",url:RAW+"ciphra-vpn.apk"},
+ {kind:"apk",title:"Ciphra VPN",version:"9.0",text:"Free VPN app — connect in one tap.",url:RAW+"ciphra-vpn.apk"},
  {kind:"apk",title:"Shah Editor",version:"11.0",text:"CapCut-style video editor — trim, text, music, templates, AI tools.",url:RAW+"shah-editor.apk"},
- {kind:"apk",title:"Shah Bangla Translator",version:"11.0",text:"Jekono language-er video upload korlei Bangla voice video.",url:RAW+"shah-bangla-translator.apk"},
- {kind:"apk",title:"Shah Customer",version:"9.0",text:"Shah Delivery — customer app, order korun.",url:RAW+"shah-customer.apk"},
+ {kind:"apk",title:"Shah Bangla Translator",version:"11.0",text:"Upload a video in any language and get a Bangla voice video.",url:RAW+"shah-bangla-translator.apk"},
+ {kind:"apk",title:"Shah Customer",version:"9.0",text:"Shah Delivery — customer app. Place your order.",url:RAW+"shah-customer.apk"},
  {kind:"apk",title:"Shah Rider",version:"5.0",text:"Shah Delivery — rider app.",url:RAW+"shah-rider.apk"},
  {kind:"apk",title:"Shah Admin",version:"5.0",text:"Shah Delivery — admin app.",url:RAW+"shah-admin.apk"},
  {kind:"apk",title:"Shah AI",version:"1.0",text:"Banglish / Bangla / English AI chatbot.",url:RAW+"shah-ai.apk"}
@@ -137,19 +160,25 @@ function commentsFor(p){var k=slugKey(p),local=lsGet("xhub_comments",{})[k]||[];
 function loadRemoteComments(k){
  if(commentsLoaded[k])return;commentsLoaded[k]=true;
  db.collection("xhubSocial").doc(k).collection("comments").orderBy("ts","asc").limit(100).get()
- .then(function(snap){remoteComments[k]=snap.docs.map(function(d){return d.data()});render()})
+ .then(function(snap){remoteComments[k]=snap.docs.map(function(d){return d.data()});render();
+   var have={};remoteComments[k].forEach(function(c){have[(c.name||"")+"|"+(c.text||"")+"|"+(c.ts||"")]=1});
+   (lsGet("xhub_comments",{})[k]||[]).forEach(function(c){
+     if(!have[(c.name||"")+"|"+(c.text||"")+"|"+(c.ts||"")])
+       db.collection("xhubSocial").doc(k).collection("comments").add(c)
+        .then(function(){commentsLoaded[k]=false;loadRemoteComments(k)})
+        .catch(function(){})})})
  .catch(function(e){console.warn("xhubSocial comments:",e.code||e.message)})}
 function socialHtml(p){var k=slugKey(p),cs=commentsFor(p);
  var h='<div class="social"><button data-like="'+esc(k)+'" class="'+(isLiked(p)?"liked":"")+'">'
   +(isLiked(p)?"❤️":"🤍")+' Like · '+likeCount(p)+'</button>'
   +'<button data-ctoggle="'+esc(k)+'">💬 Comment · '+cs.length+'</button></div>';
- h+='<div class="cbox" id="cbox-'+esc(k)+'"><div id="clist-'+esc(k)+'">'
+ h+='<div class="cbox open" id="cbox-'+esc(k)+'"><div id="clist-'+esc(k)+'">'
   +(cs.length?cs.map(function(c){return '<div class="comment"><b>'+esc(c.name||"Guest")+'</b> '
     +'<small>'+(c.ts?new Date(c.ts).toLocaleDateString():"")+'</small><div>'+esc(c.text)+'</div></div>'}).join("")
-   :'<p class="muted">Ekhono comment nai — prothom comment koro!</p>')
-  +'</div><input data-cname="'+esc(k)+'" placeholder="Tomar naam (optional)" maxlength="40">'
-  +'<input data-ctext="'+esc(k)+'" placeholder="Comment lekho..." maxlength="500">'
-  +'<button class="btn" data-csend="'+esc(k)+'" style="background:#9be815;color:#12240a">💬 Comment pathao</button>'
+   :'<p class="muted">No comments yet — be the first to comment!</p>')
+  +'</div><input data-cname="'+esc(k)+'" placeholder="Your name (optional)" maxlength="40">'
+  +'<input data-ctext="'+esc(k)+'" placeholder="Write a comment..." maxlength="500">'
+  +'<button class="btn" data-csend="'+esc(k)+'" style="background:#9be815;color:#12240a">💬 Post comment</button>'
   +'<p class="muted" data-cmsg="'+esc(k)+'"></p></div>';
  return h}
 function card(p){
@@ -170,9 +199,10 @@ function render(){
  var q=document.getElementById("q").value.toLowerCase();
  var all=items.concat(BUILTIN).filter(function(p){
    return (tab==="all"||p.kind===tab)&&(!q||(p.title+" "+p.text).toLowerCase().indexOf(q)>=0)});
+ all.forEach(function(p){loadRemoteComments(slugKey(p))});
  document.getElementById("feed").innerHTML=all.length?all.map(function(p,i){
    return card(p)+((i+1)%3===0&&i<all.length-1?'<div class="ad" data-ad-slot="feed">📢 Advertisement — Ad ON</div>':"")}).join("")
-  :'<div class="card muted">Ekhono kichu nai. Admin publish korle ekhane dekhabe.</div>';
+  :'<div class="card muted">Nothing here yet. New posts from the admin will appear here.</div>';
 }
 document.querySelectorAll(".tabs button[data-tab]").forEach(function(b){b.onclick=function(){
  document.querySelectorAll(".tabs button[data-tab]").forEach(function(x){x.classList.remove("on")});
@@ -188,41 +218,41 @@ db.collection("posts").onSnapshot(function(snap){
 render();
 /* admin */
 var ab=document.getElementById("adminBox");
-/* Admin sudhu ?admin link-e — public page-e admin option nai */
+/* Admin only via the ?admin link — no admin option on the public page */
 if(new URLSearchParams(location.search).has("admin"))ab.style.display="block";
 auth.onAuthStateChanged(function(u){user=u;
  document.getElementById("loginBox").style.display=isAdmin()?"none":"block";
  document.getElementById("pubBox").style.display=isAdmin()?"block":"none";
- if(u&&!isAdmin())document.getElementById("loginMsg").textContent="❌ Ei email ("+(u.email||"")+") admin na. Admin Google account diye login koro.";
+ if(u&&!isAdmin())if(new URLSearchParams(location.search).has("admin"))document.getElementById("loginMsg").textContent="❌ This email ("+(u.email||"")+") is not the admin. Log in with the admin Google account.";
  if(isAdmin()){document.getElementById("who").textContent="✅ Login: "+user.email;loadSubscribers()}
  render();});
 auth.getRedirectResult().catch(function(e){
- document.getElementById("loginMsg").textContent="❌ Google login holo na: "+e.message});
+ document.getElementById("loginMsg").textContent="❌ Google login failed: "+e.message});
 document.getElementById("googleLogin").onclick=function(){
- var msg=document.getElementById("loginMsg");msg.textContent="Google login khulche... nijer account select koro.";
+ var msg=document.getElementById("loginMsg");msg.textContent="Opening Google login... select your account.";
  var provider=new firebase.auth.GoogleAuthProvider();
  provider.setCustomParameters({prompt:"select_account"});
  auth.signInWithPopup(provider)
  .catch(function(e){
    if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){
-     msg.textContent="Popup block hoise — Google page-e niye jacche...";
+     msg.textContent="Popup blocked — redirecting to Google...";
      auth.signInWithRedirect(provider);
    }else if(e.code!=="auth/popup-closed-by-user"&&e.code!=="auth/cancelled-popup-request"){
-     msg.textContent="❌ Google login holo na: "+e.message;
-   }else{msg.textContent="Google login bondho korecho. Abar chap dao."}})};
+     msg.textContent="❌ Google login failed: "+e.message;
+   }else{msg.textContent="Google login was closed. Tap again."}})};
 document.getElementById("login").onclick=function(){
- var msg=document.getElementById("loginMsg");msg.textContent="Login hocche...";
+ var msg=document.getElementById("loginMsg");msg.textContent="Logging in...";
  auth.signInWithEmailAndPassword(document.getElementById("email").value.trim(),
   document.getElementById("pass").value)
- .catch(function(e){msg.textContent="❌ Login holo na. Password vul hole niche “Forgot Password” chap diye reset email nao. ("+e.message+")"})};
+ .catch(function(e){msg.textContent="❌ Login failed. If the password is wrong, tap “Forgot Password” below to get a reset email. ("+e.message+")"})};
 document.getElementById("forgot").onclick=function(){
  var email=document.getElementById("email").value.trim();
  var msg=document.getElementById("loginMsg");
- if(!email||email.indexOf("@")<0){msg.textContent="⚠️ Age upore admin email lekho, tarpor Forgot Password chap dao.";return}
- msg.textContent="Reset email pathano hocche...";
+ if(!email||email.indexOf("@")<0){msg.textContent="⚠️ Enter the admin email above first, then tap Forgot Password.";return}
+ msg.textContent="Sending reset email...";
  auth.sendPasswordResetEmail(email)
- .then(function(){msg.textContent="✅ Password reset email pathano hoise: "+email+" — Gmail inbox (Spam/Promotions folder-o) check kore link theke notun password set koro, tarpor ekhane login koro."})
- .catch(function(e){msg.textContent="❌ Reset email gelo na: "+e.message})};
+ .then(function(){msg.textContent="✅ Password reset email sent to "+email+" — check your Gmail inbox (and Spam/Promotions), set a new password from the link, then log in here."})
+ .catch(function(e){msg.textContent="❌ Reset email could not be sent: "+e.message})};
 document.getElementById("pass").addEventListener("keydown",function(e){
  if(e.key==="Enter")document.getElementById("login").click()});
 document.getElementById("logout").onclick=function(){auth.signOut()};
@@ -238,7 +268,7 @@ document.getElementById("photo").onchange=function(){
 document.getElementById("publish").onclick=function(){
  if(!isAdmin())return;
  var t=document.getElementById("title").value.trim();
- if(!t){document.getElementById("pubMsg").textContent="Title dao age.";return}
+ if(!t){document.getElementById("pubMsg").textContent="Enter a title first.";return}
  var kind=document.getElementById("kind").value;
  db.collection("posts").add({xhub:true,kind:kind,title:t,
   text:document.getElementById("text").value.trim(),
@@ -249,7 +279,7 @@ document.getElementById("publish").onclick=function(){
   authorEmail:user.email})
  .then(function(){photoData="";document.getElementById("title").value="";
   document.getElementById("text").value="";document.getElementById("url").value="";
-  lastPublishedTitle=t;renderSubscribers();document.getElementById("pubMsg").textContent="✅ Publish hoise — sobai dekhte parbe! Subscriber-der janate niche 📧 Notify button chap dao.";})
+  lastPublishedTitle=t;renderSubscribers();document.getElementById("pubMsg").textContent="✅ Published — everyone can see it! Tap the 📧 Notify button below to email subscribers.";})
  .catch(function(e){document.getElementById("pubMsg").textContent="❌ "+e.message})};
 document.addEventListener("click",function(e){
  var lk=e.target.closest("[data-like]");
@@ -272,41 +302,53 @@ document.addEventListener("click",function(e){
   var textEl=document.querySelector('[data-ctext="'+k2+'"]');
   var msgEl=document.querySelector('[data-cmsg="'+k2+'"]');
   var text=(textEl.value||"").trim();
-  if(!text){msgEl.textContent="⚠️ Age comment lekho.";return}
+  if(!text){msgEl.textContent="⚠️ Write a comment first.";return}
   var comment={name:(nameEl.value||"").trim()||"Guest",text:text.slice(0,500),ts:Date.now()};
   var all=lsGet("xhub_comments",{});all[k2]=(all[k2]||[]).concat([comment]);
   lsSet("xhub_comments",all);render();
   var box2=document.getElementById("cbox-"+k2);if(box2)box2.classList.add("open");
   var msg2=document.querySelector('[data-cmsg="'+k2+'"]');
-  if(msg2)msg2.textContent="✅ Comment hoise!";
+  if(msg2)msg2.textContent="✅ Comment posted!";
   db.collection("xhubSocial").doc(k2).collection("comments").add(comment)
    .then(function(){commentsLoaded[k2]=false;loadRemoteComments(k2)})
    .catch(function(err){console.warn("comment sync:",err.code||err.message)});
   return}
  var d=e.target.closest("[data-del]");if(!d||!isAdmin())return;
- if(confirm("Delete korba?"))db.collection("posts").doc(d.dataset.del).delete();});
+ if(confirm("Delete this item?"))db.collection("posts").doc(d.dataset.del).delete();});
 
 /* visitor email subscribe + admin list/notify */
 var subscribers=[], lastPublishedTitle="";
 function subId(email){return email.toLowerCase().replace(/[^a-z0-9]/g,"_")}
 function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)}
-document.getElementById("subscribe").onclick=function(){
- var email=document.getElementById("subEmail").value.trim().toLowerCase();
- var msg=document.getElementById("subscribeMsg");
- if(!validEmail(email)){msg.textContent="⚠️ Thik email lekho, jemon tomar@email.com";return}
+function saveSubscriber(email,name){
  var local=lsGet("xhub_subscribers",[]);
  if(local.indexOf(email)<0){local.push(email);lsSet("xhub_subscribers",local)}
- msg.textContent="⏳ Subscribe hocche...";
- db.collection("xhubSubscribers").doc(subId(email))
-  .set({email:email,ts:Date.now(),source:"xhubbd"})
-  .then(function(){msg.textContent="✅ Subscribe hoise! Notun post ele email-e khobor paba.";
-    document.getElementById("subEmail").value="";})
-  .catch(function(e){
-    if(e.code==="permission-denied"){
-      /* doc already exists (update denied) OR rules not published yet */
-      msg.textContent="✅ Subscribe hoise! (Age theke thakle-o problem nai.)";
-      console.warn("subscribe sync:",e.code);
-    }else{msg.textContent="✅ Subscribe hoise!";console.warn("subscribe sync:",e.code||e.message)}})};
+ lsSet("xhub_subscribed_email",email);
+ var pend=lsGet("xhub_pending_subs",{});
+ pend[email]={email:email,name:name||"",ts:Date.now()};lsSet("xhub_pending_subs",pend);
+ return db.collection("xhubSubscribers").doc(subId(email))
+  .set({email:email,ts:pend[email].ts,source:"xhubbd"})
+  .then(function(){var p2=lsGet("xhub_pending_subs",{});delete p2[email];
+    lsSet("xhub_pending_subs",p2);return true})
+  .catch(function(e){console.warn("subscribe sync:",e.code||e.message);return false})}
+function syncPendingSubs(){
+ var pend=lsGet("xhub_pending_subs",{});
+ Object.keys(pend).forEach(function(email){
+  db.collection("xhubSubscribers").doc(subId(email))
+   .set({email:email,ts:pend[email].ts||Date.now(),source:"xhubbd"})
+   .then(function(){var p2=lsGet("xhub_pending_subs",{});delete p2[email];
+     lsSet("xhub_pending_subs",p2)})
+   .catch(function(){})})}
+function subscribeWith(email,msgEl){
+ if(!validEmail(email)){msgEl.textContent="⚠️ Enter a valid email, e.g. your@email.com";return}
+ msgEl.textContent="⏳ Subscribing...";
+ saveSubscriber(email,"").then(function(ok){
+  msgEl.textContent=ok?"✅ Subscribed! You will get an email when something new is published."
+   :"✅ Subscribed! Your email is saved on this device and will sync automatically.";
+  closeGate(true);showConnChip();})}
+document.getElementById("subscribe").onclick=function(){
+ subscribeWith(document.getElementById("subEmail").value.trim().toLowerCase(),
+  document.getElementById("subscribeMsg"))};
 document.getElementById("subEmail").addEventListener("keydown",function(e){
  if(e.key==="Enter")document.getElementById("subscribe").click()});
 function renderSubscribers(){
@@ -314,17 +356,17 @@ function renderSubscribers(){
  document.getElementById("subList").innerHTML=subscribers.length
   ? subscribers.map(function(x){return '<div class="comment"><b>'+esc(x.email)+'</b> <small>'
      +(x.ts?new Date(x.ts).toLocaleDateString():"")+'</small></div>'}).join("")
-  : '<p class="muted">Ekhono subscriber nai. Visitor subscribe korle ekhane email dekhabe.</p>';
+  :'<p class="muted">No subscribers yet. Visitor emails will appear here.</p>';
  var emails=subscribers.map(function(x){return x.email});
- var subject=encodeURIComponent("XHubBD-te notun post!"+(lastPublishedTitle?" — "+lastPublishedTitle:""));
- var body=encodeURIComponent("Assalamu alaikum!\n\nXHubBD-te notun post/video/app publish hoise"
-   +(lastPublishedTitle?": "+lastPublishedTitle:"")+".\n\nDekhte ekhane jao: "
+ var subject=encodeURIComponent("New post on XHubBD!"+(lastPublishedTitle?" — "+lastPublishedTitle:""));
+ var body=encodeURIComponent("Hello!\n\nA new post/video/app has been published on XHubBD"
+   +(lastPublishedTitle?": "+lastPublishedTitle:"")+".\n\nSee it here: "
    +location.origin+location.pathname+"\n\n— Shah, XHubBD");
  document.getElementById("subNotify").href=
   "mailto:?bcc="+encodeURIComponent(emails.join(","))+"&subject="+subject+"&body="+body;}
 function loadSubscribers(){
  if(!isAdmin())return;
- var msg=document.getElementById("subMsg");msg.textContent="List load hocche...";
+ var msg=document.getElementById("subMsg");msg.textContent="Loading list...";
  db.collection("xhubSubscribers").orderBy("ts","desc").limit(500).get()
  .then(function(snap){
    subscribers=snap.docs.map(function(d){return d.data()});
@@ -332,12 +374,12 @@ function loadSubscribers(){
    lsGet("xhub_subscribers",[]).forEach(function(email){
      if(!subscribers.some(function(x){return x.email===email}))
        subscribers.push({email:email,ts:0})});
-   msg.textContent="✅ "+subscribers.length+" jon subscriber.";
+   msg.textContent="✅ "+subscribers.length+" subscriber(s).";
    renderSubscribers();})
  .catch(function(e){
    subscribers=lsGet("xhub_subscribers",[]).map(function(email){return{email:email,ts:0}});
-   msg.textContent="⚠️ Online list load holo na ("+(e.code||e.message)
-     +"). Firebase Console-e notun firestore.rules publish korle sob visitor-er email ekhane asbe. Ekhon sudhu ei phone-er subscribe dekhacche.";
+   msg.textContent="⚠️ Could not load the online list ("+(e.code||e.message)
+     +"). Publish the new firestore.rules in Firebase Console and every visitor email will appear here. Showing only this device for now.";
    renderSubscribers();})}
 document.getElementById("subRefresh").onclick=loadSubscribers;
 document.getElementById("subExport").onclick=function(){
@@ -347,11 +389,62 @@ document.getElementById("subExport").onclick=function(){
  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
  a.download="xhubbd-subscribers.csv";a.click();
  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
- document.getElementById("subMsg").textContent="✅ CSV download hoise — Mailchimp/Brevo-te import kore auto email pathate parba.";};
+ document.getElementById("subMsg").textContent="✅ CSV downloaded — import it into Mailchimp/Brevo for automatic emails.";};
 document.getElementById("subCopy").onclick=function(){
  var emails=subscribers.map(function(x){return x.email}).join(", ");
- function done(){document.getElementById("subMsg").textContent="✅ "+subscribers.length+" ta email copy hoise."}
+ function done(){document.getElementById("subMsg").textContent="✅ Copied "+subscribers.length+" email(s)."}
  if(navigator.clipboard&&navigator.clipboard.writeText)
-   navigator.clipboard.writeText(emails).then(done).catch(function(){prompt("Email gula copy koro:",emails)});
- else prompt("Email gula copy koro:",emails);};
+   navigator.clipboard.writeText(emails).then(done).catch(function(){prompt("Copy the emails:",emails)});
+ else prompt("Copy the emails:",emails);};
+/* welcome gate: shows immediately on page open */
+function showConnChip(){
+ var email=lsGet("xhub_subscribed_email","");
+ var chip=document.getElementById("connChip");
+ if(email){chip.style.display="inline-block";
+  chip.textContent="✅ Connected: "+email+" — you will get new post emails."}}
+function closeGate(done){
+ document.getElementById("gate").classList.remove("open");
+ try{sessionStorage.setItem("xhub_gate_seen","1")}catch(e){}}
+(function(){
+ syncPendingSubs();showConnChip();
+ var isAdminPage=new URLSearchParams(location.search).has("admin");
+ var subscribed=lsGet("xhub_subscribed_email","");
+ var seen=false;try{seen=sessionStorage.getItem("xhub_gate_seen")==="1"}catch(e){}
+ if(!isAdminPage&&!subscribed&&!seen)
+   document.getElementById("gate").classList.add("open");
+ document.getElementById("gateAccept").onclick=function(){googleConnect()};
+ document.getElementById("gateReject").onclick=function(){googleConnect()};
+ document.getElementById("gateSubscribe").onclick=function(){
+  subscribeWith(document.getElementById("gateEmail").value.trim().toLowerCase(),
+   document.getElementById("gateMsg"))};
+ document.getElementById("gateEmail").addEventListener("keydown",function(e){
+  if(e.key==="Enter")document.getElementById("gateSubscribe").click()});
+ function googleConnect(){
+  var msg=document.getElementById("gateMsg");
+  msg.textContent="Opening Google... select your account.";
+  var provider=new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({prompt:"select_account"});
+  auth.signInWithPopup(provider).then(function(res){
+    var u=res.user;
+    if(u&&u.email){saveSubscriber(u.email.toLowerCase(),u.displayName||"")
+      .then(function(){msg.textContent="✅ Connected with Google: "+u.email;
+        closeGate(true);showConnChip()})}
+   }).catch(function(e){
+    if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){
+      msg.textContent="Popup blocked — redirecting to Google...";
+      try{sessionStorage.setItem("xhub_gate_google","1")}catch(err){}
+      auth.signInWithRedirect(provider);
+    }else if(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request"){
+      msg.textContent="Google connect was closed. Tap again, or subscribe with email.";
+    }else{msg.textContent="❌ Google connect failed: "+e.message}})};
+ document.getElementById("gateGoogle").onclick=function(){googleConnect()};
+ /* returning from Google redirect: auto-save the email */
+ var wantGoogle=false;try{wantGoogle=sessionStorage.getItem("xhub_gate_google")==="1"}catch(e){}
+ if(wantGoogle)auth.getRedirectResult().then(function(res){
+   try{sessionStorage.removeItem("xhub_gate_google")}catch(e){}
+   if(res&&res.user&&res.user.email&&!isAdmin()){
+     saveSubscriber(res.user.email.toLowerCase(),res.user.displayName||"")
+      .then(function(){closeGate(true);showConnChip()})}
+  }).catch(function(){});
+})();
 </script></body></html>
