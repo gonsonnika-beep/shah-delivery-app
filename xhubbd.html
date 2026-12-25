@@ -38,6 +38,7 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 .cbox{display:block;margin-top:10px}
 #gate{position:fixed;inset:0;background:rgba(4,10,5,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #gate.open{display:flex}
+#gateWait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#9db89d;font-weight:700;z-index:49}
 .gateCard{background:#132015;border:1px solid #2e4a30;border-radius:22px;padding:26px 22px;max-width:430px;width:100%;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6)}
 .gateCard h2{margin:6px 0 8px;font-size:26px}
 .gateCard .gbtn{width:100%;padding:15px;font-size:17px;border-radius:14px;margin:8px 0}
@@ -49,7 +50,8 @@ body.locked header,body.locked .wrap,body.locked footer{display:none}
 </style></head><body class="locked">
 <header><div class="logo">XHub<span>BD</span></div>
 <div class="sub">xhubbd.com · Posts · Videos · Apps — by Shah Shakil Ahmed</div></header>
-<div id="gate" class="open" role="dialog" aria-modal="true">
+<div id="gateWait">⏳ Loading XHubBD...</div>
+<div id="gate" role="dialog" aria-modal="true">
 <div class="gateCard">
 <div class="logo" style="font-size:34px">XHub<span>BD</span></div>
 <div id="gateStep1">
@@ -66,6 +68,27 @@ body.locked header,body.locked .wrap,body.locked footer{display:none}
 <p class="muted">18+ content stays hidden unless you confirm you are 18 or older.</p>
 </div>
 </div></div>
+<script>
+/* Already Google-connected on this device (flag saved at connect time):
+   unlock immediately on refresh so the Google popup never flashes again.
+   Firebase Auth still verifies the persisted session in the background;
+   if it reports signed-out, the gate is shown again. */
+(function(){try{
+ if(new URLSearchParams(location.search).has("admin")){
+   document.body.classList.remove("locked");
+   document.getElementById("gateWait").style.display="none";return}
+ var email=JSON.parse(localStorage.getItem("xhub_google_connected_email")||'""');
+ var age=JSON.parse(localStorage.getItem("xhub_age_confirmed")||'""');
+ if(email&&age){document.body.classList.remove("locked");
+   document.getElementById("gateWait").style.display="none"}
+ else if(email){document.getElementById("gateWait").style.display="none";
+   document.getElementById("gateStep1").style.display="none";
+   document.getElementById("gateStepAge").style.display="block";
+   document.getElementById("gate").classList.add("open")}
+ /* no flag: stay locked with only the loading text while Firebase
+    restores any persisted session; gate opens only if truly signed out */
+}catch(e){}})();
+</script>
 <div class="wrap">
 <div id="connChip"></div>
 <input id="q" type="search" placeholder="🔍 Search posts, videos, apps...">
@@ -135,6 +158,9 @@ firebase.initializeApp({apiKey: "AIzaSyALpMKCObH1t1tvzGwT1Hrfi4frAqqGjXo",
     messagingSenderId: "666788432397",
     appId: "1:666788432397:web:77b88aa8ca238918eee344"});
 var auth=firebase.auth(), db=firebase.firestore();
+/* Keep the Google session on this device across refreshes/restarts */
+var authPersistenceReady=auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+ .catch(function(e){console.warn("auth persistence:",e.code||e.message)});
 var ADMIN=["gonsonnika@gmail.com"];
 var RAW="https://github.com/gonsonnika-beep/shah-delivery-app/raw/refs/heads/main/";
 var BUILTIN=[
@@ -469,15 +495,23 @@ render();
 var ab=document.getElementById("adminBox");
 /* Admin only via the ?admin link — no admin option on the public page */
 if(new URLSearchParams(location.search).has("admin"))ab.style.display="block";
-auth.onAuthStateChanged(function(u){user=u;
+auth.onAuthStateChanged(function(u){user=u;authResolved=true;
+ if(gateWaitTimer){clearTimeout(gateWaitTimer);gateWaitTimer=null}
  document.getElementById("loginBox").style.display=isAdmin()?"none":"block";
  document.getElementById("pubBox").style.display=isAdmin()?"block":"none";
  if(u&&!isAdmin())if(new URLSearchParams(location.search).has("admin"))document.getElementById("loginMsg").textContent="❌ This email ("+(u.email||"")+") is not the admin. Log in with the admin Google account.";
  if(isAdmin()){document.getElementById("who").textContent="✅ Login: "+user.email;loadSubscribers()}
  /* Already Google-connected visitor: collect email and unlock (after age step) */
  if(u&&u.email&&!new URLSearchParams(location.search).has("admin")){
-   saveSubscriber(u.email.toLowerCase(),u.displayName||"")
-    .then(function(){afterEmailCollected()});
+   /* Persisted Google session restored: remember it on this device and
+      unlock straight away — no popup on refresh. Email collect runs
+      in the background so a slow write never holds the gate open. */
+   rememberGoogleConnected(u.email.toLowerCase());
+   afterEmailCollected();
+   saveSubscriber(u.email.toLowerCase(),u.displayName||"");
+ }else if(!u&&!new URLSearchParams(location.search).has("admin")){
+   /* Firebase confirms signed out: forget the device flag, show gate */
+   forgetGoogleConnected();showGate();
  }else render();});
 auth.getRedirectResult().catch(function(e){
  document.getElementById("loginMsg").textContent="❌ Google login failed: "+e.message});
@@ -508,7 +542,7 @@ document.getElementById("forgot").onclick=function(){
  .catch(function(e){msg.textContent="❌ Reset email could not be sent: "+e.message})};
 document.getElementById("pass").addEventListener("keydown",function(e){
  if(e.key==="Enter")document.getElementById("login").click()});
-document.getElementById("logout").onclick=function(){auth.signOut()};
+document.getElementById("logout").onclick=function(){forgetGoogleConnected();auth.signOut()};
 var photoData="",videoPosterData="",videoPosterFor="";
 var videoPosterPromise=null,videoPosterPromiseFor="";
 document.getElementById("videoFile").onchange=function(){
@@ -823,12 +857,29 @@ function showConnChip(){
  var chip=document.getElementById("connChip");
  if(email){chip.style.display="inline-block";
   chip.textContent="✅ Connected: "+email+" — you will get new post emails."}}
+var authResolved=false,gateWaitTimer=null;
+function rememberGoogleConnected(email){
+ lsSet("xhub_google_connected_email",email);
+ lsSet("xhub_subscribed_email",email)}
+function forgetGoogleConnected(){
+ try{localStorage.removeItem("xhub_google_connected_email");
+     localStorage.removeItem("xhub_subscribed_email")}catch(e){}
+ var chip=document.getElementById("connChip");if(chip)chip.style.display="none"}
+function showGate(){
+ var w=document.getElementById("gateWait");if(w)w.style.display="none";
+ document.body.classList.add("locked");
+ document.getElementById("gateStep1").style.display="block";
+ document.getElementById("gateStepAge").style.display="none";
+ document.getElementById("gate").classList.add("open")}
 function closeGate(done){
  /* Only called after Google connection (+ age answer) or on the admin page */
+ if(gateWaitTimer){clearTimeout(gateWaitTimer);gateWaitTimer=null}
+ var w=document.getElementById("gateWait");if(w)w.style.display="none";
  document.getElementById("gate").classList.remove("open");
  document.body.classList.remove("locked");
  render()}
 function showAgeStep(){
+ var w=document.getElementById("gateWait");if(w)w.style.display="none";
  document.body.classList.add("locked");
  document.getElementById("gateStep1").style.display="none";
  document.getElementById("gateStepAge").style.display="block";
@@ -848,10 +899,17 @@ function afterEmailCollected(){
     localStorage alone never unlocks. Only Shah's ?admin page opens directly
     (admin login is inside). There is no Reject / continue-without option. */
  if(isAdminPage)closeGate(true);
+ else if(lsGet("xhub_google_connected_email","")&&lsGet("xhub_age_confirmed",""))
+   closeGate(true); /* already connected: straight in, no popup on refresh */
+ else if(lsGet("xhub_google_connected_email",""))showAgeStep();
  else{document.body.classList.add("locked");
-   document.getElementById("gateStep1").style.display="block";
-   document.getElementById("gateStepAge").style.display="none";
-   document.getElementById("gate").classList.add("open")}
+   /* Do not flash the popup at already-connected visitors whose device
+      flag is missing (e.g. connected before this update): wait for
+      Firebase to restore the persisted session. onAuthStateChanged
+      unlocks them or shows the gate if signed out; timeout is only a
+      fallback if auth never answers. */
+   gateWaitTimer=setTimeout(function(){
+     if(!authResolved&&!user)showGate()},4000)}
  document.getElementById("gateAccept").onclick=function(){googleConnect()};
  document.getElementById("ageYes").onclick=function(){
    lsSet("xhub_age_confirmed","yes");closeGate(true);render()};
@@ -862,11 +920,13 @@ function afterEmailCollected(){
   msg.textContent="Opening Google... select your account.";
   var provider=new firebase.auth.GoogleAuthProvider();
   provider.setCustomParameters({prompt:"select_account"});
-  auth.signInWithPopup(provider).then(function(res){
+  authPersistenceReady.then(function(){
+   return auth.signInWithPopup(provider)}).then(function(res){
     var u=res.user;
-    if(u&&u.email){saveSubscriber(u.email.toLowerCase(),u.displayName||"")
-      .then(function(){msg.textContent="✅ Connected with Google: "+u.email;
-        afterEmailCollected()})}
+    if(u&&u.email){rememberGoogleConnected(u.email.toLowerCase());
+      msg.textContent="✅ Connected with Google: "+u.email;
+      afterEmailCollected();
+      saveSubscriber(u.email.toLowerCase(),u.displayName||"")}
    }).catch(function(e){
     if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){
       msg.textContent="Popup blocked — redirecting to Google...";
@@ -881,8 +941,9 @@ function afterEmailCollected(){
  if(wantGoogle)auth.getRedirectResult().then(function(res){
    try{sessionStorage.removeItem("xhub_gate_google")}catch(e){}
    if(res&&res.user&&res.user.email&&!isAdmin()){
-     saveSubscriber(res.user.email.toLowerCase(),res.user.displayName||"")
-      .then(function(){afterEmailCollected()})}
+     rememberGoogleConnected(res.user.email.toLowerCase());
+     afterEmailCollected();
+     saveSubscriber(res.user.email.toLowerCase(),res.user.displayName||"")}
   }).catch(function(){});
 })();
 </script></body></html>
