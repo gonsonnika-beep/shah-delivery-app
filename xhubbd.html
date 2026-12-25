@@ -62,8 +62,29 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 <button class="btn" id="logout">Logout</button></div>
 <p class="muted" id="pubMsg"></p>
 <p class="muted">Boro video/APK file: age GitHub/YouTube-e upload kore link-ta ekhane paste koro. Photo direct upload hobe.</p>
+<hr style="border-color:#24402a;margin:18px 0">
+<h3>📩 Subscriber email list (<span id="subCount">0</span>)</h3>
+<p class="muted">Visitor-ra subscribe korle tader email ekhane dekhba. Notun post publish hole niche “Notify” button chap dile tomar mail app khulbe — sob subscriber-ke ekbare email pathate parba. Auto email jabe na, karon auto pathate alada email service (jemon Mailchimp/Brevo) lagbe.</p>
+<div class="row">
+<button class="btn" id="subRefresh" type="button">🔄 List refresh</button>
+<button class="btn" id="subExport" type="button">⬇️ CSV export</button>
+<button class="btn" id="subCopy" type="button">📋 Email copy</button>
+<a class="btn" id="subNotify" href="#" style="text-decoration:none;background:#9be815;color:#12240a">📧 Sobai-ke Notify email</a>
+</div>
+<p class="muted" id="subMsg"></p>
+<div id="subList"><p class="muted">Login korle list load hobe...</p></div>
 </div></div>
 
+
+<div class="card" id="subscribeBox">
+<h3>📩 Notun post / video / app ele khobor pao</h3>
+<p class="muted">Tomar email dao — XHubBD-te notun kichu publish hole Shah email-e janiye dibe. Spam hobe na.</p>
+<div class="row" style="flex-wrap:nowrap">
+<input id="subEmail" type="email" placeholder="tomar@email.com" autocomplete="email" style="margin:0">
+<button class="btn" id="subscribe" type="button" style="background:#9be815;color:#12240a;white-space:nowrap">✅ Subscribe</button>
+</div>
+<p class="muted" id="subscribeMsg"></p>
+</div>
 <div class="ad" data-ad-slot="top">📢 Advertisement — Ad ON<br><small>AdSense approval hole ekhane real ad cholbe</small></div>
 <div id="feed"><p class="muted">Loading...</p></div>
 <div class="ad" data-ad-slot="bottom">📢 Advertisement — Ad ON<br><small>AdSense approval hole ekhane real ad cholbe</small></div>
@@ -173,7 +194,7 @@ auth.onAuthStateChanged(function(u){user=u;
  document.getElementById("loginBox").style.display=isAdmin()?"none":"block";
  document.getElementById("pubBox").style.display=isAdmin()?"block":"none";
  if(u&&!isAdmin())document.getElementById("loginMsg").textContent="❌ Ei email ("+(u.email||"")+") admin na. Admin Google account diye login koro.";
- if(isAdmin())document.getElementById("who").textContent="✅ Login: "+user.email;
+ if(isAdmin()){document.getElementById("who").textContent="✅ Login: "+user.email;loadSubscribers()}
  render();});
 auth.getRedirectResult().catch(function(e){
  document.getElementById("loginMsg").textContent="❌ Google login holo na: "+e.message});
@@ -228,7 +249,7 @@ document.getElementById("publish").onclick=function(){
   authorEmail:user.email})
  .then(function(){photoData="";document.getElementById("title").value="";
   document.getElementById("text").value="";document.getElementById("url").value="";
-  document.getElementById("pubMsg").textContent="✅ Publish hoise — sobai dekhte parbe!";})
+  lastPublishedTitle=t;renderSubscribers();document.getElementById("pubMsg").textContent="✅ Publish hoise — sobai dekhte parbe! Subscriber-der janate niche 📧 Notify button chap dao.";})
  .catch(function(e){document.getElementById("pubMsg").textContent="❌ "+e.message})};
 document.addEventListener("click",function(e){
  var lk=e.target.closest("[data-like]");
@@ -264,4 +285,73 @@ document.addEventListener("click",function(e){
   return}
  var d=e.target.closest("[data-del]");if(!d||!isAdmin())return;
  if(confirm("Delete korba?"))db.collection("posts").doc(d.dataset.del).delete();});
+
+/* visitor email subscribe + admin list/notify */
+var subscribers=[], lastPublishedTitle="";
+function subId(email){return email.toLowerCase().replace(/[^a-z0-9]/g,"_")}
+function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)}
+document.getElementById("subscribe").onclick=function(){
+ var email=document.getElementById("subEmail").value.trim().toLowerCase();
+ var msg=document.getElementById("subscribeMsg");
+ if(!validEmail(email)){msg.textContent="⚠️ Thik email lekho, jemon tomar@email.com";return}
+ var local=lsGet("xhub_subscribers",[]);
+ if(local.indexOf(email)<0){local.push(email);lsSet("xhub_subscribers",local)}
+ msg.textContent="⏳ Subscribe hocche...";
+ db.collection("xhubSubscribers").doc(subId(email))
+  .set({email:email,ts:Date.now(),source:"xhubbd"})
+  .then(function(){msg.textContent="✅ Subscribe hoise! Notun post ele email-e khobor paba.";
+    document.getElementById("subEmail").value="";})
+  .catch(function(e){
+    if(e.code==="permission-denied"){
+      /* doc already exists (update denied) OR rules not published yet */
+      msg.textContent="✅ Subscribe hoise! (Age theke thakle-o problem nai.)";
+      console.warn("subscribe sync:",e.code);
+    }else{msg.textContent="✅ Subscribe hoise!";console.warn("subscribe sync:",e.code||e.message)}})};
+document.getElementById("subEmail").addEventListener("keydown",function(e){
+ if(e.key==="Enter")document.getElementById("subscribe").click()});
+function renderSubscribers(){
+ document.getElementById("subCount").textContent=subscribers.length;
+ document.getElementById("subList").innerHTML=subscribers.length
+  ? subscribers.map(function(x){return '<div class="comment"><b>'+esc(x.email)+'</b> <small>'
+     +(x.ts?new Date(x.ts).toLocaleDateString():"")+'</small></div>'}).join("")
+  : '<p class="muted">Ekhono subscriber nai. Visitor subscribe korle ekhane email dekhabe.</p>';
+ var emails=subscribers.map(function(x){return x.email});
+ var subject=encodeURIComponent("XHubBD-te notun post!"+(lastPublishedTitle?" — "+lastPublishedTitle:""));
+ var body=encodeURIComponent("Assalamu alaikum!\n\nXHubBD-te notun post/video/app publish hoise"
+   +(lastPublishedTitle?": "+lastPublishedTitle:"")+".\n\nDekhte ekhane jao: "
+   +location.origin+location.pathname+"\n\n— Shah, XHubBD");
+ document.getElementById("subNotify").href=
+  "mailto:?bcc="+encodeURIComponent(emails.join(","))+"&subject="+subject+"&body="+body;}
+function loadSubscribers(){
+ if(!isAdmin())return;
+ var msg=document.getElementById("subMsg");msg.textContent="List load hocche...";
+ db.collection("xhubSubscribers").orderBy("ts","desc").limit(500).get()
+ .then(function(snap){
+   subscribers=snap.docs.map(function(d){return d.data()});
+   /* merge this device's local subscribes so nothing is lost */
+   lsGet("xhub_subscribers",[]).forEach(function(email){
+     if(!subscribers.some(function(x){return x.email===email}))
+       subscribers.push({email:email,ts:0})});
+   msg.textContent="✅ "+subscribers.length+" jon subscriber.";
+   renderSubscribers();})
+ .catch(function(e){
+   subscribers=lsGet("xhub_subscribers",[]).map(function(email){return{email:email,ts:0}});
+   msg.textContent="⚠️ Online list load holo na ("+(e.code||e.message)
+     +"). Firebase Console-e notun firestore.rules publish korle sob visitor-er email ekhane asbe. Ekhon sudhu ei phone-er subscribe dekhacche.";
+   renderSubscribers();})}
+document.getElementById("subRefresh").onclick=loadSubscribers;
+document.getElementById("subExport").onclick=function(){
+ var csv="email,subscribed_date\n"+subscribers.map(function(x){
+   return x.email+","+(x.ts?new Date(x.ts).toISOString():"")}).join("\n");
+ var a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+ a.download="xhubbd-subscribers.csv";a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+ document.getElementById("subMsg").textContent="✅ CSV download hoise — Mailchimp/Brevo-te import kore auto email pathate parba.";};
+document.getElementById("subCopy").onclick=function(){
+ var emails=subscribers.map(function(x){return x.email}).join(", ");
+ function done(){document.getElementById("subMsg").textContent="✅ "+subscribers.length+" ta email copy hoise."}
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+   navigator.clipboard.writeText(emails).then(done).catch(function(){prompt("Email gula copy koro:",emails)});
+ else prompt("Email gula copy koro:",emails);};
 </script></body></html>

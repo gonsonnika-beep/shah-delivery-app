@@ -152,6 +152,21 @@ service cloud.firestore {
       }
     }
 
+    // XHubBD visitor email subscribers: anyone can subscribe (create own
+    // email doc only), only admin can read/export/delete the list.
+    // NOTE: must be published in Firebase Console to take effect live.
+    match /xhubSubscribers/{subId} {
+      allow read, delete: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['email','ts','source'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 5
+        && request.resource.data.email.size() <= 120
+        && request.resource.data.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
+        && request.resource.data.ts is int
+        && request.resource.data.source == 'xhubbd';
+      allow update: if false;
+    }
+
     // Everything else: no access.
     match /{document=**} {
       allow read, write: if false;
