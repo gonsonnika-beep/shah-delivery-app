@@ -128,9 +128,9 @@ input,textarea,select{background:#101018;border-color:#2e2e3e}
 .gateCard{background:#14141d;border-color:#2e2e3e}
 .chatUser{background:#101018;border-color:#262635}
 body:not(.locked) .navConnect{display:none}
-/* First-visit 18+ warning (original XHubBD design): shown before the
-   Google-connect gate on a new device/browser. Returning connected
-   visitors and the ?admin page never see it again. */
+/* 18+ warning (original XHubBD design): shown on EVERY visit/refresh,
+   before any content and before the Google-connect gate. Only the
+   private ?admin page bypasses it. */
 #adultWarning{position:fixed;inset:0;background:#050508;display:none;align-items:center;justify-content:center;z-index:80;padding:18px;overflow-y:auto}
 #adultWarning.open{display:flex}
 body.adult-warning-open{overflow:hidden}
@@ -149,7 +149,7 @@ body.adult-warning-open{overflow:hidden}
 .adultFine{color:#8b8b9d!important;font-size:14px!important;text-align:center}
 @media(max-width:560px){#adultWarning{padding:10px;align-items:flex-start}.adultCard{padding:22px 18px;border-radius:20px}.adultCard h2{font-size:25px}.adultCard p{font-size:16px}.adultTop .logo{font-size:29px}}
 @media(max-width:560px){.cover{height:150px}.avatar{width:88px;height:88px;font-size:38px;margin-top:-44px}.profile h1{font-size:23px}.followBtn{padding:10px 14px}.stats{gap:14px;font-size:14px}}
-</style></head><body class="locked">
+</style></head><body class="locked adult-warning-open">
 <nav class="topnav"><div class="topnavIn"><div class="logo">XHub<span>BD</span></div>
 <button class="navConnect" type="button" data-gateopen="1">Connect</button></div></nav>
 <header>
@@ -180,7 +180,7 @@ body.adult-warning-open{overflow:hidden}
 <p class="muted">18+ content stays hidden unless you confirm you are 18 or older.</p>
 </div>
 </div></div>
-<div id="adultWarning" role="dialog" aria-modal="true" aria-labelledby="adultWarningTitle">
+<div id="adultWarning" class="open" role="dialog" aria-modal="true" aria-labelledby="adultWarningTitle">
 <div class="adultCard">
 <div class="adultTop"><div class="logo">XHub<span>BD</span></div><div class="adultLang">🌐 English</div></div>
 <div class="adultTitle"><span class="adultBadge">18+</span><h2 id="adultWarningTitle">Adult Content Warning</h2></div>
@@ -193,41 +193,29 @@ body.adult-warning-open{overflow:hidden}
 <p class="adultFine">Both Enter options confirm that you are 18+ and accept the XHubBD site rules. They differ only in your optional-storage choice.</p>
 </div></div>
 <script>
-/* Already Google-connected on this device (flag saved at connect time):
-   unlock immediately on refresh so the Google popup never flashes again.
-   Firebase Auth still verifies the persisted session in the background;
-   if it reports signed-out, the gate is shown again. */
+/* 18+ warning on EVERY visit/refresh (Shah's rule): it is already open
+   in the markup above, covering all content before anything can be
+   seen or tapped, even for already Google-connected visitors. Enter
+   then goes to the Google-connect gate, or straight inside when this
+   device is already connected + age-confirmed. Only the private
+   ?admin page bypasses the warning. Firebase Auth still verifies the
+   persisted session in the background; if it reports signed-out, the
+   Google gate is shown again after Enter. */
 (function(){try{
  if(new URLSearchParams(location.search).has("admin")){
-   document.body.classList.remove("locked");
+   document.getElementById("adultWarning").classList.remove("open");
+   document.body.classList.remove("locked","adult-warning-open");
    document.getElementById("gateWait").style.display="none";return}
- var email=JSON.parse(localStorage.getItem("xhub_google_connected_email")||'""');
- var age=JSON.parse(localStorage.getItem("xhub_age_confirmed")||'""');
- var warningEntered=JSON.parse(localStorage.getItem("xhub_adult_warning_entered")||'""');
- if(email&&age){document.body.classList.remove("locked");
-   document.getElementById("gateWait").style.display="none"}
- else if(email){document.getElementById("gateWait").style.display="none";
-   document.getElementById("gateStep1").style.display="none";
-   document.getElementById("gateStepAge").style.display="block";
-   document.getElementById("gate").classList.add("open")}
- else if(!warningEntered){
-   /* First visit on this device/browser: 18+ warning first, then the
-      existing Google-connect gate. The preview remains in the page for
-      search engines, but the warning covers it until Enter or Leave. */
-   document.getElementById("gateWait").style.display="none";
-   document.getElementById("adultWarning").classList.add("open");
-   document.body.classList.add("adult-warning-open");
-   setTimeout(function(){var b=document.getElementById("adultEnterAll");if(b)b.focus()},50)}
- /* Returning visitor who already entered the warning: public preview
-    stays visible (SEO + visitors) while Firebase restores any persisted
-    session; the Google popup opens only when the visitor taps Connect /
-    a preview card, or after connecting for the 18+ question. */
+ document.getElementById("gateWait").style.display="none";
+ document.getElementById("adultWarning").classList.add("open");
+ document.body.classList.add("adult-warning-open");
+ setTimeout(function(){var b=document.getElementById("adultEnterAll");if(b)b.focus()},50);
  function enterAdultWarning(choice){
   try{
    localStorage.setItem("xhub_adult_warning_entered",JSON.stringify("yes"));
    localStorage.setItem("xhub_storage_choice",JSON.stringify(choice));
-   if(!JSON.parse(localStorage.getItem("xhub_age_confirmed")||'""'))
-     localStorage.setItem("xhub_age_confirmed",JSON.stringify("yes"));
+   /* Enter itself is the 18+ confirmation for this visit. */
+   localStorage.setItem("xhub_age_confirmed",JSON.stringify("yes"));
   }catch(e){}
   document.getElementById("adultWarning").classList.remove("open");
   document.body.classList.remove("adult-warning-open");
