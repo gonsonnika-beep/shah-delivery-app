@@ -268,68 +268,93 @@ function fetchChunkPiece(fid,idx,attempt){
    no progress for minutes (18 MB = 42 pieces, 146 MB = 334 pieces).
    The result is cached: Play, Download and poster share one download. */
 function loadChunkBlob(fid,mime,onProgress,total,size){
- var st=videoState[fid];
- if(st&&st.blob)return Promise.resolve(st.blob);
- if(st&&st.promise)return st.promise;
+ var st=videoState[fid]||(videoState[fid]={});
+ if(st.blob){if(onProgress)onProgress(st.total||1,st.total||1);return Promise.resolve(st.blob)}
+ st.listeners=st.listeners||[];
+ if(onProgress)st.listeners.push(onProgress);
+ function report(done,tot){
+  st.done=done;st.total=tot;
+  st.listeners.slice().forEach(function(cb){try{cb(done,tot)}catch(e){}})}
+ if(st.promise){
+  if(st.total)report(st.done||0,st.total);
+  return st.promise}
  var count=chunkTotalFor(size||0,total||0);
- /* Older uploads (before the streaming fix) stored pieces under random
-    doc ids, not fileId_idx, so per-piece fetching cannot find them.
-    Those are loaded by paging the fileId query 6 docs at a time, which
-    still gives real progress instead of one silent giant download. */
+ function fetchById(id,idx,attempt){
+  var get=db.collection("posts").doc(id).get();
+  var timeout=new Promise(function(_,rej){
+   setTimeout(function(){rej(new Error("timeout"))},45000)});
+  return Promise.race([get,timeout]).then(function(doc){
+   if(!doc.exists)throw new Error("video piece "+(idx+1)+" is missing");
+   var c=doc.data();
+   if(c.kind!=="videochunk"||!c.data)
+    throw new Error("video piece "+(idx+1)+" is damaged");
+   return decodeChunk(c.data);
+  }).catch(function(e){
+   if(attempt>=4||/missing|damaged/.test(e.message))throw e;
+   return new Promise(function(r){setTimeout(r,700*attempt)})
+    .then(function(){return fetchById(id,idx,attempt+1)})})}
+ function assemble(parts){
+  var blob=new Blob(parts,{type:mime||"video/mp4"});
+  if(size>0&&blob.size!==size)
+   throw new Error("video file is incomplete ("+blob.size+"/"+size+" bytes)");
+  return blob}
+ function parallelLoad(entries){
+  /* entries: [{id,idx}] — fetch 8 pieces at once. The previous code
+     fetched old-upload pieces one page of 6 at a time, sequentially,
+     so an 18 MB video needed 7 slow round trips before ANY progress
+     finished and a 146 MB video needed 56 — on a phone that is
+     "play hoy na". */
+  var tot=count||entries.length;
+  var parts=new Array(entries.length),done=0,next=0;
+  report(0,tot);
+  function worker(){
+   if(next>=entries.length)return Promise.resolve();
+   var en=entries[next++];
+   return fetchById(en.id,en.idx,1).then(function(part){
+    parts[en.idx]=part;done++;report(done,tot);return worker()})}
+  var workers=[];
+  for(var w=0;w<Math.min(8,entries.length);w++)workers.push(worker());
+  return Promise.all(workers).then(function(){
+   for(var i=0;i<entries.length;i++)
+    if(!parts[i])throw new Error("video piece "+(i+1)+" is missing");
+   return assemble(parts)})}
+ /* Older uploads stored pieces under random doc ids. Ask Firestore
+    REST for ONLY idx/kind (tiny response, no 600 KB piece data) to
+    learn every piece id, then fetch the pieces in parallel. */
  function queryLoad(){
-  var chunks=[],fetched=0;
-  function page(cursor){
-   var q=db.collection("posts").where("fileId","==",fid).limit(6);
-   if(cursor)q=q.startAfter(cursor);
-   return q.get().then(function(snap){
-    if(snap.empty)return;
-    snap.docs.forEach(function(d){var c=d.data();
-     if(c.kind==="videochunk")chunks.push(c)});
-    fetched+=snap.docs.length;
-    if(onProgress)onProgress(Math.min(chunks.length,count||chunks.length),
-     count||Math.max(chunks.length,1));
-    if(snap.docs.length<6)return;
-    return page(snap.docs[snap.docs.length-1])})}
-  return page(null).then(function(){
-   chunks.sort(function(a,b){return a.idx-b.idx});
-   if(!chunks.length)throw new Error("video file not found");
-   for(var i=0;i<chunks.length;i++)
-    if(chunks[i].idx!==i)
-     throw new Error("video piece "+(i+1)+" is missing");
-   var blob=new Blob(chunks.map(function(c){return decodeChunk(c.data)}),
-    {type:mime||"video/mp4"});
-   if(size>0&&blob.size!==size)
-    throw new Error("video file is incomplete ("+blob.size+"/"+size+" bytes)");
-   return blob})}
+  var opts=firebase.app().options;
+  var url="https://firestore.googleapis.com/v1/projects/"+opts.projectId
+   +"/databases/(default)/documents:runQuery?key="+opts.apiKey;
+  var body={structuredQuery:{
+   select:{fields:[{fieldPath:"idx"},{fieldPath:"kind"}]},
+   from:[{collectionId:"posts"}],
+   where:{fieldFilter:{field:{fieldPath:"fileId"},op:"EQUAL",
+    value:{stringValue:fid}}}}};
+  return fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(body)}).then(function(r){
+   if(!r.ok)throw new Error("piece list failed ("+r.status+")");
+   return r.json()}).then(function(rows){
+   var entries=[];
+   (rows||[]).forEach(function(row){
+    var d=row.document;if(!d||!d.fields)return;
+    if(!d.fields.kind||d.fields.kind.stringValue!=="videochunk")return;
+    entries.push({id:d.name.split("/").pop(),
+     idx:Number(d.fields.idx&&d.fields.idx.integerValue||0)})});
+   if(!entries.length)throw new Error("video file not found");
+   entries.sort(function(a,b){return a.idx-b.idx});
+   return parallelLoad(entries)})}
  var promise;
  if(count>0){
-  /* probe piece 0: deterministic id = new upload, fetch pieces in
-     parallel; missing = old upload, use the paged query instead */
   promise=db.collection("posts").doc(fid+"_0").get().then(function(doc0){
    if(!doc0.exists||doc0.data().kind!=="videochunk")return queryLoad();
-   var parts=new Array(count),done=1,nextIdx=1;
-   parts[0]=decodeChunk(doc0.data().data);
-   if(onProgress)onProgress(done,count);
-   function worker(){
-    if(nextIdx>=count)return Promise.resolve();
-    var idx=nextIdx++;
-    return fetchChunkPiece(fid,idx,1).then(function(part){
-     parts[idx]=part;done++;
-     if(onProgress)onProgress(done,count);
-     return worker()})}
-   var workers=[];
-   for(var w=0;w<Math.min(6,count-1);w++)workers.push(worker());
-   return Promise.all(workers).then(function(){
-    var blob=new Blob(parts,{type:mime||"video/mp4"});
-    if(size>0&&blob.size!==size)
-     throw new Error("video file is incomplete ("+blob.size+"/"+size+" bytes)");
-    return blob});
-  });
+   var entries=[];
+   for(var i=0;i<count;i++)entries.push({id:fid+"_"+i,idx:i});
+   return parallelLoad(entries)});
  }else promise=queryLoad();
- if(!st){st=videoState[fid]={}}
  st.promise=promise.then(function(blob){
-  st.blob=blob;st.url=URL.createObjectURL(blob);st.promise=null;return blob},
-  function(e){st.promise=null;throw e});
+  st.blob=blob;st.url=URL.createObjectURL(blob);
+  st.promise=null;st.listeners=[];return blob},
+  function(e){st.promise=null;st.listeners=[];throw e});
  return st.promise}
 function setVideoMsg(fid,text){
  var m=document.querySelector('[data-vmsg="'+fid+'"]');
@@ -668,11 +693,25 @@ function render(){
       :'<div class="card muted">Nothing here yet. New posts from the admin will appear here.</div>');
    scrollToSharedItem();return}
  all.forEach(function(p){loadRemoteComments(slugKey(p))});
+ /* render() rebuilds the feed on every snapshot; without this a
+    playing video restarts/pauses whenever a like/comment arrives */
+ var playSave={};
+ document.querySelectorAll("[data-vstage] video").forEach(function(v){
+  var stg=v.closest("[data-vstage]");
+  if(stg&&v.currentTime>0)playSave[stg.dataset.vstage]=
+   {t:v.currentTime,paused:v.paused}});
  document.getElementById("feed").innerHTML=all.length?all.map(function(p,i){
    return card(p)+((i+1)%3===0&&i<all.length-1?'<div class="ad" data-ad-slot="feed">📢 Advertisement — Ad ON</div>':"")}).join("")
   :(typeof feedError!=="undefined"&&feedError?'<div class="card muted">⚠️ Could not load posts ('+esc(feedError)+'). Check internet and refresh.</div>'
    :typeof feedLoaded!=="undefined"&&!feedLoaded&&tab!=="apk"?'<div class="card muted">⏳ Loading videos...</div>'
    :'<div class="card muted">Nothing here yet. New posts from the admin will appear here.</div>');
+ Object.keys(playSave).forEach(function(fid){
+  var v=document.querySelector('[data-vstage="'+fid+'"] video');
+  if(!v)return;var sv=playSave[fid];
+  v.addEventListener("loadedmetadata",function(){
+   try{v.currentTime=sv.t}catch(e){}
+   if(!sv.paused){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}},
+   {once:true})});
  watchAutoPosters();
  scrollToSharedItem();
 }
