@@ -41,16 +41,19 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 <div id="gate" role="dialog" aria-modal="true">
 <div class="gateCard">
 <div class="logo" style="font-size:34px">XHub<span>BD</span></div>
+<div id="gateStep1">
 <h2>Welcome! 👋</h2>
-<p class="muted">Connect with Google or subscribe with your email to get notified about new posts, videos and apps. You can also like and comment.</p>
-<button class="btn gbtn" id="gateGoogle" type="button" style="background:#fff;color:#12240a;border-color:#fff">🔵 Connect with Google</button>
-<p class="muted" style="margin:4px 0">— or subscribe with email —</p>
-<input id="gateEmail" type="email" placeholder="your@email.com" autocomplete="email">
-<button class="btn gbtn" id="gateSubscribe" type="button" style="background:#9be815;color:#12240a">✅ Subscribe</button>
+<p class="muted">Tap Accept to connect with Google. Your Google email will be collected so Shah can notify you about new posts, videos and apps.</p>
+<button class="btn gbtn" id="gateAccept" type="button" style="background:#9be815;color:#12240a">✅ Accept &amp; Connect with Google</button>
 <p class="muted" id="gateMsg"></p>
-<div class="row" style="justify-content:center">
-<button class="btn" id="gateAccept" type="button" style="background:#9be815;color:#12240a;flex:1">✅ Accept &amp; Connect</button>
-<button class="btn" id="gateReject" type="button" style="flex:1">❌ Reject &amp; Continue</button>
+<button id="gateClose" type="button">Continue browsing without connecting</button>
+</div>
+<div id="gateStepAge" style="display:none">
+<h2>🔞 Age confirmation</h2>
+<p class="muted">Some content on XHubBD may be marked 18+. Are you 18 years old or older?</p>
+<button class="btn gbtn" id="ageYes" type="button" style="background:#9be815;color:#12240a">✅ Yes, I am 18 or older</button>
+<button class="btn gbtn" id="ageNo" type="button">I am under 18</button>
+<p class="muted">18+ content stays hidden unless you confirm you are 18 or older.</p>
 </div>
 </div></div>
 <div class="wrap">
@@ -81,6 +84,8 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 <input id="url" placeholder="Video or APK download link (leave empty for a post)">
 <input id="version" placeholder="Version (for APK, e.g. 1.0)">
 <label class="muted">Photo (optional): <input id="photo" type="file" accept="image/*"></label>
+<label class="muted" style="display:block;margin:8px 0"><input id="adult" type="checkbox" style="width:auto"> 🔞 Mark as 18+ (only shown after age confirmation)</label>
+<p class="muted">Only publish lawful content you have rights to. Do not upload explicit, illegal, non-consensual, or underage content.</p>
 <div class="row"><button class="btn" id="publish" style="background:#9be815;color:#12240a">✅ Publish — everyone will see it</button>
 <button class="btn" id="logout">Logout</button></div>
 <p class="muted" id="pubMsg"></p>
@@ -99,15 +104,6 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 </div></div>
 
 
-<div class="card" id="subscribeBox">
-<h3>📩 Get notified about new posts, videos & apps</h3>
-<p class="muted">Enter your email — when something new is published on XHubBD, Shah will notify you by email. No spam.</p>
-<div class="row" style="flex-wrap:nowrap">
-<input id="subEmail" type="email" placeholder="your@email.com" autocomplete="email" style="margin:0">
-<button class="btn" id="subscribe" type="button" style="background:#9be815;color:#12240a;white-space:nowrap">✅ Subscribe</button>
-</div>
-<p class="muted" id="subscribeMsg"></p>
-</div>
 <div class="ad" data-ad-slot="top">📢 Advertisement — Ad ON<br><small>Real ads will run here after AdSense approval</small></div>
 <div id="feed"><p class="muted">Loading...</p></div>
 <div class="ad" data-ad-slot="bottom">📢 Advertisement — Ad ON<br><small>Real ads will run here after AdSense approval</small></div>
@@ -159,15 +155,15 @@ function commentsFor(p){var k=slugKey(p),local=lsGet("xhub_comments",{})[k]||[];
  return out.sort(function(a,b){return (a.ts||0)-(b.ts||0)})}
 function loadRemoteComments(k){
  if(commentsLoaded[k])return;commentsLoaded[k]=true;
- db.collection("xhubSocial").doc(k).collection("comments").orderBy("ts","asc").limit(100).get()
- .then(function(snap){remoteComments[k]=snap.docs.map(function(d){return d.data()});render();
+ db.collection("xhubSocial").doc(k).collection("comments").orderBy("ts","asc").limit(100)
+ .onSnapshot(function(snap){remoteComments[k]=snap.docs.map(function(d){return d.data()});render();
    var have={};remoteComments[k].forEach(function(c){have[(c.name||"")+"|"+(c.text||"")+"|"+(c.ts||"")]=1});
    (lsGet("xhub_comments",{})[k]||[]).forEach(function(c){
      if(!have[(c.name||"")+"|"+(c.text||"")+"|"+(c.ts||"")])
        db.collection("xhubSocial").doc(k).collection("comments").add(c)
         .then(function(){commentsLoaded[k]=false;loadRemoteComments(k)})
-        .catch(function(){})})})
- .catch(function(e){console.warn("xhubSocial comments:",e.code||e.message)})}
+        .catch(function(){})})},
+  function(e){console.warn("xhubSocial comments:",e.code||e.message)})}
 function socialHtml(p){var k=slugKey(p),cs=commentsFor(p);
  var h='<div class="social"><button data-like="'+esc(k)+'" class="'+(isLiked(p)?"liked":"")+'">'
   +(isLiked(p)?"❤️":"🤍")+' Like · '+likeCount(p)+'</button>'
@@ -181,8 +177,14 @@ function socialHtml(p){var k=slugKey(p),cs=commentsFor(p);
   +'<button class="btn" data-csend="'+esc(k)+'" style="background:#9be815;color:#12240a">💬 Post comment</button>'
   +'<p class="muted" data-cmsg="'+esc(k)+'"></p></div>';
  return h}
+function ageConfirmed(){return lsGet("xhub_age_confirmed","")==="yes"}
 function card(p){
- var h='<div class="card"><span class="badge">'+(p.kind==="video"?"🎬 VIDEO":p.kind==="apk"?"📱 APK APP":"📝 POST")+'</span>';
+ if(p.adult&&!ageConfirmed()){
+  return '<div class="card"><span class="badge">🔞 18+</span><h3>Age-restricted content</h3>'
+   +'<div class="muted">Connect with Google and confirm you are 18 or older to view this item.</div>'
+   +socialHtml(p)+'</div>'}
+ var h='<div class="card"><span class="badge">'+(p.kind==="video"?"🎬 VIDEO":p.kind==="apk"?"📱 APK APP":"📝 POST")+'</span>'
+  +(p.adult?' <span class="badge">🔞 18+</span>':'');
  if(p.image)h+='<img src="'+esc(p.image)+'" alt="">';
  h+='<h3>'+esc(p.title)+(p.version?' <small class="muted">v'+esc(p.version)+'</small>':'')+'</h3>';
  if(p.text)h+='<div class="muted">'+esc(p.text)+'</div>';
@@ -274,7 +276,7 @@ document.getElementById("publish").onclick=function(){
   text:document.getElementById("text").value.trim(),
   url:document.getElementById("url").value.trim(),
   version:document.getElementById("version").value.trim(),
-  type:"XHubBD",image:photoData,
+  type:"XHubBD",image:photoData,adult:document.getElementById("adult").checked,
   createdAt:firebase.firestore.FieldValue.serverTimestamp(),
   authorEmail:user.email})
  .then(function(){photoData="";document.getElementById("title").value="";
@@ -346,11 +348,6 @@ function subscribeWith(email,msgEl){
   msgEl.textContent=ok?"✅ Subscribed! You will get an email when something new is published."
    :"✅ Subscribed! Your email is saved on this device and will sync automatically.";
   closeGate(true);showConnChip();})}
-document.getElementById("subscribe").onclick=function(){
- subscribeWith(document.getElementById("subEmail").value.trim().toLowerCase(),
-  document.getElementById("subscribeMsg"))};
-document.getElementById("subEmail").addEventListener("keydown",function(e){
- if(e.key==="Enter")document.getElementById("subscribe").click()});
 function renderSubscribers(){
  document.getElementById("subCount").textContent=subscribers.length;
  document.getElementById("subList").innerHTML=subscribers.length
@@ -396,7 +393,7 @@ document.getElementById("subCopy").onclick=function(){
  if(navigator.clipboard&&navigator.clipboard.writeText)
    navigator.clipboard.writeText(emails).then(done).catch(function(){prompt("Copy the emails:",emails)});
  else prompt("Copy the emails:",emails);};
-/* welcome gate: shows immediately on page open */
+/* welcome gate: Accept connects Google, collects email, then age confirmation */
 function showConnChip(){
  var email=lsGet("xhub_subscribed_email","");
  var chip=document.getElementById("connChip");
@@ -405,21 +402,28 @@ function showConnChip(){
 function closeGate(done){
  document.getElementById("gate").classList.remove("open");
  try{sessionStorage.setItem("xhub_gate_seen","1")}catch(e){}}
+function showAgeStep(){
+ document.getElementById("gateStep1").style.display="none";
+ document.getElementById("gateStepAge").style.display="block";
+ document.getElementById("gate").classList.add("open")}
+function afterEmailCollected(){
+ showConnChip();
+ if(!lsGet("xhub_age_confirmed",""))showAgeStep();
+ else{closeGate(true);render()}}
 (function(){
  syncPendingSubs();showConnChip();
  var isAdminPage=new URLSearchParams(location.search).has("admin");
  var subscribed=lsGet("xhub_subscribed_email","");
  var seen=false;try{seen=sessionStorage.getItem("xhub_gate_seen")==="1"}catch(e){}
- if(!isAdminPage&&!subscribed&&!seen)
+ if(!isAdminPage&&subscribed&&!lsGet("xhub_age_confirmed",""))showAgeStep();
+ else if(!isAdminPage&&!subscribed&&!seen)
    document.getElementById("gate").classList.add("open");
  document.getElementById("gateAccept").onclick=function(){googleConnect()};
- /* Reject only closes the popup — no Google connect, no subscribe. */
- document.getElementById("gateReject").onclick=function(){closeGate(false)};
- document.getElementById("gateSubscribe").onclick=function(){
-  subscribeWith(document.getElementById("gateEmail").value.trim().toLowerCase(),
-   document.getElementById("gateMsg"))};
- document.getElementById("gateEmail").addEventListener("keydown",function(e){
-  if(e.key==="Enter")document.getElementById("gateSubscribe").click()});
+ document.getElementById("gateClose").onclick=function(){closeGate(false)};
+ document.getElementById("ageYes").onclick=function(){
+   lsSet("xhub_age_confirmed","yes");closeGate(true);render()};
+ document.getElementById("ageNo").onclick=function(){
+   lsSet("xhub_age_confirmed","no");closeGate(true);render()};
  function googleConnect(){
   var msg=document.getElementById("gateMsg");
   msg.textContent="Opening Google... select your account.";
@@ -429,23 +433,21 @@ function closeGate(done){
     var u=res.user;
     if(u&&u.email){saveSubscriber(u.email.toLowerCase(),u.displayName||"")
       .then(function(){msg.textContent="✅ Connected with Google: "+u.email;
-        closeGate(true);showConnChip()})}
+        afterEmailCollected()})}
    }).catch(function(e){
     if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){
       msg.textContent="Popup blocked — redirecting to Google...";
       try{sessionStorage.setItem("xhub_gate_google","1")}catch(err){}
       auth.signInWithRedirect(provider);
     }else if(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request"){
-      msg.textContent="Google connect was closed. Tap again, or subscribe with email.";
+      msg.textContent="Google connect was closed. Tap Accept to try again.";
     }else{msg.textContent="❌ Google connect failed: "+e.message}})};
- document.getElementById("gateGoogle").onclick=function(){googleConnect()};
- /* returning from Google redirect: auto-save the email */
  var wantGoogle=false;try{wantGoogle=sessionStorage.getItem("xhub_gate_google")==="1"}catch(e){}
  if(wantGoogle)auth.getRedirectResult().then(function(res){
    try{sessionStorage.removeItem("xhub_gate_google")}catch(e){}
    if(res&&res.user&&res.user.email&&!isAdmin()){
      saveSubscriber(res.user.email.toLowerCase(),res.user.displayName||"")
-      .then(function(){closeGate(true);showConnChip()})}
+      .then(function(){afterEmailCollected()})}
   }).catch(function(){});
 })();
 </script></body></html>

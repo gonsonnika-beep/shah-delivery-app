@@ -164,7 +164,11 @@ service cloud.firestore {
         && request.resource.data.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
         && request.resource.data.ts is int
         && request.resource.data.source == 'xhubbd';
-      allow update: if false;
+      // Re-connecting with the same email refreshes its own doc only.
+      allow update: if request.resource.data.keys().hasOnly(['email','ts','source'])
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.ts is int
+        && request.resource.data.source == 'xhubbd';
     }
 
     // Everything else: no access.
