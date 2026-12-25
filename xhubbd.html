@@ -222,15 +222,30 @@ var authPersistenceReady=auth.setPersistence(firebase.auth.Auth.Persistence.LOCA
 var ADMIN=["gonsonnika@gmail.com"];
 var RAW="https://github.com/gonsonnika-beep/shah-delivery-app/raw/refs/heads/main/";
 var BUILTIN=[
- {kind:"apk",title:"Ciphra VPN",version:"9.0",text:"Free VPN app — connect in one tap.",url:RAW+"ciphra-vpn.apk"},
- {kind:"apk",title:"Shah Editor",version:"11.0",text:"CapCut-style video editor — trim, text, music, templates, AI tools.",url:RAW+"shah-editor.apk"},
- {kind:"apk",title:"Shah Bangla Translator",version:"11.0",text:"Upload a video in any language and get a Bangla voice video.",url:RAW+"shah-bangla-translator.apk"},
- {kind:"apk",title:"Shah Customer",version:"9.0",text:"Shah Delivery — customer app. Place your order.",url:RAW+"shah-customer.apk"},
- {kind:"apk",title:"Shah Rider",version:"5.0",text:"Shah Delivery — rider app.",url:RAW+"shah-rider.apk"},
- {kind:"apk",title:"Shah Admin",version:"5.0",text:"Shah Delivery — admin app.",url:RAW+"shah-admin.apk"},
- {kind:"apk",title:"Shah AI",version:"1.0",text:"Banglish / Bangla / English AI chatbot.",url:RAW+"shah-ai.apk"}
+ {kind:"apk",builtinId:"ciphra-vpn",title:"Ciphra VPN",version:"9.0",text:"Free VPN app — connect in one tap.",url:RAW+"ciphra-vpn.apk"},
+ {kind:"apk",builtinId:"shah-editor",title:"Shah Editor",version:"11.0",text:"CapCut-style video editor — trim, text, music, templates, AI tools.",url:RAW+"shah-editor.apk"},
+ {kind:"apk",builtinId:"shah-bangla-translator",title:"Shah Bangla Translator",version:"11.0",text:"Upload a video in any language and get a Bangla voice video.",url:RAW+"shah-bangla-translator.apk"},
+ {kind:"apk",builtinId:"shah-customer",title:"Shah Customer",version:"9.0",text:"Shah Delivery — customer app. Place your order.",url:RAW+"shah-customer.apk"},
+ {kind:"apk",builtinId:"shah-rider",title:"Shah Rider",version:"5.0",text:"Shah Delivery — rider app.",url:RAW+"shah-rider.apk"},
+ {kind:"apk",builtinId:"shah-admin",title:"Shah Admin",version:"5.0",text:"Shah Delivery — admin app.",url:RAW+"shah-admin.apk"},
+ {kind:"apk",builtinId:"shah-ai",title:"Shah AI",version:"1.0",text:"Banglish / Bangla / English AI chatbot.",url:RAW+"shah-ai.apk"}
 ];
 var items=[], tab="all", user=null;
+/* Admin edits of the 7 built-in APK cards are stored as override docs in
+   Firestore posts (xhub:false, kind:"builtin-override", doc id
+   "builtin-<id>"): current published rules already allow public read +
+   admin write there, and the feed query (xhub==true) never shows them
+   as separate posts. No Firebase Console rules change is needed. */
+var builtinOverrides={};
+function effectiveBuiltin(){
+ return BUILTIN.map(function(b){
+  var o=builtinOverrides[b.builtinId]||{};
+  var m={};for(var k in b)m[k]=b[k];
+  ["title","text","url","version","image"].forEach(function(f){
+   if(typeof o[f]==="string"&&o[f]!=="")m[f]=o[f]});
+  if(typeof o.adult==="boolean")m.adult=o.adult;
+  m.hidden=!!o.hidden;m.edited=!!builtinOverrides[b.builtinId];
+  return m}).filter(function(m){return !m.hidden||isAdmin()})}
 function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function isAdmin(){return user&&ADMIN.indexOf((user.email||"").toLowerCase())>=0}
 function isAdminPage(){return new URLSearchParams(location.search).has("admin")}
@@ -525,7 +540,7 @@ function downloadDirectVideo(btn){
  }).then(function(){btn.disabled=false})}
 
 /* like + comment (public) */
-function slugKey(p){return p.docId||String(p.title||"item").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
+function slugKey(p){return p.builtinId||p.docId||String(p.title||"item").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
 function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var remoteLikes={}, remoteComments={}, commentsLoaded={};
@@ -627,7 +642,8 @@ function card(p){
    +'<div class="muted">Connect with Google and confirm you are 18 or older to view this item.</div>'
    +socialHtml(p)+'</div>'}
  var h='<div class="card" id="item-'+esc(slugKey(p))+'"><span class="badge">'+(p.kind==="video"?"🎬 VIDEO":p.kind==="apk"?"📱 APK APP":"📝 POST")+'</span>'
-  +(p.adult?' <span class="badge">🔞 18+</span>':'');
+  +(p.adult?' <span class="badge">🔞 18+</span>':'')
+  +(p.hidden?' <span class="badge" style="background:#7a1f1f;color:#fff">🙈 HIDDEN</span>':'');
  if(p.image&&p.kind!=="video")h+='<img src="'+esc(p.image)+'" alt="">';
  h+='<h3>'+esc(p.title)+(p.version?' <small class="muted">v'+esc(p.version)+'</small>':'')+'</h3>';
  if(p.text)h+='<div class="muted">'+esc(p.text)+'</div>';
@@ -690,6 +706,24 @@ function card(p){
    +'<div class="row" style="margin-top:10px"><button class="btn" type="button" data-esave="'+p.docId+'" style="background:#9be815;color:#12240a">✅ Save changes</button>'
    +'<button class="btn" type="button" data-ecancel="'+p.docId+'">Cancel</button></div>'
    +'<p class="muted" data-emsg="'+p.docId+'"></p></div>'}
+ if(isAdmin()&&p.builtinId){
+  var bid=p.builtinId;
+  h+='<div class="adminbar"><button class="btn" type="button" data-bedit="'+bid+'" style="background:#9be815;color:#12240a">✏️ Edit app</button>'
+   +(p.edited?'<button class="btn" type="button" data-bereset="'+bid+'">↩️ Reset to original</button>':'')
+   +'</div>'
+   +'<div class="editform" id="edit-builtin-'+bid+'">'
+   +'<b>✏️ Edit this built-in app</b>'
+   +'<p class="muted">Changes save online and show to everyone. Reset brings back the original.</p>'
+   +'<label>Title<input data-bef="title" value="'+esc(p.title||"")+'" maxlength="200"></label>'
+   +'<label>Description<textarea data-bef="text" rows="3">'+esc(p.text||"")+'</textarea></label>'
+   +'<label>APK download link<input data-bef="url" value="'+esc(p.url||"")+'"></label>'
+   +'<label>Version<input data-bef="version" value="'+esc(p.version||"")+'"></label>'
+   +'<label>Photo / icon image link (optional)<input data-bef="image" value="'+esc(p.image||"")+'" placeholder="https://..."></label>'
+   +'<label style="font-weight:400"><input data-bef="adult" type="checkbox" style="width:auto"'+(p.adult?" checked":"")+'> 🔞 Mark as 18+</label>'
+   +'<label style="font-weight:400"><input data-bef="hidden" type="checkbox" style="width:auto"'+(p.hidden?" checked":"")+'> 🙈 Hide this app from visitors</label>'
+   +'<div class="row" style="margin-top:10px"><button class="btn" type="button" data-besave="'+bid+'" style="background:#9be815;color:#12240a">✅ Save changes</button>'
+   +'<button class="btn" type="button" data-becancel="'+bid+'">Cancel</button></div>'
+   +'<p class="muted" data-bemsg="'+bid+'"></p></div>'}
  return h+'</div>';
 }
 function previewCard(p){
@@ -725,7 +759,7 @@ function scrollToSharedItem(){
 function render(){
  if(editLock)return; /* admin is editing: do not wipe the form */
  var q=document.getElementById("q").value.toLowerCase();
- var all=items.concat(BUILTIN).filter(function(p){
+ var all=items.concat(effectiveBuiltin()).filter(function(p){
    return (tab==="all"||p.kind===tab)&&(!q||(p.title+" "+(siteLocked()?"":p.text)).toLowerCase().indexOf(q)>=0)});
  if(siteLocked()&&!isAdminPage()){
    /* Public preview: no comments/social/download data is loaded or shown */
@@ -774,6 +808,12 @@ db.collection("posts").where("xhub","==",true).onSnapshot(function(snap){
   .sort(function(a,b){return b.ms-a.ms});
  render();
 },function(e){console.warn(e);feedError=(e&&e.message)||"load failed";render()});
+db.collection("posts").where("kind","==","builtin-override").onSnapshot(function(snap){
+ builtinOverrides={};
+ snap.docs.forEach(function(d){var x=d.data();
+  if(x.builtinId)builtinOverrides[x.builtinId]=x});
+ render();
+},function(e){console.warn("builtin overrides:",e.code||e.message)});
 render();
 /* admin */
 var ab=document.getElementById("adminBox");
@@ -1161,6 +1201,41 @@ document.addEventListener("click",function(e){
   return}
  var pf=e.target.closest("[data-playfile]");
  if(pf){playUploadedVideo(pf);return}
+ var beb=e.target.closest("[data-bedit]");
+ if(beb&&isAdmin()){var bef=document.getElementById("edit-builtin-"+beb.dataset.bedit);
+  if(bef){bef.classList.add("open");editLock=true;
+   bef.scrollIntoView({behavior:"smooth",block:"center"});
+   var bti=bef.querySelector('[data-bef="title"]');if(bti)bti.focus()}return}
+ var bec=e.target.closest("[data-becancel]");
+ if(bec){editLock=false;render();return}
+ var ber=e.target.closest("[data-bereset]");
+ if(ber&&isAdmin()){
+  if(!confirm("Reset this app to the original title, description, link and version?"))return;
+  editLock=false;
+  db.collection("posts").doc("builtin-"+ber.dataset.bereset).delete()
+   .catch(function(err){alert("❌ Reset failed: "+err.message)});
+  return}
+ var bes=e.target.closest("[data-besave]");
+ if(bes&&isAdmin()){
+  var bid2=bes.dataset.besave,bform=document.getElementById("edit-builtin-"+bid2);
+  var bmsg=bform.querySelector('[data-bemsg="'+bid2+'"]');
+  function befv(n){var el=bform.querySelector('[data-bef="'+n+'"]');return el?el.value.trim():""}
+  var btitle=befv("title"),burl=befv("url");
+  if(burl&&!/^https?:\/\//i.test(burl))burl="https://"+burl;
+  if(!btitle){bmsg.textContent="⚠️ Title cannot be empty.";return}
+  if(!burl){bmsg.textContent="⚠️ An APK app needs a download link.";return}
+  bes.disabled=true;bmsg.textContent="⏳ Saving...";
+  db.collection("posts").doc("builtin-"+bid2).set({xhub:false,
+   kind:"builtin-override",builtinId:bid2,title:btitle,text:befv("text"),
+   url:burl,version:befv("version"),image:befv("image"),
+   adult:bform.querySelector('[data-bef="adult"]').checked,
+   hidden:bform.querySelector('[data-bef="hidden"]').checked,
+   authorEmail:user.email,
+   editedAt:firebase.firestore.FieldValue.serverTimestamp()})
+  .then(function(){editLock=false;render()})
+  .catch(function(err){bes.disabled=false;
+   bmsg.textContent="❌ Save failed: "+err.message+" — check internet and tap Save again."});
+  return}
  var eb=e.target.closest("[data-edit]");
  if(eb&&isAdmin()){var ef=document.getElementById("edit-"+eb.dataset.edit);
   if(ef){ef.classList.add("open");editLock=true;
