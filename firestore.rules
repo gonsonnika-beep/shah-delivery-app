@@ -205,6 +205,82 @@ service cloud.firestore {
         && request.resource.data.token.size() <= 200;
     }
 
+
+    // XHubBD Chat profiles: signed-in users see the people list
+    // (name/photo/lastSeen only, no email). Own profile write;
+    // admin can ban/unban (banned flag) and delete profiles.
+    match /xhubUsers/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','photo','lastSeen','isAdminUser','banned'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.photo is string
+        && request.resource.data.photo.size() <= 500
+        && request.resource.data.lastSeen is int
+        && request.resource.data.isAdminUser == isXhubAdmin()
+        && request.resource.data.get('banned', false) == false;
+      allow update: if isXhubAdmin()
+        || (signedIn() && request.auth.uid == uid
+            && onlyChanged(['name','photo','lastSeen','isAdminUser'])
+            && request.resource.data.name is string
+            && request.resource.data.name.size() > 0
+            && request.resource.data.name.size() <= 60
+            && request.resource.data.photo is string
+            && request.resource.data.photo.size() <= 500
+            && request.resource.data.lastSeen is int
+            && request.resource.data.isAdminUser == isXhubAdmin());
+      allow delete: if isXhubAdmin();
+    }
+
+    // XHubBD Chat DMs: only the 2 participants (or admin) can read.
+    match /xhubChats/{chatId} {
+      function isParticipant() {
+        return signedIn() && request.auth.uid in resource.data.participants;
+      }
+      allow read: if isXhubAdmin() || isParticipant();
+      allow create: if signedIn()
+        && request.auth.uid in request.resource.data.participants
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants[0] < request.resource.data.participants[1]
+        && request.resource.data.keys().hasOnly(['participants','names','lastText','lastTs','lastSender','readAt'])
+        && request.resource.data.lastText is string
+        && request.resource.data.lastText.size() <= 120
+        && request.resource.data.lastTs is int;
+      allow update: if isXhubAdmin()
+        || (isParticipant()
+            && onlyChanged(['names','lastText','lastTs','lastSender','readAt'])
+            && request.resource.data.lastText is string
+            && request.resource.data.lastText.size() <= 120
+            && request.resource.data.lastTs is int
+            && (request.resource.data.lastSender == resource.data.lastSender
+                || request.resource.data.lastSender == request.auth.uid));
+      allow delete: if isXhubAdmin();
+
+      match /messages/{messageId} {
+        function parentParticipants() {
+          return get(/databases/$(database)/documents/xhubChats/$(chatId)).data.participants;
+        }
+        allow read: if isXhubAdmin()
+          || (signedIn() && request.auth.uid in parentParticipants());
+        allow create: if signedIn()
+          && request.resource.data.senderUid == request.auth.uid
+          && request.auth.uid in parentParticipants()
+          && get(/databases/$(database)/documents/xhubUsers/$(request.auth.uid)).data.get('banned', false) != true
+          && request.resource.data.keys().hasOnly(['senderUid','senderName','text','ts'])
+          && request.resource.data.senderName is string
+          && request.resource.data.senderName.size() <= 60
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.ts is int;
+        allow update: if isXhubAdmin();
+        allow delete: if isXhubAdmin()
+          || (signedIn() && resource.data.senderUid == request.auth.uid);
+      }
+    }
+
     // Everything else: no access.
     match /{document=**} {
       allow read, write: if false;

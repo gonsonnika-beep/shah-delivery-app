@@ -78,6 +78,19 @@ body.locked #adminBox{display:none!important}
 .cadmin{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .cadmin button{background:#1a2a1c;color:#eef5ee;border:1px solid #2e4a30;border-radius:99px;padding:6px 12px;font-weight:700;cursor:pointer;font-size:13px}
 .cadmin button.cdel{background:#7a1f1f}
+#chatBox{display:none}
+.chatUser{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#0f1c11;border:1px solid #24402a;border-radius:14px;padding:11px 12px;margin:8px 0;color:#eef5ee;cursor:pointer;font:inherit}
+.chatUser img,.chatAvatar{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#1a2a1c;display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 44px}
+.chatUser .grow{flex:1;min-width:0}.chatUser small{color:#9db89d;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#555;margin-right:5px}.dot.on{background:#9be815}
+.unread{background:#9be815;color:#12240a;font-weight:900;border-radius:99px;padding:2px 9px;font-size:12px}
+#chatMsgs{max-height:52vh;overflow-y:auto;padding:6px 2px}
+.msgRow{display:flex;margin:7px 0}.msgRow.me{justify-content:flex-end}
+.bubble{max-width:82%;background:#1a2a1c;border:1px solid #2e4a30;border-radius:16px;padding:9px 12px;word-break:break-word;white-space:pre-wrap}
+.msgRow.me .bubble{background:#9be815;color:#12240a;border-color:#9be815}
+.bubble small{display:block;opacity:.65;margin-top:4px;font-size:11px}
+.bubble button{background:none;border:0;cursor:pointer;font-size:13px;padding:0 0 0 6px}
+#chatSendRow{display:flex;gap:8px}#chatSendRow input{flex:1}
 </style></head><body class="locked">
 <header><div class="logo">XHub<span>BD</span></div>
 <div class="sub">xhubbd.com · Posts · Videos · Apps — by Shah Shakil Ahmed</div>
@@ -133,8 +146,24 @@ body.locked #adminBox{display:none!important}
 <input id="q" type="search" placeholder="🔍 Search posts, videos, apps...">
 <div class="tabs">
 <button data-tab="all" class="on">All</button><button data-tab="post">📝 Posts</button>
-<button data-tab="video">🎬 Videos</button><button data-tab="apk">📱 Apps (APK)</button>
+<button data-tab="video">🎬 Videos</button><button data-tab="apk">📱 Apps (APK)</button><button data-tab="chat">💬 Chat <span id="chatBadge"></span></button>
 </div>
+
+<div class="card" id="chatBox">
+<h3 style="margin-top:0">💬 Chat</h3>
+<p class="muted" id="chatHint">Tap a person to message them. Only Google-connected users appear here.</p>
+<input id="chatSearch" type="search" placeholder="🔍 Search people...">
+<div id="chatUsers"><p class="muted">⏳ Loading people...</p></div>
+<div id="chatAdminAll"></div>
+<div id="chatConv" style="display:none;border-top:1px solid #24402a;margin-top:14px;padding-top:10px">
+<div class="row" style="align-items:center"><button class="btn" id="chatBack" type="button">← People</button>
+<b id="chatWith" style="flex:1"></b>
+<button class="btn del" id="chatDelete" type="button" style="display:none">🗑️ Delete chat</button></div>
+<div id="chatMsgs"></div>
+<p class="muted" id="chatMsg"></p>
+<div id="chatSendRow"><input id="chatInput" placeholder="Write a message..." maxlength="1000">
+<button class="btn" id="chatSend" type="button" style="background:#9be815;color:#12240a">Send ➤</button></div>
+</div></div>
 
 <div class="card" id="adminBox">
 <h3>🔐 Admin — Shah only</h3>
@@ -758,6 +787,15 @@ function scrollToSharedItem(){
  setTimeout(function(){el.scrollIntoView({behavior:"smooth",block:"start"})},150)}
 function render(){
  if(editLock)return; /* admin is editing: do not wipe the form */
+ var cb=document.getElementById("chatBox");
+ if(cb){var inChat=(tab==="chat"&&!!user&&!siteLocked());
+  cb.style.display=inChat?"block":"none";
+  document.getElementById("feed").style.display=inChat?"none":"";
+  document.querySelectorAll(".ad").forEach(function(a){a.style.display=inChat?"none":""});
+  if(tab==="chat"){if(!user||siteLocked()){tab="all";
+    document.querySelectorAll(".tabs button[data-tab]").forEach(function(x){
+     x.classList.toggle("on",x.dataset.tab==="all")})}
+   else return}}
  var q=document.getElementById("q").value.toLowerCase();
  var all=items.concat(effectiveBuiltin()).filter(function(p){
    return (tab==="all"||p.kind===tab)&&(!q||(p.title+" "+(siteLocked()?"":p.text)).toLowerCase().indexOf(q)>=0)});
@@ -793,8 +831,10 @@ function render(){
  scrollToSharedItem();
 }
 document.querySelectorAll(".tabs button[data-tab]").forEach(function(b){b.onclick=function(){
+ if(b.dataset.tab==="chat"&&(!user||siteLocked())){showGate();return}
  document.querySelectorAll(".tabs button[data-tab]").forEach(function(x){x.classList.remove("on")});
- b.classList.add("on");tab=b.dataset.tab;render()}});
+ b.classList.add("on");tab=b.dataset.tab;render();
+ if(tab==="chat")chatRefresh()}});
 document.getElementById("q").oninput=render;
 /* IMPORTANT: query only xhub posts. Listening to the whole posts
    collection also downloads every videochunk doc (hundreds of ~600KB
@@ -819,7 +859,7 @@ render();
 var ab=document.getElementById("adminBox");
 /* Admin only via the ?admin link — no admin option on the public page */
 if(new URLSearchParams(location.search).has("admin"))ab.style.display="block";
-auth.onAuthStateChanged(function(u){user=u;authResolved=true;
+auth.onAuthStateChanged(function(u){user=u;authResolved=true;chatOnAuth(u);
  if(gateWaitTimer){clearTimeout(gateWaitTimer);gateWaitTimer=null}
  document.getElementById("loginBox").style.display=isAdmin()?"none":"block";
  document.getElementById("pubBox").style.display=isAdmin()?"block":"none";
@@ -1494,6 +1534,217 @@ document.getElementById("subCopy").onclick=function(){
  if(navigator.clipboard&&navigator.clipboard.writeText)
    navigator.clipboard.writeText(emails).then(done).catch(function(){prompt("Copy the emails:",emails)});
  else prompt("Copy the emails:",emails);};
+
+/* ===== XHubBD Chat: Google-connected users message each other =====
+   Profiles: xhubUsers/{uid} (name/photo/lastSeen, no email shown).
+   DM: xhubChats/{uidA_uidB} + messages subcollection, realtime.
+   Admin (gonsonnika@gmail.com) sees all chats, can delete any
+   message/chat and ban/unban users. Rules: see firestore.rules
+   (xhubUsers/xhubChats must be published in Firebase Console). */
+var chatUsers=[],chatChats=[],chatAllChats=[],chatOpenId="",chatOpenWith=null,
+ chatUnsubs=[],chatMsgUnsub=null,chatPresenceTimer=null,chatMyBanned=false;
+function chatName(u){return (u&&(u.displayName||(u.email||"").split("@")[0]))||"User"}
+function chatIdFor(a,b){return [a,b].sort().join("_")}
+function chatTime(ts){if(!ts)return"";var d=new Date(ts);
+ return d.toLocaleDateString([],{day:"numeric",month:"short"})+" "+
+  d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
+function chatOnAuth(u){
+ chatUnsubs.forEach(function(f){try{f()}catch(e){}});chatUnsubs=[];
+ if(chatMsgUnsub){try{chatMsgUnsub()}catch(e){}chatMsgUnsub=null}
+ if(chatPresenceTimer){clearInterval(chatPresenceTimer);chatPresenceTimer=null}
+ chatUsers=[];chatChats=[];chatAllChats=[];chatOpenId="";chatOpenWith=null;
+ var badge=document.getElementById("chatBadge");if(badge)badge.textContent="";
+ if(!u)return;
+ var prof={name:chatName(u).slice(0,60),photo:(u.photoURL||"").slice(0,500),
+  lastSeen:Date.now(),isAdminUser:isAdmin()};
+ db.collection("xhubUsers").doc(u.uid).set(prof,{merge:true})
+  .catch(function(e){console.warn("chat profile:",e.code||e.message)});
+ chatPresenceTimer=setInterval(function(){if(user)
+  db.collection("xhubUsers").doc(user.uid)
+   .set({lastSeen:Date.now()},{merge:true}).catch(function(){})},120000);
+ chatUnsubs.push(db.collection("xhubUsers").orderBy("lastSeen","desc").limit(200)
+  .onSnapshot(function(snap){
+   chatUsers=snap.docs.map(function(d){var x=d.data();x.uid=d.id;return x});
+   var me=chatUsers.filter(function(x){return x.uid===u.uid})[0];
+   chatMyBanned=!!(me&&me.banned);
+   chatRenderUsers();chatRenderConvHead()},
+  function(e){chatError(e)}));
+ chatUnsubs.push(db.collection("xhubChats")
+  .where("participants","array-contains",u.uid)
+  .onSnapshot(function(snap){
+   chatChats=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x})
+    .sort(function(a,b){return (b.lastTs||0)-(a.lastTs||0)});
+   chatRenderUsers();chatBadgeUpdate()},
+  function(e){chatError(e)}));
+ if(isAdmin())chatUnsubs.push(db.collection("xhubChats")
+  .orderBy("lastTs","desc").limit(100)
+  .onSnapshot(function(snap){
+   chatAllChats=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});
+   chatRenderAdminAll()},
+  function(e){console.warn("chat admin:",e.code||e.message)}));
+}
+function chatError(e){
+ var el=document.getElementById("chatUsers");if(!el)return;
+ el.innerHTML='<p class="muted">⚠️ Chat could not load ('+esc(e.code||e.message)+
+  '). If this is the first day of chat, the admin must publish the new '+
+  'Firestore rules once in Firebase Console, then refresh.</p>'}
+function chatBadgeUpdate(){
+ if(!user)return;var n=0;
+ chatChats.forEach(function(c){
+  if(c.lastSender&&c.lastSender!==user.uid&&
+     (c.lastTs||0)>(((c.readAt||{})[user.uid])||0))n++});
+ var b=document.getElementById("chatBadge");
+ if(b)b.innerHTML=n?' <span class="unread">'+n+'</span>':""}
+function chatFor(uid){if(!user)return null;var id=chatIdFor(user.uid,uid);
+ return chatChats.filter(function(c){return c.id===id})[0]||null}
+function chatRefresh(){chatRenderUsers();chatRenderAdminAll();chatBadgeUpdate()}
+function chatRenderUsers(){
+ var el=document.getElementById("chatUsers");if(!el||!user)return;
+ var q=(document.getElementById("chatSearch").value||"").toLowerCase();
+ var list=chatUsers.filter(function(x){return x.uid!==user.uid&&
+   (isAdmin()||!x.banned)&&(!q||(x.name||"").toLowerCase().indexOf(q)>=0)});
+ if(!list.length){el.innerHTML='<p class="muted">No other users yet. '+
+  'People appear here after they connect with Google on XHubBD. '+
+  'Share the website link with your friends!</p>';return}
+ el.innerHTML=list.map(function(x){
+  var c=chatFor(x.uid),online=(Date.now()-(x.lastSeen||0))<180000;
+  var unread=c&&c.lastSender&&c.lastSender!==user.uid&&
+   (c.lastTs||0)>(((c.readAt||{})[user.uid])||0);
+  var sub=c&&c.lastText?esc(c.lastText):(online?"🟢 Online now":
+   "Last seen "+chatTime(x.lastSeen));
+  return '<div class="chatUser" data-chatuser="'+esc(x.uid)+'">'+
+   (x.photo?'<img src="'+esc(x.photo)+'" alt="">':'<span class="chatAvatar">👤</span>')+
+   '<span class="grow"><b><span class="dot'+(online?" on":"")+'"></span>'+
+   esc(x.name||"User")+(x.isAdminUser?' <span class="badge">ADMIN</span>':"")+
+   (x.banned?' 🚫 BANNED':"")+'</b><small>'+sub+'</small></span>'+
+   (unread?'<span class="unread">NEW</span>':"")+
+   (isAdmin()?'<button class="btn" type="button" data-chatban="'+esc(x.uid)+
+     '" data-banned="'+(x.banned?"1":"")+'">'+(x.banned?"Unban":"🚫 Ban")+
+     '</button>':"")+'</div>'}).join("")}
+function chatRenderAdminAll(){
+ var el=document.getElementById("chatAdminAll");if(!el)return;
+ if(!isAdmin()){el.innerHTML="";return}
+ el.innerHTML='<h4>🛡️ Admin — all chats ('+chatAllChats.length+')</h4>'+
+  (chatAllChats.length?chatAllChats.map(function(c){
+   var names=Object.keys(c.names||{}).map(function(k){return c.names[k]});
+   return '<div class="chatUser" data-chatchat="'+esc(c.id)+'">'+
+    '<span class="chatAvatar">💬</span><span class="grow"><b>'+
+    esc(names.join(" ↔ ")||c.id)+'</b><small>'+esc(c.lastText||"")+
+    " · "+chatTime(c.lastTs)+'</small></span></div>'}).join("")
+  :'<p class="muted">No chats yet.</p>')}
+function chatOpen(uid){
+ if(!user)return;
+ var other=chatUsers.filter(function(x){return x.uid===uid})[0];
+ if(!other)return;chatOpenWith=other;chatOpenId=chatIdFor(user.uid,uid);
+ chatShowConv();
+ var ref=db.collection("xhubChats").doc(chatOpenId);
+ ref.get().then(function(d){
+  if(!d.exists){var names={};names[user.uid]=chatName(user);
+   names[uid]=other.name||"User";
+   return ref.set({participants:[user.uid,uid].sort(),names:names,
+    lastText:"",lastTs:Date.now(),lastSender:"",readAt:{}})}
+ }).then(function(){chatMarkRead()})
+ .catch(function(e){chatSay("⚠️ "+(e.code||e.message))});
+ chatListenMsgs()}
+function chatOpenExisting(c){
+ if(!user||!c)return;chatOpenId=c.id;
+ var otherUid=(c.participants||[]).filter(function(x){return x!==user.uid})[0];
+ chatOpenWith=chatUsers.filter(function(x){return x.uid===otherUid})[0]||
+  {uid:otherUid||"",name:(c.names||{})[otherUid]||"Chat"};
+ chatShowConv();chatListenMsgs();chatMarkRead()}
+function chatShowConv(){
+ document.getElementById("chatConv").style.display="block";
+ document.getElementById("chatMsgs").innerHTML='<p class="muted">⏳ Loading messages...</p>';
+ chatRenderConvHead();
+ document.getElementById("chatConv").scrollIntoView({behavior:"smooth"})}
+function chatRenderConvHead(){
+ var h=document.getElementById("chatWith");if(!h)return;
+ h.textContent=chatOpenWith?("💬 "+(chatOpenWith.name||"User")):"";
+ document.getElementById("chatDelete").style.display=
+  (isAdmin()&&chatOpenId)?"":"none";
+ var inp=document.getElementById("chatInput"),btn=document.getElementById("chatSend");
+ if(inp){inp.disabled=chatMyBanned;btn.disabled=chatMyBanned;
+  inp.placeholder=chatMyBanned?"🚫 You are banned from chat by the admin":
+   "Write a message..."}}
+function chatListenMsgs(){
+ if(chatMsgUnsub){try{chatMsgUnsub()}catch(e){}}
+ var id=chatOpenId;
+ chatMsgUnsub=db.collection("xhubChats").doc(id).collection("messages")
+  .orderBy("ts","asc").limitToLast(200)
+  .onSnapshot(function(snap){
+   if(chatOpenId!==id)return;
+   var box=document.getElementById("chatMsgs");
+   if(!snap.docs.length){box.innerHTML=
+     '<p class="muted">No messages yet — say hello! 👋</p>';return}
+   box.innerHTML=snap.docs.map(function(d){var m=d.data();
+    var me=user&&m.senderUid===user.uid;
+    return '<div class="msgRow'+(me?" me":"")+'"><div class="bubble">'+
+     (me?"":'<b>'+esc(m.senderName||"User")+'</b><br>')+esc(m.text)+
+     '<small>'+chatTime(m.ts)+
+     ((me||isAdmin())?'<button type="button" data-chatdel="'+esc(d.id)+
+       '" title="Delete message">🗑️</button>':"")+
+     '</small></div></div>'}).join("");
+   box.scrollTop=box.scrollHeight;chatMarkRead()},
+  function(e){chatSay("⚠️ Messages could not load ("+(e.code||e.message)+")")})}
+function chatMarkRead(){
+ if(!user||!chatOpenId)return;
+ var upd={};upd["readAt."+user.uid]=Date.now();
+ db.collection("xhubChats").doc(chatOpenId).update(upd).catch(function(){})}
+function chatSay(t){var el=document.getElementById("chatMsg");
+ if(el)el.textContent=t||""}
+function chatSend(){
+ if(!user||!chatOpenId||chatMyBanned)return;
+ var inp=document.getElementById("chatInput"),text=inp.value.trim();
+ if(!text)return;inp.value="";chatSay("");
+ var ts=Date.now(),chatRef=db.collection("xhubChats").doc(chatOpenId);
+ var batch=db.batch();
+ batch.set(chatRef.collection("messages").doc(),
+  {senderUid:user.uid,senderName:chatName(user).slice(0,60),
+   text:text.slice(0,1000),ts:ts});
+ var upd={lastText:text.slice(0,120),lastTs:ts,lastSender:user.uid};
+ upd["readAt."+user.uid]=ts;
+ batch.update(chatRef,upd);
+ batch.commit().catch(function(e){
+  chatSay("⚠️ Message failed ("+(e.code||e.message)+")");inp.value=text})}
+document.getElementById("chatSend").onclick=chatSend;
+document.getElementById("chatInput").addEventListener("keydown",function(e){
+ if(e.key==="Enter")chatSend()});
+document.getElementById("chatSearch").oninput=chatRenderUsers;
+document.getElementById("chatBack").onclick=function(){
+ chatOpenId="";chatOpenWith=null;
+ if(chatMsgUnsub){try{chatMsgUnsub()}catch(e){}chatMsgUnsub=null}
+ document.getElementById("chatConv").style.display="none";chatRefresh()};
+document.getElementById("chatDelete").onclick=function(){
+ if(!isAdmin()||!chatOpenId)return;
+ if(!confirm("Delete this whole chat for everyone?"))return;
+ var ref=db.collection("xhubChats").doc(chatOpenId);
+ ref.collection("messages").limit(400).get().then(function(snap){
+  var batch=db.batch();
+  snap.docs.forEach(function(d){batch.delete(d.ref)});
+  batch.delete(ref);return batch.commit()})
+ .then(function(){document.getElementById("chatBack").click();
+  chatSay("✅ Chat deleted.")})
+ .catch(function(e){chatSay("⚠️ Delete failed ("+(e.code||e.message)+")")})};
+document.addEventListener("click",function(e){
+ var ban=e.target.closest?e.target.closest("[data-chatban]"):null;
+ if(ban&&isAdmin()){e.stopPropagation();
+  db.collection("xhubUsers").doc(ban.dataset.chatban)
+   .set({banned:ban.dataset.banned!=="1"},{merge:true})
+   .catch(function(err){alert("Ban failed: "+(err.code||err.message))});
+  return}
+ var del=e.target.closest?e.target.closest("[data-chatdel]"):null;
+ if(del&&chatOpenId){
+  if(confirm("Delete this message?"))
+   db.collection("xhubChats").doc(chatOpenId).collection("messages")
+    .doc(del.dataset.chatdel).delete()
+    .catch(function(err){chatSay("⚠️ "+(err.code||err.message))});
+  return}
+ var row=e.target.closest?e.target.closest("[data-chatuser]"):null;
+ if(row){chatOpen(row.dataset.chatuser);return}
+ var crow=e.target.closest?e.target.closest("[data-chatchat]"):null;
+ if(crow){var c=chatAllChats.filter(function(x){
+   return x.id===crow.dataset.chatchat})[0];chatOpenExisting(c)}});
+
 /* welcome gate: Accept connects Google, collects email, then age confirmation */
 function showConnChip(email){
  /* Chip always follows the CURRENT Firebase Auth user, never a stale
