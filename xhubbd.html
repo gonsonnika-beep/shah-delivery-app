@@ -209,7 +209,7 @@ var auth=firebase.auth(), db=firebase.firestore();
    of downloading the whole file first (see xhub-video-sw.js). */
 var xhubSW=null;
 if("serviceWorker" in navigator){
- navigator.serviceWorker.register("xhub-video-sw.js")
+ navigator.serviceWorker.register("xhub-video-sw.js?v=2")
   .then(function(reg){xhubSW=reg;
     if(reg.active&&!navigator.serviceWorker.controller){
       /* first install: claim happens in the worker; ready when controlled */
@@ -637,6 +637,7 @@ function card(p){
      var vattrs=' data-mime="'+esc(p.mime||"video/mp4")+'" data-size="'
        +esc(p.size||0)+'" data-chunks="'+esc(p.chunkCount||0)+'"';
      h+='<div data-vwrap="'+esc(p.fileId)+'"><div class="vstage" data-vstage="'+esc(p.fileId)+'"'
+     +(vst.url?'':' data-vpreload="1"'+vattrs)
      +(poster||vst.url?'':' data-autoposter="'+esc(p.fileId)+'" data-mime="'+esc(p.mime||"video/mp4")
        +'" data-doc="'+esc(p.docId||"")+'"')+'>'
      +(vst.url?'<video controls playsinline preload="auto"'
@@ -754,6 +755,7 @@ function render(){
    if(!sv.paused){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}},
    {once:true})});
  watchAutoPosters();
+ watchVideoPreloads();
  scrollToSharedItem();
 }
 document.querySelectorAll(".tabs button[data-tab]").forEach(function(b){b.onclick=function(){
@@ -1023,6 +1025,59 @@ function blobPlayVideo(fid,mime,chunks,size){
   st.loading=false;
   st.msg="❌ Video could not load: "+err.message+" — check internet and tap Play again.";
   render()})}
+
+/* Instant play: when a video card comes near the screen, quietly warm
+   the streaming worker with the first pieces (and the last piece, where
+   some MP4s keep their index) BEFORE the tap. The worker caches those
+   pieces, so tapping Play starts from cache instead of the network.
+   Limited to a few videos, one at a time, and skipped on data-saver /
+   very slow connections so scrolling the feed does not burn data. */
+var warmedVideos={},warmQueue=[],warming=false,warmCount=0;
+function streamUrlFor(fid,mime,size,chunks){
+ return "xhub-stream/"+fid+"?size="+size+"&chunks="+chunks
+  +"&mime="+encodeURIComponent(mime||"video/mp4")}
+function warmVideo(fid,mime,size,chunks){
+ if(!fid||!size||warmedVideos[fid])return;
+ if(!("serviceWorker" in navigator)||!navigator.serviceWorker.controller)return;
+ var conn=navigator.connection||{};
+ if(conn.saveData||/^(slow-)?2g$/.test(conn.effectiveType||""))return;
+ if(warmCount>=3)return;
+ warmedVideos[fid]=true;warmCount++;
+ warmQueue.push({fid:fid,mime:mime,size:size,chunks:chunks});
+ pumpWarmQueue()}
+function pumpWarmQueue(){
+ if(warming||!warmQueue.length)return;
+ warming=true;
+ var job=warmQueue.shift();
+ var url=streamUrlFor(job.fid,job.mime,job.size,job.chunks);
+ var headEnd=Math.min(job.size,3*450*1024)-1;
+ function grab(range){
+  return fetch(url,{headers:{Range:range}})
+   .then(function(r){return r.arrayBuffer()}).catch(function(){})}
+ grab("bytes=0-"+headEnd).then(function(){
+  /* last piece too: MP4 index (moov) may live at the end of the file */
+  if(job.size>4*450*1024)
+   return grab("bytes="+(job.size-450*1024)+"-"+(job.size-1));
+ }).then(function(){warming=false;pumpWarmQueue()})}
+var preloadObserver=("IntersectionObserver" in window)?new IntersectionObserver(function(entries){
+ entries.forEach(function(en){if(en.isIntersecting){
+  preloadObserver.unobserve(en.target);
+  var d=en.target.dataset;
+  warmVideo(d.vstage,d.mime,Number(d.size||0),Number(d.chunks||0))}})
+},{rootMargin:"900px"}):null;
+function watchVideoPreloads(){
+ document.querySelectorAll("[data-vpreload]").forEach(function(stage){
+  if(preloadObserver)preloadObserver.observe(stage);
+  else{var d=stage.dataset;
+   warmVideo(d.vstage,d.mime,Number(d.size||0),Number(d.chunks||0))}})}
+/* hovering / touching the play button also warms that video */
+document.addEventListener("mouseover",function(e){
+ var b=e.target.closest&&e.target.closest("[data-playfile]");
+ if(b)warmVideo(b.dataset.playfile,b.dataset.mime,
+  Number(b.dataset.size||0),Number(b.dataset.chunks||0))});
+if("serviceWorker" in navigator)
+ navigator.serviceWorker.addEventListener("controllerchange",function(){
+  watchVideoPreloads()});
 function playUploadedVideo(pf){
  var fid=pf.dataset.playfile,mime=pf.dataset.mime||"video/mp4";
  var chunks=Number(pf.dataset.chunks||0),size=Number(pf.dataset.size||0);
@@ -1032,9 +1087,14 @@ function playUploadedVideo(pf){
     piece, so a 146 MB video starts in seconds instead of after a
     ~200 MB download. Needs the worker controlling this page; on the
     very first visit it may not be ready yet — then blob fallback. */
+ if("serviceWorker" in navigator&&size>0&&!navigator.serviceWorker.controller&&!st.swWaited){
+  st.swWaited=true;st.msg="⏳ Starting player...";render();setVideoMsg(fid,st.msg);
+  var went=false;
+  var goStream=function(){if(went)return;went=true;st.msg="";playUploadedVideo(pf)};
+  navigator.serviceWorker.addEventListener("controllerchange",goStream,{once:true});
+  setTimeout(goStream,2500);return}
  if("serviceWorker" in navigator&&navigator.serviceWorker.controller&&size>0){
-  st.url="xhub-stream/"+fid+"?size="+size+"&chunks="+chunks
-   +"&mime="+encodeURIComponent(mime);
+  st.url=streamUrlFor(fid,mime,size,chunks);
   st.msg="▶️ Streaming — video starts in a few seconds...";
   render();setVideoMsg(fid,st.msg);
   var v=document.querySelector('[data-vstage="'+fid+'"] video');

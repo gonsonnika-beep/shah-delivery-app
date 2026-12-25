@@ -77,23 +77,57 @@ function pieceMap(fid, chunks) {
   mapCache[fid] = probe.catch(function (e) { delete mapCache[fid]; throw e; });
   return mapCache[fid];
 }
+/* First pieces also go to Cache Storage, so the NEXT visit (or a
+   preloaded card) starts instantly even after the worker restarts. */
+var CACHE_NAME = "xhub-video-v2", CACHE_FIRST = 16;
+function cacheKey(fid, idx) {
+  return "https://xhubbd.cache/" + fid + "/" + idx;
+}
+function cacheRead(fid, idx) {
+  if (idx >= CACHE_FIRST || !self.caches) return Promise.resolve(null);
+  return caches.open(CACHE_NAME)
+    .then(function (c) { return c.match(cacheKey(fid, idx)); })
+    .then(function (r) { return r ? r.arrayBuffer() : null; })
+    .then(function (b) { return b ? new Uint8Array(b) : null; })
+    .catch(function () { return null; });
+}
+function cacheWrite(fid, idx, bytes) {
+  if (idx >= CACHE_FIRST || !self.caches) return;
+  caches.open(CACHE_NAME).then(function (c) {
+    return c.put(cacheKey(fid, idx), new Response(bytes.slice()));
+  }).catch(function () {});
+}
 function fetchPieces(fid, names, fromIdx, toIdx) {
   var want = [], i;
   for (i = fromIdx; i <= toIdx; i++)
     if (!pieceCache.has(fid + ":" + i)) want.push(i);
-  var got = want.length ? batchGet(want.map(function (idx) {
-    return names[idx];
-  })).then(function (rows) {
-    (rows || []).forEach(function (row) {
-      if (!row.found) return;
-      var f = row.found.fields;
-      var idx = Number(f.idx.integerValue || 0);
-      pieceCache.set(fid + ":" + idx, decodeB64(f.data.stringValue));
+  var fromDisk = Promise.all(want.map(function (idx) {
+    return cacheRead(fid, idx).then(function (bytes) {
+      if (bytes) pieceCache.set(fid + ":" + idx, bytes);
     });
-    /* keep at most ~28 pieces (~13 MB) in memory */
-    while (pieceCache.size > 28)
+  }));
+  var got = fromDisk.then(function () {
+    var missing = want.filter(function (idx) {
+      return !pieceCache.has(fid + ":" + idx);
+    });
+    if (!missing.length) return null;
+    return batchGet(missing.map(function (idx) {
+      return names[idx];
+    })).then(function (rows) {
+      (rows || []).forEach(function (row) {
+        if (!row.found) return;
+        var f = row.found.fields;
+        var idx = Number(f.idx.integerValue || 0);
+        var bytes = decodeB64(f.data.stringValue);
+        pieceCache.set(fid + ":" + idx, bytes);
+        cacheWrite(fid, idx, bytes);
+      });
+    });
+  }).then(function () {
+    /* keep at most ~40 pieces (~18 MB) in memory */
+    while (pieceCache.size > 40)
       pieceCache.delete(pieceCache.keys().next().value);
-  }) : Promise.resolve();
+  });
   return got.then(function () {
     var parts = [];
     for (var j = fromIdx; j <= toIdx; j++) {
@@ -137,9 +171,17 @@ self.addEventListener("fetch", function (event) {
 
   var fromIdx = Math.floor(start / PIECE);
   var toIdx = Math.floor(end / PIECE);
+  var pieceNames = null;
   event.respondWith(pieceMap(fid, chunks).then(function (map) {
+    pieceNames = map.names;
     return fetchPieces(fid, map.names, fromIdx, toIdx);
   }).then(function (parts) {
+    /* progressive: quietly fetch the next pieces while this part
+       plays, so the following range request is already cached */
+    if (pieceNames && toIdx + 1 < pieceNames.length) {
+      event.waitUntil(fetchPieces(fid, pieceNames, toIdx + 1,
+        Math.min(toIdx + 3, pieceNames.length - 1)).catch(function () {}));
+    }
     var total = 0;
     parts.forEach(function (p) { total += p.length; });
     var buf = new Uint8Array(total), off = 0;
