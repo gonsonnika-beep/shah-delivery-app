@@ -206,16 +206,104 @@ function triggerDownload(blob,name){
  a.href=URL.createObjectURL(blob);a.download=name;
  document.body.appendChild(a);a.click();a.remove();
  setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
-function loadChunkBlob(fid,mime){
- return db.collection("posts").where("fileId","==",fid).get().then(function(snap){
-  var chunks=snap.docs.map(function(d){return d.data()})
-   .filter(function(c){return c.kind==="videochunk"})
-   .sort(function(a,b){return a.idx-b.idx});
-  if(!chunks.length)throw new Error("video file not found");
-  var parts=chunks.map(function(c){
-   var bin=atob(c.data),arr=new Uint8Array(bin.length);
-   for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return arr});
-  return new Blob(parts,{type:mime||"video/mp4"})})}
+/* Uploaded-video playback state, keyed by fileId. render() rebuilds the
+   whole feed on every like/comment/post snapshot, so the loading % and
+   the ready blob URL MUST live here, not only in the DOM: otherwise a
+   snapshot during the (slow) chunk download wipes the stage, the finished
+   video is written into a detached node, and Play looks like it does
+   nothing. card() re-renders from this state. */
+var videoState={};
+function chunkTotalFor(size,chunks){
+ if(chunks>0)return chunks;
+ if(size>0)return Math.ceil(size/(450*1024));
+ return 0}
+function decodeChunk(data){
+ var bin=atob(data),arr=new Uint8Array(bin.length);
+ for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return arr}
+function fetchChunkPiece(fid,idx,attempt){
+ return db.collection("posts").doc(fid+"_"+idx).get().then(function(doc){
+  if(!doc.exists)throw new Error("video piece "+(idx+1)+" is missing");
+  var c=doc.data();
+  if(c.kind!=="videochunk"||!c.data)throw new Error("video piece "+(idx+1)+" is damaged");
+  return decodeChunk(c.data);
+ }).catch(function(e){
+  if(attempt>=3)throw e;
+  return new Promise(function(r){setTimeout(r,800*attempt)})
+   .then(function(){return fetchChunkPiece(fid,idx,attempt+1)})})}
+/* Load an uploaded video with visible progress. Pieces have deterministic
+   ids (fileId_idx) and the piece count is known from the post size, so
+   pieces are fetched 6 at a time instead of one giant query that shows
+   no progress for minutes (18 MB = 42 pieces, 146 MB = 334 pieces).
+   The result is cached: Play, Download and poster share one download. */
+function loadChunkBlob(fid,mime,onProgress,total,size){
+ var st=videoState[fid];
+ if(st&&st.blob)return Promise.resolve(st.blob);
+ if(st&&st.promise)return st.promise;
+ var count=chunkTotalFor(size||0,total||0);
+ /* Older uploads (before the streaming fix) stored pieces under random
+    doc ids, not fileId_idx, so per-piece fetching cannot find them.
+    Those are loaded by paging the fileId query 6 docs at a time, which
+    still gives real progress instead of one silent giant download. */
+ function queryLoad(){
+  var chunks=[],fetched=0;
+  function page(cursor){
+   var q=db.collection("posts").where("fileId","==",fid).limit(6);
+   if(cursor)q=q.startAfter(cursor);
+   return q.get().then(function(snap){
+    if(snap.empty)return;
+    snap.docs.forEach(function(d){var c=d.data();
+     if(c.kind==="videochunk")chunks.push(c)});
+    fetched+=snap.docs.length;
+    if(onProgress)onProgress(Math.min(chunks.length,count||chunks.length),
+     count||Math.max(chunks.length,1));
+    if(snap.docs.length<6)return;
+    return page(snap.docs[snap.docs.length-1])})}
+  return page(null).then(function(){
+   chunks.sort(function(a,b){return a.idx-b.idx});
+   if(!chunks.length)throw new Error("video file not found");
+   for(var i=0;i<chunks.length;i++)
+    if(chunks[i].idx!==i)
+     throw new Error("video piece "+(i+1)+" is missing");
+   var blob=new Blob(chunks.map(function(c){return decodeChunk(c.data)}),
+    {type:mime||"video/mp4"});
+   if(size>0&&blob.size!==size)
+    throw new Error("video file is incomplete ("+blob.size+"/"+size+" bytes)");
+   return blob})}
+ var promise;
+ if(count>0){
+  /* probe piece 0: deterministic id = new upload, fetch pieces in
+     parallel; missing = old upload, use the paged query instead */
+  promise=db.collection("posts").doc(fid+"_0").get().then(function(doc0){
+   if(!doc0.exists||doc0.data().kind!=="videochunk")return queryLoad();
+   var parts=new Array(count),done=1,nextIdx=1;
+   parts[0]=decodeChunk(doc0.data().data);
+   if(onProgress)onProgress(done,count);
+   function worker(){
+    if(nextIdx>=count)return Promise.resolve();
+    var idx=nextIdx++;
+    return fetchChunkPiece(fid,idx,1).then(function(part){
+     parts[idx]=part;done++;
+     if(onProgress)onProgress(done,count);
+     return worker()})}
+   var workers=[];
+   for(var w=0;w<Math.min(6,count-1);w++)workers.push(worker());
+   return Promise.all(workers).then(function(){
+    var blob=new Blob(parts,{type:mime||"video/mp4"});
+    if(size>0&&blob.size!==size)
+     throw new Error("video file is incomplete ("+blob.size+"/"+size+" bytes)");
+    return blob});
+  });
+ }else promise=queryLoad();
+ if(!st){st=videoState[fid]={}}
+ st.promise=promise.then(function(blob){
+  st.blob=blob;st.url=URL.createObjectURL(blob);st.promise=null;return blob},
+  function(e){st.promise=null;throw e});
+ return st.promise}
+function setVideoMsg(fid,text){
+ var m=document.querySelector('[data-vmsg="'+fid+'"]');
+ if(m)m.textContent=text;
+ var o=document.querySelector('[data-vload="'+fid+'"]');
+ if(o)o.textContent=text}
 /* Video poster/thumbnail: generated from an actual frame of the video on
    upload and stored on the post (poster). Older uploaded videos without a
    poster get one built in the browser when their card scrolls into view:
@@ -300,8 +388,11 @@ function watchAutoPosters(){
 function downloadChunkVideo(btn){
  var fid=btn.dataset.dlfile,mime=btn.dataset.mime||"video/mp4";
  var vmsg=document.querySelector('[data-vmsg="'+fid+'"]');
- btn.disabled=true;if(vmsg)vmsg.textContent="⏳ Preparing download...";
- loadChunkBlob(fid,mime).then(function(blob){
+ btn.disabled=true;if(vmsg)vmsg.textContent="⏳ Preparing download... 0%";
+ loadChunkBlob(fid,mime,function(done,total){
+  setVideoMsg(fid,"⏳ Preparing download... "
+   +Math.round(done/total*100)+"% ("+done+"/"+total+" pieces)");
+ },Number(btn.dataset.chunks||0),Number(btn.dataset.size||0)).then(function(blob){
   triggerDownload(blob,videoFileName(btn.dataset.title,mime,""));
   if(vmsg)vmsg.textContent="✅ Download started — check your Downloads folder.";
  }).catch(function(err){
@@ -444,18 +535,27 @@ function card(p){
  if(p.text)h+='<div class="muted">'+esc(p.text)+'</div>';
  if(p.kind==="video"){
    if(p.fileId){var poster=p.poster||p.image||cachedPoster(p.fileId);
+     var vst=videoState[p.fileId]||{};
+     var vattrs=' data-mime="'+esc(p.mime||"video/mp4")+'" data-size="'
+       +esc(p.size||0)+'" data-chunks="'+esc(p.chunkCount||0)+'"';
      h+='<div data-vwrap="'+esc(p.fileId)+'"><div class="vstage" data-vstage="'+esc(p.fileId)+'"'
-     +(poster?'':' data-autoposter="'+esc(p.fileId)+'" data-mime="'+esc(p.mime||"video/mp4")
+     +(poster||vst.url?'':' data-autoposter="'+esc(p.fileId)+'" data-mime="'+esc(p.mime||"video/mp4")
        +'" data-doc="'+esc(p.docId||"")+'"')+'>'
-     +(poster?'<img class="vposter" src="'+esc(poster)+'" alt="">'
-       :'<div class="vloading">🎬 Loading video preview...</div>')
-     +'<button class="vplay" data-playfile="'+esc(p.fileId)
-     +'" data-mime="'+esc(p.mime||"video/mp4")+'" type="button" aria-label="Play video"><span>▶</span></button></div>'
-     +'<div class="vbtns"><button class="dl" data-playfile="'+esc(p.fileId)
-     +'" data-mime="'+esc(p.mime||"video/mp4")+'" type="button">▶️ Play video</button>'
-     +'<button class="dl" data-dlfile="'+esc(p.fileId)+'" data-mime="'+esc(p.mime||"video/mp4")
-     +'" data-title="'+esc(p.title||"xhubbd-video")+'" type="button">⬇️ Download video</button></div>'
-     +'<p class="muted" data-vmsg="'+esc(p.fileId)+'"></p></div>'}
+     +(vst.url?'<video controls playsinline preload="auto"'
+        +(poster?' poster="'+esc(poster)+'"':'')+' src="'+vst.url+'"></video>'
+       :(poster?'<img class="vposter" src="'+esc(poster)+'" alt="">'
+         :'<div class="vloading">🎬 Loading video preview...</div>')
+        +(vst.loading?'<div class="vloading" data-vload="'+esc(p.fileId)
+           +'" style="background:rgba(0,0,0,.55)">'+esc(vst.msg||"⏳ Loading video...")+'</div>'
+          :'<button class="vplay" data-playfile="'+esc(p.fileId)+'"'+vattrs
+           +' type="button" aria-label="Play video"><span>▶</span></button>'))
+     +'</div>'
+     +'<div class="vbtns">'
+     +(vst.url||vst.loading?'':'<button class="dl" data-playfile="'+esc(p.fileId)+'"'+vattrs
+        +' type="button">▶️ Play video</button>')
+     +'<button class="dl" data-dlfile="'+esc(p.fileId)+'"'+vattrs
+     +' data-title="'+esc(p.title||"xhubbd-video")+'" type="button">⬇️ Download video</button></div>'
+     +'<p class="muted" data-vmsg="'+esc(p.fileId)+'">'+esc(vst.msg||"")+'</p></div>'}
    else if(p.url){var y=ytId(p.url);
      h+=y?'<div class="vstage" data-ytstage="'+y+'"><img class="vposter" src="https://i.ytimg.com/vi/'+y+'/hqdefault.jpg" alt="">'
         +'<button class="vplay" data-playyt="'+y+'" type="button" aria-label="Play video"><span>▶</span></button></div>'
@@ -736,6 +836,7 @@ document.getElementById("publish").onclick=function(){
    text:document.getElementById("text").value.trim(),
    url:fileId?"":url,fileId:fileId||"",
    mime:vf?(vf.type||"video/mp4"):"",size:vf?vf.size:0,poster:poster||"",
+   chunkCount:(kind==="video"&&vf)?Math.ceil(vf.size/(450*1024)):0,
    version:document.getElementById("version").value.trim(),
    type:"XHubBD",image:photoData,adult:document.getElementById("adult").checked,
    createdAt:firebase.firestore.FieldValue.serverTimestamp(),
@@ -803,16 +904,30 @@ document.addEventListener("click",function(e){
   return}
  var pf=e.target.closest("[data-playfile]");
  if(pf){var fid=pf.dataset.playfile,mime=pf.dataset.mime||"video/mp4";
-  var stage=document.querySelector('[data-vstage="'+fid+'"]');
-  var vmsg=document.querySelector('[data-vmsg="'+fid+'"]');
-  pf.disabled=true;if(vmsg)vmsg.textContent="⏳ Loading video...";
-  loadChunkBlob(fid,mime).then(function(blob){
-   /* only the stage is replaced — the Download button below stays */
-   stage.innerHTML='<video controls autoplay playsinline src="'+URL.createObjectURL(blob)+'"></video>';
-   document.querySelectorAll('[data-playfile="'+fid+'"]').forEach(function(b){
-     if(b.classList.contains("dl"))b.style.display="none"});if(vmsg)vmsg.textContent="";
-  }).catch(function(err){pf.disabled=false;
-   if(vmsg)vmsg.textContent="❌ Video could not load: "+err.message+" — check internet and tap Play again."});
+  var st=videoState[fid]||(videoState[fid]={});
+  if(st.loading)return;
+  st.loading=true;st.msg="⏳ Loading video... 0% — big videos take time, keep this page open.";
+  render();setVideoMsg(fid,st.msg);
+  loadChunkBlob(fid,mime,function(done,total){
+   st.msg="⏳ Loading video... "+Math.round(done/total*100)
+    +"% ("+done+"/"+total+" pieces) — keep this page open.";
+   setVideoMsg(fid,st.msg);
+  },Number(pf.dataset.chunks||0),Number(pf.dataset.size||0)).then(function(){
+   st.loading=false;st.msg="";render();
+   /* The download took a while, so the original tap no longer counts
+      as a user gesture and autoplay-with-sound is often blocked on
+      phones: ask play() explicitly and, if the browser refuses, tell
+      Shah to tap the video (controls are there) instead of a black box. */
+   var v=document.querySelector('[data-vstage="'+fid+'"] video');
+   if(!v)return;
+   var pr=v.play();
+   if(pr&&pr.catch)pr.catch(function(){
+    st.msg="▶️ Video ready — tap the video to play.";
+    setVideoMsg(fid,st.msg)});
+  }).catch(function(err){
+   st.loading=false;
+   st.msg="❌ Video could not load: "+err.message+" — check internet and tap Play again.";
+   render()});
   return}
  var eb=e.target.closest("[data-edit]");
  if(eb&&isAdmin()){var ef=document.getElementById("edit-"+eb.dataset.edit);
