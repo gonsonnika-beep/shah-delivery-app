@@ -284,7 +284,15 @@ body.adult-warning-open{overflow:hidden}
 <label class="muted" style="display:block;margin:8px 0">🎬 OR upload a video file directly (max 2 GB): <input id="videoFile" type="file" accept="video/*"></label>
 <div id="videoPreview"></div>
 <p class="muted">For a video: choose a video file above OR paste a YouTube/MP4 link. One of the two is required — publishing a video with neither is blocked.</p>
-<p class="muted" style="border:1px solid #6b5a1e;background:#241f0d;border-radius:12px;padding:10px">⚠️ <b>Free quota warning:</b> the 2 GB limit is set here, but this free backend has only about <b>1 GB total storage</b> for the whole site (plus daily read/write limits), and stored video takes about 1.3× its file size. So a very big video — especially near 2 GB — will likely fail part-way or fill the quota for everyone, and playing/downloading it uses a lot of quota and phone memory. For big videos, YouTube link is the safe free way. Keep direct uploads small when you can.</p>
+<p class="muted" style="border:1px solid #6b5a1e;background:#241f0d;border-radius:12px;padding:10px">⚠️ <b>Free quota warning:</b> the 2 GB limit is set here, but this free backend has only about <b>1 GB total storage</b> for the whole site (plus daily read/write limits), and stored video takes about 1.3× its file size. So a very big video — especially near 2 GB — will likely fail part-way or fill the quota for everyone, and playing/downloading it uses a lot of quota and phone memory. For big videos, save GitHub storage below (free, up to 2 GB per video) or use a YouTube link.</p>
+<div style="border:1px solid #2c5b34;border-radius:12px;padding:10px;margin:8px 0">
+<b>💾 Big free storage (GitHub)</b>
+<p class="muted" id="storageMeter">Storage: checking...</p>
+<p class="muted">Save a GitHub fine-grained token once (only this repo, Contents: Read and write). It stays on this device only — never in page code. Then new direct videos (up to 2 GB each) upload to GitHub Releases instead of the 1 GB site backend, and old videos can be moved there to free space. Create token: github.com → Settings → Developer settings → Fine-grained tokens.</p>
+<input id="ghToken" type="password" autocomplete="off" placeholder="GitHub token (github_pat_...)">
+<div class="row"><button class="btn" id="ghSave" type="button" style="background:#9be815;color:#12240a">💾 Save GitHub storage</button>
+<button class="btn" id="ghMigrate" type="button">🚚 Move old videos to GitHub (free space)</button></div>
+<p class="muted" id="ghMsg"></p></div>
 <input id="version" placeholder="Version (for APK, e.g. 1.0)">
 <label class="muted">Photo (optional): <input id="photo" type="file" accept="image/*"></label>
 <label class="muted" style="display:block;margin:8px 0"><input id="adult" type="checkbox" style="width:auto"> 🔞 Mark as 18+ (only shown after age confirmation)</label>
@@ -1204,6 +1212,110 @@ function uploadVideoFile(file,msg){
   if(wakeLock)wakeLock.release().catch(function(){});
   e.resumePct=total?Math.round(done/total*100):0;
   throw e})}
+
+/* Big free storage: GitHub Releases assets (public repo, up to 2 GiB per
+   file, no Firestore quota). Token is admin-device only. */
+var GH_REPO="gonsonnika-beep/shah-delivery-app",GH_TAG="xhubbd-media";
+function ghToken(){try{return localStorage.getItem("xhub_gh_token")||""}catch(e){return""}}
+function ghHeaders(){return{Authorization:"Bearer "+ghToken(),
+ Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}}
+function ghRelease(){
+ return fetch("https://api.github.com/repos/"+GH_REPO+"/releases/tags/"+GH_TAG,
+  {headers:ghHeaders()}).then(function(r){
+  if(r.ok)return r.json();
+  if(r.status!==404)throw new Error("GitHub check failed ("+r.status+") — token ঠিক আছে কিনা দেখো");
+  return fetch("https://api.github.com/repos/"+GH_REPO+"/releases",
+   {method:"POST",headers:Object.assign({"Content-Type":"application/json"},ghHeaders()),
+    body:JSON.stringify({tag_name:GH_TAG,name:"XHubBD Media",
+     body:"Video files for XHubBD website."})}).then(function(r2){
+    if(!r2.ok)throw new Error("GitHub release create failed ("+r2.status+")");
+    return r2.json()})})}
+function uploadToGitHub(file,msg){
+ if(!ghToken())return Promise.reject(new Error("GitHub token saved নেই"));
+ return ghRelease().then(function(rel){
+  var safe=file.name.replace(/[^\w.\-]+/g,"-").slice(-80)||"video.mp4";
+  var name="xhub-"+Date.now().toString(36)+"-"+safe;
+  return new Promise(function(resolve,reject){
+   var x=new XMLHttpRequest();
+   x.open("POST","https://uploads.github.com/repos/"+GH_REPO+"/releases/"
+    +rel.id+"/assets?name="+encodeURIComponent(name));
+   x.setRequestHeader("Authorization","Bearer "+ghToken());
+   x.setRequestHeader("Accept","application/vnd.github+json");
+   x.setRequestHeader("Content-Type",file.type||"application/octet-stream");
+   x.upload.onprogress=function(e){if(e.lengthComputable&&msg)
+    msg.textContent="⏳ Uploading to GitHub free storage... "
+     +Math.round(e.loaded/e.total*100)+"% ("
+     +(e.loaded/1048576).toFixed(1)+"/"+(e.total/1048576).toFixed(1)
+     +" MB) — do not close this page."};
+   x.onload=function(){
+    var d=null;try{d=JSON.parse(x.responseText)}catch(e){}
+    if(x.status>=200&&x.status<300&&d&&d.browser_download_url){
+     if(d.size&&file.size&&d.size!==file.size)
+      return reject(new Error("GitHub upload size mismatch"));
+     resolve(d.browser_download_url)}
+    else reject(new Error("GitHub upload failed ("+x.status+") "
+     +((d&&d.message)||"")))};
+   x.onerror=function(){reject(new Error("GitHub upload network error"))};
+   x.send(file)})})}
+function updateStorageMeter(){
+ var el=document.getElementById("storageMeter");if(!el)return;
+ var fs=0,gh=0,n=0;
+ items.forEach(function(p){if(p.kind!=="video")return;
+  if(p.fileId){fs+=Number(p.size||0)*1.33;n++}
+  else if(/github\.com\/.*\/releases\/download\//.test(p.url||""))gh+=Number(p.size||0)});
+ el.innerHTML="📊 Site backend video storage: <b>"+(fs/1048576).toFixed(0)
+  +" MB / ~1024 MB ("+Math.min(100,Math.round(fs/1073741824*100))
+  +"%)</b> in "+n+" old video(s) · GitHub free storage: <b>"
+  +(gh/1048576).toFixed(0)+" MB</b> (does not use site quota)"
+  +(ghToken()?" · ✅ GitHub storage ON":" · GitHub storage not saved yet")}
+setInterval(updateStorageMeter,4000);
+document.getElementById("ghSave").onclick=function(){
+ var t=document.getElementById("ghToken").value.trim();
+ var m=document.getElementById("ghMsg");
+ if(t){try{localStorage.setItem("xhub_gh_token",t)}catch(e){}}
+ if(!ghToken()){m.textContent="⚠️ Token paste করো আগে।";return}
+ m.textContent="⏳ GitHub check হচ্ছে...";
+ ghRelease().then(function(){
+  document.getElementById("ghToken").value="";
+  m.textContent="✅ GitHub free storage ON — new direct videos now go to GitHub (up to 2 GB each), site storage বাঁচবে।";
+  updateStorageMeter()}).catch(function(e){
+  m.textContent="❌ "+e.message})};
+document.getElementById("ghMigrate").onclick=function(){
+ var m=document.getElementById("ghMsg");
+ if(!isAdmin())return;
+ if(!ghToken()){m.textContent="⚠️ আগে GitHub token Save করো।";return}
+ var olds=items.filter(function(p){return p.kind==="video"&&p.fileId&&p.docId});
+ if(!olds.length){m.textContent="✅ Old video নেই — সব already GitHub/link-এ।";return}
+ if(!confirm(olds.length+"টা old video GitHub-এ move করব? Site storage free হবে। Page বন্ধ কোরো না।"))return;
+ var btn=this;btn.disabled=true;var i=0,freed=0;
+ function step(){
+  if(i>=olds.length){btn.disabled=false;
+   m.textContent="✅ Move শেষ — প্রায় "+(freed/1048576).toFixed(0)
+    +" MB site storage free হইছে।";updateStorageMeter();return}
+  var p=olds[i++];
+  m.textContent="🚚 Moving ("+i+"/"+olds.length+") "+(p.title||"video")+" — downloading pieces...";
+  loadChunkBlob(p.fileId,p.mime||"video/mp4",function(d,t){
+   m.textContent="🚚 Moving ("+i+"/"+olds.length+") "+(p.title||"video")
+    +" — pieces "+d+"/"+t},p.chunkCount||0,p.size||0)
+  .then(function(blob){
+   var f=new File([blob],videoFileName(p.title,p.mime,""),
+    {type:p.mime||"video/mp4"});
+   return uploadToGitHub(f,m)})
+  .then(function(url){
+   return db.collection("posts").doc(p.docId).update(
+    {url:url,fileId:"",chunkCount:0,storage:"github"})
+    .then(function(){
+     freed+=Number(p.size||0)*1.33;
+     /* chunks deleted only AFTER post points at verified GitHub file */
+     return db.collection("posts").where("fileId","==",p.fileId).get()
+      .then(function(snap){var dels=[];
+       snap.forEach(function(c){if(c.data().kind==="videochunk")
+        dels.push(c.ref.delete())});
+       return Promise.all(dels)})})})
+  .then(step,function(e){btn.disabled=false;
+   m.textContent="❌ Move stopped at "+(p.title||"video")+": "+e.message
+    +" — original video safe আছে, আবার try করো।"})}
+ step()};
 document.getElementById("publish").onclick=function(){
  if(!isAdmin())return;
  var msg=document.getElementById("pubMsg");
@@ -1220,7 +1332,7 @@ document.getElementById("publish").onclick=function(){
  if(kind==="video"&&vf){
   if(vf.size>2*1024*1024*1024){msg.textContent="⚠️ Video is too big ("
     +(vf.size/1073741824).toFixed(2)+" GB). Max 2 GB here — upload bigger videos to YouTube and paste the link.";return}
-  if(vf.size>100*1024*1024&&!confirm("⚠️ This video is "+Math.round(vf.size/1048576)
+  if(vf.size>100*1024*1024&&!ghToken()&&!confirm("⚠️ This video is "+Math.round(vf.size/1048576)
     +" MB.\n\nFree quota warning: this site's free backend has only about 1 GB total storage, and stored video takes about 1.3x its file size. A very big upload may fail part-way or fill the quota for everyone. YouTube link is safer for big videos.\n\nUpload this file anyway?")){
    msg.textContent="Upload cancelled — paste a YouTube link for this big video, or choose a smaller file.";return}
   msg.textContent="⏳ Uploading video... 0% — do not close this page."}
@@ -1234,15 +1346,19 @@ document.getElementById("publish").onclick=function(){
         ?videoPosterPromise:makePosterForFile(vf)))
   :Promise.resolve("");
  var prep=posterPrep.then(function(poster){
+  if(kind==="video"&&vf&&ghToken())
+   return uploadToGitHub(vf,msg).then(function(ghUrl){
+    return["",poster,ghUrl]});
   var up=(kind==="video"&&vf)?uploadVideoFile(vf,msg):Promise.resolve("");
-  return up.then(function(fileId){return[fileId,poster]})});
+  return up.then(function(fileId){return[fileId,poster,""]})});
  prep.then(function(res){
-  var fileId=res[0],poster=res[1];
+  var fileId=res[0],poster=res[1],ghUrl=res[2]||"";
   return db.collection("posts").add({xhub:true,kind:kind,title:t,
    text:document.getElementById("text").value.trim(),
-   url:fileId?"":url,fileId:fileId||"",
+   url:ghUrl||(fileId?"":url),fileId:fileId||"",
+   storage:ghUrl?"github":(fileId?"site":"link"),
    mime:vf?(vf.type||"video/mp4"):"",size:vf?vf.size:0,poster:poster||"",
-   chunkCount:(kind==="video"&&vf)?Math.ceil(vf.size/(450*1024)):0,
+   chunkCount:(kind==="video"&&vf&&!ghUrl)?Math.ceil(vf.size/(450*1024)):0,
    version:document.getElementById("version").value.trim(),
    type:"XHubBD",image:photoData,adult:document.getElementById("adult").checked,
    createdAt:firebase.firestore.FieldValue.serverTimestamp(),
