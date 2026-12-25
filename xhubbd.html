@@ -49,8 +49,8 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 <button class="btn gbtn" id="gateSubscribe" type="button" style="background:#9be815;color:#12240a">✅ Subscribe</button>
 <p class="muted" id="gateMsg"></p>
 <div class="row" style="justify-content:center">
-<button class="btn" id="gateAccept" type="button" style="background:#9be815;color:#12240a;flex:1">✅ Accept</button>
-<button class="btn" id="gateReject" type="button" style="flex:1">❌ Reject</button>
+<button class="btn" id="gateAccept" type="button" style="background:#9be815;color:#12240a;flex:1">✅ Accept &amp; Connect</button>
+<button class="btn" id="gateReject" type="button" style="flex:1">❌ Reject &amp; Continue</button>
 </div>
 </div></div>
 <div class="wrap">
@@ -413,7 +413,8 @@ function closeGate(done){
  if(!isAdminPage&&!subscribed&&!seen)
    document.getElementById("gate").classList.add("open");
  document.getElementById("gateAccept").onclick=function(){googleConnect()};
- document.getElementById("gateReject").onclick=function(){googleConnect()};
+ /* Reject only closes the popup — no Google connect, no subscribe. */
+ document.getElementById("gateReject").onclick=function(){closeGate(false)};
  document.getElementById("gateSubscribe").onclick=function(){
   subscribeWith(document.getElementById("gateEmail").value.trim().toLowerCase(),
    document.getElementById("gateMsg"))};
