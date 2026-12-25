@@ -91,10 +91,56 @@ body.locked #adminBox{display:none!important}
 .bubble small{display:block;opacity:.65;margin-top:4px;font-size:11px}
 .bubble button{background:none;border:0;cursor:pointer;font-size:13px;padding:0 0 0 6px}
 #chatSendRow{display:flex;gap:8px}#chatSendRow input{flex:1}
+/* Creator-profile redesign (original XHubBD design) */
+body{background:#0a0a0f;color:#f4f4f8}
+.topnav{position:sticky;top:0;z-index:40;background:rgba(10,10,15,.92);backdrop-filter:blur(14px);border-bottom:1px solid #23232e}
+.topnavIn{max-width:760px;margin:auto;padding:12px 18px;display:flex;align-items:center;gap:12px}
+.topnav .logo{font-size:24px;flex:1}.topnav .logo span{color:#9be815}
+.navConnect{background:#9be815;color:#12240a;border:0;border-radius:99px;padding:9px 16px;font-weight:900;cursor:pointer}
+header{padding:0;max-width:760px}
+.cover{height:190px;background:radial-gradient(circle at 18% 20%,rgba(155,232,21,.55),transparent 34%),radial-gradient(circle at 85% 15%,rgba(139,92,246,.65),transparent 38%),linear-gradient(120deg,#14240f,#1b1030 58%,#071a1c);position:relative;overflow:hidden}
+.cover:after{content:"XHubBD";position:absolute;right:18px;bottom:12px;font-size:44px;font-weight:900;color:rgba(255,255,255,.13);letter-spacing:-2px}
+.profile{padding:0 20px 6px;position:relative}
+.avatar{width:104px;height:104px;border-radius:50%;margin-top:-52px;border:5px solid #0a0a0f;background:linear-gradient(135deg,#9be815,#22c55e 45%,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;color:#fff;box-shadow:0 12px 34px rgba(0,0,0,.5);position:relative;z-index:2}
+.profileRow{display:flex;align-items:flex-start;gap:14px}
+.profileMain{flex:1;min-width:0;padding-top:12px}
+.profile h1{font-size:27px;margin:0;line-height:1.15}.verified{color:#38bdf8;font-size:21px}
+.handle{color:#9b9bab;margin-top:3px}
+.followBtn{margin-top:14px;background:#9be815;color:#12240a;border:0;border-radius:99px;padding:11px 20px;font-weight:900;cursor:pointer;white-space:nowrap}
+.bio{color:#d6d6e2;line-height:1.6;margin:12px 0 4px}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0 4px;color:#9b9bab}.stats b{color:#fff}
+.wrap{max-width:760px;padding:8px 16px 70px}
+#q{border-radius:99px;background:#15151e;border-color:#2a2a38;padding:13px 18px}
+.tabs{position:sticky;top:53px;z-index:35;background:rgba(10,10,15,.94);backdrop-filter:blur(14px);margin:10px -16px 4px;padding:0 10px;border-bottom:1px solid #23232e;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{background:none;border:0;border-radius:0;padding:15px 14px;color:#9b9bab;white-space:nowrap;border-bottom:3px solid transparent}
+.tabs button.on{background:none;color:#fff;border-color:#9be815}
+.card{background:#14141d;border-color:#262635;border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.22)}
+.card img,.previewThumb,.previewIcon,.vstage,video,iframe{border-radius:16px}
+.badge{background:#23232f;color:#c9f79a;border:1px solid #33402a}
+.social button,.cadmin button{background:#1c1c28;border-color:#2e2e3e}
+.social{border-color:#262635}.comment{background:#101018;border-color:#262635}
+input,textarea,select{background:#101018;border-color:#2e2e3e}
+.ad{border-color:#2e2e3e;color:#8b8b9d;background:#101018}
+#previewBanner{background:#171724;border-color:#3b3b52;border-radius:18px}
+#connChip{background:#171724;border-color:#2e2e3e}
+.gateCard{background:#14141d;border-color:#2e2e3e}
+.chatUser{background:#101018;border-color:#262635}
+body:not(.locked) .navConnect{display:none}
+@media(max-width:560px){.cover{height:150px}.avatar{width:88px;height:88px;font-size:38px;margin-top:-44px}.profile h1{font-size:23px}.followBtn{padding:10px 14px}.stats{gap:14px;font-size:14px}}
 </style></head><body class="locked">
-<header><div class="logo">XHub<span>BD</span></div>
-<div class="sub">xhubbd.com · Posts · Videos · Apps — by Shah Shakil Ahmed</div>
-<p class="intro">Welcome to <b>XHubBD</b> — preview the latest posts, videos and free Android apps (Ciphra VPN, Shah Editor, Shah Bangla Translator and more) by Shah Shakil Ahmed. Connect with Google to watch videos, download apps, like and comment.</p></header>
+<nav class="topnav"><div class="topnavIn"><div class="logo">XHub<span>BD</span></div>
+<button class="navConnect" type="button" data-gateopen="1">Connect</button></div></nav>
+<header>
+<div class="cover" aria-hidden="true"></div>
+<div class="profile">
+<div class="profileRow"><div class="avatar" aria-hidden="true">S</div>
+<div class="profileMain"><h1>Shah Shakil Ahmed <span class="verified" title="Official XHubBD profile">✔</span></h1>
+<div class="handle">@xhubbd · xhubbd.com</div></div>
+<button class="followBtn" type="button" data-gateopen="1">Follow</button></div>
+<p class="bio">Welcome to <b>XHubBD</b> — my posts, videos and free Android apps (Ciphra VPN, Shah Editor, Shah Bangla Translator and more). Connect with Google to watch, download, like, comment and chat.</p>
+<div class="stats"><span><b>Posts</b> &amp; videos</span><span><b>7</b> free apps</span><span><b>Chat</b> with members</span></div>
+</div></header>
 <div id="gateWait">⏳ Loading XHubBD...</div>
 <div id="gate" role="dialog" aria-modal="true">
 <div class="gateCard">
@@ -1821,7 +1867,10 @@ function afterEmailCollected(email){
  document.addEventListener("click",function(e){
    var b=e.target.closest?e.target.closest("[data-gateopen]"):null;
    if(!b)return;
-   if(lsGet("xhub_google_connected_email","")&&!lsGet("xhub_age_confirmed",""))showAgeStep();
+   if(lsGet("xhub_google_connected_email","")&&lsGet("xhub_age_confirmed","")){
+     b.textContent="✓ Following";
+     document.querySelector(".tabs").scrollIntoView({behavior:"smooth"})}
+   else if(lsGet("xhub_google_connected_email",""))showAgeStep();
    else showGate()});
  document.getElementById("ageYes").onclick=function(){
    lsSet("xhub_age_confirmed","yes");closeGate(true);render()};
