@@ -442,7 +442,9 @@ function render(){
  all.forEach(function(p){loadRemoteComments(slugKey(p))});
  document.getElementById("feed").innerHTML=all.length?all.map(function(p,i){
    return card(p)+((i+1)%3===0&&i<all.length-1?'<div class="ad" data-ad-slot="feed">📢 Advertisement — Ad ON</div>':"")}).join("")
-  :'<div class="card muted">Nothing here yet. New posts from the admin will appear here.</div>';
+  :(typeof feedError!=="undefined"&&feedError?'<div class="card muted">⚠️ Could not load posts ('+esc(feedError)+'). Check internet and refresh.</div>'
+   :typeof feedLoaded!=="undefined"&&!feedLoaded&&tab!=="apk"?'<div class="card muted">⏳ Loading videos...</div>'
+   :'<div class="card muted">Nothing here yet. New posts from the admin will appear here.</div>');
  watchAutoPosters();
  scrollToSharedItem();
 }
@@ -450,13 +452,18 @@ document.querySelectorAll(".tabs button[data-tab]").forEach(function(b){b.onclic
  document.querySelectorAll(".tabs button[data-tab]").forEach(function(x){x.classList.remove("on")});
  b.classList.add("on");tab=b.dataset.tab;render()}});
 document.getElementById("q").oninput=render;
-db.collection("posts").onSnapshot(function(snap){
+/* IMPORTANT: query only xhub posts. Listening to the whole posts
+   collection also downloads every videochunk doc (hundreds of ~600KB
+   base64 pieces), so the feed never arrives and shows "Nothing here". */
+var feedLoaded=false,feedError="";
+db.collection("posts").where("xhub","==",true).onSnapshot(function(snap){
+ feedLoaded=true;feedError="";
  items=snap.docs.map(function(d){var x=d.data();x.docId=d.id;
    x.ms=x.createdAt&&x.createdAt.toMillis?x.createdAt.toMillis():0;return x})
-  .filter(function(x){return x.xhub===true})
+  .filter(function(x){return x.kind!=="videochunk"})
   .sort(function(a,b){return b.ms-a.ms});
  render();
-},function(e){console.warn(e);render()});
+},function(e){console.warn(e);feedError=(e&&e.message)||"load failed";render()});
 render();
 /* admin */
 var ab=document.getElementById("adminBox");
