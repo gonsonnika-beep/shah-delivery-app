@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XHubBD — Posts, Videos & Apps</title>
+<meta name="description" content="XHubBD by Shah — posts, videos and free Android apps (APK downloads).">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b120c;color:#eef5ee}
+header{padding:28px 18px 10px;max-width:900px;margin:auto}
+.logo{font-size:42px;font-weight:900;letter-spacing:-1px}.logo span{color:#9be815}
+.sub{color:#9db89d;margin-top:4px}
+.wrap{max-width:900px;margin:auto;padding:14px 18px 60px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs button,.btn{background:#1a2a1c;color:#eef5ee;border:1px solid #2e4a30;border-radius:99px;padding:10px 18px;font-weight:700;cursor:pointer;font-size:15px}
+.tabs button.on{background:#9be815;color:#12240a;border-color:#9be815}
+input,textarea,select{width:100%;padding:13px;border-radius:12px;border:1px solid #2e4a30;background:#122014;color:#fff;font-size:16px;margin:6px 0}
+.card{background:#132015;border:1px solid #24402a;border-radius:18px;padding:16px;margin:14px 0}
+.card img{width:100%;border-radius:12px;max-height:420px;object-fit:cover}
+.card h3{margin:8px 0 4px;font-size:20px}.muted{color:#9db89d;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.badge{display:inline-block;background:#9be815;color:#12240a;font-weight:900;border-radius:99px;padding:3px 11px;font-size:12px}
+.dl{display:inline-block;background:#9be815;color:#12240a;font-weight:900;text-decoration:none;border-radius:12px;padding:13px 20px;margin-top:10px}
+video,iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
+.ad{border:1px dashed #3a5a3e;border-radius:14px;padding:18px;text-align:center;color:#7d9a7d;margin:18px 0}
+#adminBox{display:none}.row{display:flex;gap:8px;flex-wrap:wrap}.del{background:#7a1f1f!important}
+footer{text-align:center;color:#7d9a7d;padding:24px}
+</style></head><body>
+<header><div class="logo">XHub<span>BD</span></div>
+<div class="sub">xhubbd.com · Posts · Videos · Apps — by Shah Shakil Ahmed</div></header>
+<div class="wrap">
+<input id="q" type="search" placeholder="🔍 Search posts, videos, apps...">
+<div class="tabs">
+<button data-tab="all" class="on">All</button><button data-tab="post">📝 Posts</button>
+<button data-tab="video">🎬 Videos</button><button data-tab="apk">📱 Apps (APK)</button>
+<button id="adminBtn" style="margin-left:auto">🔐 Admin</button></div>
+
+<div class="card" id="adminBox">
+<h3>🔐 Admin — sudhu Shah</h3>
+<div id="loginBox">
+<input id="email" type="email" placeholder="Admin email" autocomplete="username">
+<input id="pass" type="password" placeholder="Password" autocomplete="current-password">
+<button class="btn" id="login">Login</button> <span class="muted" id="loginMsg"></span></div>
+<div id="pubBox" style="display:none">
+<p class="muted" id="who"></p>
+<select id="kind"><option value="post">📝 Post</option><option value="video">🎬 Video (YouTube / MP4 link)</option><option value="apk">📱 APK App (download link)</option></select>
+<input id="title" placeholder="Title">
+<textarea id="text" rows="3" placeholder="Description / lekha"></textarea>
+<input id="url" placeholder="Video ba APK download link (post hole khali rakho)">
+<input id="version" placeholder="Version (APK hole, jemon 1.0)">
+<label class="muted">Photo (optional): <input id="photo" type="file" accept="image/*"></label>
+<div class="row"><button class="btn" id="publish" style="background:#9be815;color:#12240a">✅ Publish — sobai dekhbe</button>
+<button class="btn" id="logout">Logout</button></div>
+<p class="muted" id="pubMsg"></p>
+<p class="muted">Boro video/APK file: age GitHub/YouTube-e upload kore link-ta ekhane paste koro. Photo direct upload hobe.</p>
+</div></div>
+
+<div class="ad">Advertisement<br><small>Ad slot — AdSense approval hole ekhane real ad cholbe</small></div>
+<div id="feed"><p class="muted">Loading...</p></div>
+<div class="ad">Advertisement</div>
+</div>
+<footer>XHubBD © Shah Shakil Ahmed · Public page — sobai dekhte parbe, edit sudhu Admin</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey: "AIzaSyCQyIfYR_n680C9Ns4uhmiqWMw9qDVFNz8",
+    authDomain: "shah-delivery-app.firebaseapp.com",
+    projectId: "shah-delivery-app",
+    storageBucket: "shah-delivery-app.firebasestorage.app",
+    messagingSenderId: "787868321415",
+    appId: "1:787868321415:web:7f02f2003ebae3e3eb9a22"});
+var auth=firebase.auth(), db=firebase.firestore();
+var ADMIN=["arafi3366@gmail.com","gonsonnika@gmail.com"];
+var RAW="https://github.com/gonsonnika-beep/shah-delivery-app/raw/refs/heads/main/";
+var BUILTIN=[
+ {kind:"apk",title:"Ciphra VPN",version:"9.0",text:"Free VPN app — ek tap-e connect.",url:RAW+"ciphra-vpn.apk"},
+ {kind:"apk",title:"Shah Editor",version:"11.0",text:"CapCut-style video editor — trim, text, music, templates, AI tools.",url:RAW+"shah-editor.apk"},
+ {kind:"apk",title:"Shah Bangla Translator",version:"11.0",text:"Jekono language-er video upload korlei Bangla voice video.",url:RAW+"shah-bangla-translator.apk"},
+ {kind:"apk",title:"Shah Customer",version:"9.0",text:"Shah Delivery — customer app, order korun.",url:RAW+"shah-customer.apk"},
+ {kind:"apk",title:"Shah Rider",version:"5.0",text:"Shah Delivery — rider app.",url:RAW+"shah-rider.apk"},
+ {kind:"apk",title:"Shah Admin",version:"5.0",text:"Shah Delivery — admin app.",url:RAW+"shah-admin.apk"},
+ {kind:"apk",title:"Shah AI",version:"1.0",text:"Banglish / Bangla / English AI chatbot.",url:RAW+"shah-ai.apk"}
+];
+var items=[], tab="all", user=null;
+function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function isAdmin(){return user&&ADMIN.indexOf((user.email||"").toLowerCase())>=0}
+function ytId(u){var m=String(u||"").match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/);return m?m[1]:""}
+function card(p){
+ var h='<div class="card"><span class="badge">'+(p.kind==="video"?"🎬 VIDEO":p.kind==="apk"?"📱 APK APP":"📝 POST")+'</span>';
+ if(p.image)h+='<img src="'+esc(p.image)+'" alt="">';
+ h+='<h3>'+esc(p.title)+(p.version?' <small class="muted">v'+esc(p.version)+'</small>':'')+'</h3>';
+ if(p.text)h+='<div class="muted">'+esc(p.text)+'</div>';
+ if(p.kind==="video"&&p.url){var y=ytId(p.url);
+   h+=y?'<iframe src="https://www.youtube-nocookie.com/embed/'+y+'" allowfullscreen loading="lazy"></iframe>'
+        :'<video controls preload="metadata" src="'+esc(p.url)+'"></video>';}
+ if(p.kind==="apk"&&p.url)h+='<a class="dl" href="'+esc(p.url)+'">⬇️ Download APK</a>';
+ if(p.kind==="post"&&p.url)h+='<a class="dl" href="'+esc(p.url)+'" target="_blank" rel="noopener">Open link</a>';
+ if(isAdmin()&&p.docId)h+='<div style="margin-top:10px"><button class="btn del" data-del="'+p.docId+'">🗑️ Delete</button></div>';
+ return h+'</div>';
+}
+function render(){
+ var q=document.getElementById("q").value.toLowerCase();
+ var all=items.concat(BUILTIN).filter(function(p){
+   return (tab==="all"||p.kind===tab)&&(!q||(p.title+" "+p.text).toLowerCase().indexOf(q)>=0)});
+ document.getElementById("feed").innerHTML=all.length?all.map(card).join("")
+  :'<div class="card muted">Ekhono kichu nai. Admin publish korle ekhane dekhabe.</div>';
+}
+document.querySelectorAll(".tabs button[data-tab]").forEach(function(b){b.onclick=function(){
+ document.querySelectorAll(".tabs button[data-tab]").forEach(function(x){x.classList.remove("on")});
+ b.classList.add("on");tab=b.dataset.tab;render()}});
+document.getElementById("q").oninput=render;
+db.collection("posts").onSnapshot(function(snap){
+ items=snap.docs.map(function(d){var x=d.data();x.docId=d.id;
+   x.ms=x.createdAt&&x.createdAt.toMillis?x.createdAt.toMillis():0;return x})
+  .filter(function(x){return x.xhub===true})
+  .sort(function(a,b){return b.ms-a.ms});
+ render();
+},function(e){console.warn(e);render()});
+render();
+/* admin */
+var ab=document.getElementById("adminBox");
+document.getElementById("adminBtn").onclick=function(){ab.style.display=ab.style.display==="block"?"none":"block"};
+if(location.search.indexOf("admin")>=0)ab.style.display="block";
+auth.onAuthStateChanged(function(u){user=u;
+ document.getElementById("loginBox").style.display=isAdmin()?"none":"block";
+ document.getElementById("pubBox").style.display=isAdmin()?"block":"none";
+ if(u&&!isAdmin())document.getElementById("loginMsg").textContent="Ei email admin na.";
+ if(isAdmin())document.getElementById("who").textContent="✅ Login: "+user.email;
+ render();});
+document.getElementById("login").onclick=function(){
+ auth.signInWithEmailAndPassword(document.getElementById("email").value.trim(),
+  document.getElementById("pass").value)
+ .catch(function(e){document.getElementById("loginMsg").textContent="❌ "+e.message})};
+document.getElementById("logout").onclick=function(){auth.signOut()};
+var photoData="";
+document.getElementById("photo").onchange=function(){
+ var f=this.files[0];if(!f)return;var img=new Image(),r=new FileReader();
+ r.onload=function(){img.onload=function(){var c=document.createElement("canvas");
+   var s=Math.min(1,900/img.width);c.width=img.width*s;c.height=img.height*s;
+   c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+   photoData=c.toDataURL("image/jpeg",0.72);
+   document.getElementById("pubMsg").textContent="✅ Photo ready";};
+  img.src=r.result};r.readAsDataURL(f)};
+document.getElementById("publish").onclick=function(){
+ if(!isAdmin())return;
+ var t=document.getElementById("title").value.trim();
+ if(!t){document.getElementById("pubMsg").textContent="Title dao age.";return}
+ var kind=document.getElementById("kind").value;
+ db.collection("posts").add({xhub:true,kind:kind,title:t,
+  text:document.getElementById("text").value.trim(),
+  url:document.getElementById("url").value.trim(),
+  version:document.getElementById("version").value.trim(),
+  type:"XHubBD",image:photoData,
+  createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+  authorEmail:user.email})
+ .then(function(){photoData="";document.getElementById("title").value="";
+  document.getElementById("text").value="";document.getElementById("url").value="";
+  document.getElementById("pubMsg").textContent="✅ Publish hoise — sobai dekhte parbe!";})
+ .catch(function(e){document.getElementById("pubMsg").textContent="❌ "+e.message})};
+document.addEventListener("click",function(e){
+ var d=e.target.closest("[data-del]");if(!d||!isAdmin())return;
+ if(confirm("Delete korba?"))db.collection("posts").doc(d.dataset.del).delete();});
+</script></body></html>
