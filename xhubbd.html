@@ -47,6 +47,13 @@ body.locked header,body.locked .wrap,body.locked footer{display:none}
 #connChip{display:none;background:#1a2a1c;border:1px solid #2e4a30;border-radius:99px;padding:8px 16px;margin:10px 0;font-weight:700}
 .comment{background:#0f1c11;border:1px solid #24402a;border-radius:12px;padding:10px 12px;margin:8px 0}
 .comment b{color:#9be815}.comment small{color:#7d9a7d}
+.adminbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;border-top:1px solid #24402a;padding-top:12px}
+.editform{display:none;margin-top:12px;border:1px solid #2e4a30;border-radius:14px;padding:12px;background:#0f1c11}
+.editform.open{display:block}
+.editform label{display:block;color:#9db89d;font-weight:700;margin-top:8px}
+.cadmin{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.cadmin button{background:#1a2a1c;color:#eef5ee;border:1px solid #2e4a30;border-radius:99px;padding:6px 12px;font-weight:700;cursor:pointer;font-size:13px}
+.cadmin button.cdel{background:#7a1f1f}
 </style></head><body class="locked">
 <header><div class="logo">XHub<span>BD</span></div>
 <div class="sub">xhubbd.com · Posts · Videos · Apps — by Shah Shakil Ahmed</div></header>
@@ -347,7 +354,7 @@ function commentsFor(p){var k=slugKey(p),local=lsGet("xhub_comments",{})[k]||[];
 function loadRemoteComments(k){
  if(commentsLoaded[k])return;commentsLoaded[k]=true;
  db.collection("xhubSocial").doc(k).collection("comments").orderBy("ts","asc").limit(100)
- .onSnapshot(function(snap){remoteComments[k]=snap.docs.map(function(d){return d.data()});render();
+ .onSnapshot(function(snap){remoteComments[k]=snap.docs.map(function(d){var c=d.data();c.id=d.id;c.remote=true;return c});render();
    var have={};remoteComments[k].forEach(function(c){have[(c.name||"")+"|"+(c.text||"")+"|"+(c.ts||"")]=1});
    (lsGet("xhub_comments",{})[k]||[]).forEach(function(c){
      if(!have[(c.name||"")+"|"+(c.text||"")+"|"+(c.ts||"")])
@@ -392,6 +399,21 @@ function shareItem(btn){
      copyFallback()});
    return}}
  copyFallback()}
+/* Admin edit (Shah only): edit/delete every published post/video/APK post
+   and every comment. While an edit form is open, render() is paused so a
+   live like/comment snapshot cannot wipe what Shah is typing. */
+var editLock=false;
+function purgeLocalComment(k,name,text,ts){
+ var all=lsGet("xhub_comments",{}),arr=all[k]||[];
+ all[k]=arr.filter(function(c){return !((c.name||"Guest")===(name||"Guest")&&c.text===text&&String(c.ts||"")===String(ts||""))});
+ lsSet("xhub_comments",all)}
+function commentAdminHtml(k,c){
+ if(!isAdmin())return "";
+ var attrs=' data-k="'+esc(k)+'" data-cid="'+esc(c.id||"")+'" data-cts="'+esc(c.ts||"")
+  +'" data-cname-val="'+esc(encodeURIComponent(c.name||"Guest"))
+  +'" data-ctext-val="'+esc(encodeURIComponent(c.text||""))+'"';
+ return '<div class="cadmin"><button type="button" data-cedit="1"'+attrs+'>✏️ Edit comment</button>'
+  +'<button type="button" class="cdel" data-cdel="1"'+attrs+'>🗑️ Delete comment</button></div>'}
 function socialHtml(p){var k=slugKey(p),cs=commentsFor(p);
  var h='<div class="social"><button data-like="'+esc(k)+'" class="'+(isLiked(p)?"liked":"")+'">'
   +(isLiked(p)?"❤️":"🤍")+' Like · '+likeCount(p)+'</button>'
@@ -401,7 +423,8 @@ function socialHtml(p){var k=slugKey(p),cs=commentsFor(p);
   +'<p class="muted" data-smsg="'+esc(k)+'"></p>';
  h+='<div class="cbox open" id="cbox-'+esc(k)+'"><div id="clist-'+esc(k)+'">'
   +(cs.length?cs.map(function(c){return '<div class="comment"><b>'+esc(c.name||"Guest")+'</b> '
-    +'<small>'+(c.ts?new Date(c.ts).toLocaleDateString():"")+'</small><div>'+esc(c.text)+'</div></div>'}).join("")
+    +'<small>'+(c.ts?new Date(c.ts).toLocaleDateString():"")+'</small><div class="ctext">'+esc(c.text)+'</div>'
+    +commentAdminHtml(k,c)+'</div>'}).join("")
    :'<p class="muted">No comments yet — be the first to comment!</p>')
   +'</div><input data-cname="'+esc(k)+'" placeholder="Your name (optional)" maxlength="40">'
   +'<input data-ctext="'+esc(k)+'" placeholder="Write a comment..." maxlength="500">'
@@ -450,7 +473,24 @@ function card(p){
  if(p.kind==="apk"&&p.url)h+='<a class="dl" href="'+esc(p.url)+'">⬇️ Download APK</a>';
  if(p.kind==="post"&&p.url)h+='<a class="dl" href="'+esc(p.url)+'" target="_blank" rel="noopener">Open link</a>';
  h+=socialHtml(p);
- if(isAdmin()&&p.docId)h+='<div style="margin-top:10px"><button class="btn del" data-del="'+p.docId+'">🗑️ Delete</button></div>';
+ if(isAdmin()&&p.docId){
+  h+='<div class="adminbar"><button class="btn" type="button" data-edit="'+p.docId+'" style="background:#9be815;color:#12240a">✏️ Edit</button>'
+   +'<button class="btn del" type="button" data-del="'+p.docId+'">🗑️ Delete</button></div>'
+   +'<div class="editform" id="edit-'+p.docId+'">'
+   +'<b>✏️ Edit this '+(p.kind==="video"?"video":p.kind==="apk"?"APK post":"post")+'</b>'
+   +'<label>Type<select data-ef="kind">'
+   +'<option value="post"'+(p.kind==="post"?" selected":"")+'>📝 Post</option>'
+   +'<option value="video"'+(p.kind==="video"?" selected":"")+'>🎬 Video</option>'
+   +'<option value="apk"'+(p.kind==="apk"?" selected":"")+'>📱 APK App</option></select></label>'
+   +'<label>Title<input data-ef="title" value="'+esc(p.title||"")+'" maxlength="200"></label>'
+   +'<label>Description<textarea data-ef="text" rows="3">'+esc(p.text||"")+'</textarea></label>'
+   +(p.fileId?'<p class="muted">🎬 Uploaded video file — the video itself stays the same; edit title/description/18+ here. To change the video, delete and publish again.</p>'
+     :'<label>Link (video / APK / post)<input data-ef="url" value="'+esc(p.url||"")+'"></label>')
+   +'<label>Version (APK)<input data-ef="version" value="'+esc(p.version||"")+'"></label>'
+   +'<label style="font-weight:400"><input data-ef="adult" type="checkbox" style="width:auto"'+(p.adult?" checked":"")+'> 🔞 Mark as 18+</label>'
+   +'<div class="row" style="margin-top:10px"><button class="btn" type="button" data-esave="'+p.docId+'" style="background:#9be815;color:#12240a">✅ Save changes</button>'
+   +'<button class="btn" type="button" data-ecancel="'+p.docId+'">Cancel</button></div>'
+   +'<p class="muted" data-emsg="'+p.docId+'"></p></div>'}
  return h+'</div>';
 }
 function siteLocked(){return document.body.classList.contains("locked")}
@@ -462,6 +502,7 @@ function scrollToSharedItem(){
  sharedItemScrolled=true;el.classList.add("shared");
  setTimeout(function(){el.scrollIntoView({behavior:"smooth",block:"start"})},150)}
 function render(){
+ if(editLock)return; /* admin is editing: do not wipe the form */
  if(siteLocked()){document.getElementById("feed").innerHTML='<p class="muted">Connect with Google to view XHubBD.</p>';return}
  var q=document.getElementById("q").value.toLowerCase();
  var all=items.concat(BUILTIN).filter(function(p){
@@ -773,11 +814,101 @@ document.addEventListener("click",function(e){
   }).catch(function(err){pf.disabled=false;
    if(vmsg)vmsg.textContent="❌ Video could not load: "+err.message+" — check internet and tap Play again."});
   return}
+ var eb=e.target.closest("[data-edit]");
+ if(eb&&isAdmin()){var ef=document.getElementById("edit-"+eb.dataset.edit);
+  if(ef){ef.classList.add("open");editLock=true;
+   ef.scrollIntoView({behavior:"smooth",block:"center"});
+   var ti=ef.querySelector('[data-ef="title"]');if(ti)ti.focus()}return}
+ var ec=e.target.closest("[data-ecancel]");
+ if(ec){editLock=false;render();return}
+ var es=e.target.closest("[data-esave]");
+ if(es&&isAdmin()){
+  var docId2=es.dataset.esave,form=document.getElementById("edit-"+docId2);
+  var emsg=form.querySelector('[data-emsg="'+docId2+'"]');
+  var it2=items.filter(function(x){return x.docId===docId2})[0];
+  function efv(n){var el=form.querySelector('[data-ef="'+n+'"]');return el?el.value.trim():""}
+  var ntitle=efv("title"),nkind=efv("kind")||"post";
+  var nurl=it2&&it2.fileId?(it2.url||""):efv("url");
+  if(nurl&&!/^https?:\/\//i.test(nurl))nurl="https://"+nurl;
+  if(!ntitle){emsg.textContent="⚠️ Title cannot be empty.";return}
+  if(nkind==="video"&&!nurl&&!(it2&&it2.fileId)){emsg.textContent="⚠️ A video needs a YouTube/MP4 link (or keep it as Post).";return}
+  if(nkind==="apk"&&!nurl){emsg.textContent="⚠️ An APK post needs a download link.";return}
+  es.disabled=true;emsg.textContent="⏳ Saving...";
+  db.collection("posts").doc(docId2).update({title:ntitle,
+   text:efv("text"),kind:nkind,url:nurl,version:efv("version"),
+   adult:form.querySelector('[data-ef="adult"]').checked,
+   editedAt:firebase.firestore.FieldValue.serverTimestamp()})
+  .then(function(){editLock=false;render()})
+  .catch(function(err){es.disabled=false;
+   emsg.textContent="❌ Save failed: "+err.message+" — check internet and tap Save again."});
+  return}
+ var ced=e.target.closest("[data-cedit]");
+ if(ced&&isAdmin()){
+  var cdiv=ced.closest(".comment");if(!cdiv)return;
+  var oldText=decodeURIComponent(ced.dataset.ctextVal||"");
+  editLock=true;
+  cdiv.innerHTML='<b>✏️ Edit comment</b>'
+   +'<textarea data-cedit-text rows="3" maxlength="500">'+esc(oldText)+'</textarea>'
+   +'<div class="row"><button class="btn" type="button" data-cedit-save="1"'
+   +' data-k="'+esc(ced.dataset.k)+'" data-cid="'+esc(ced.dataset.cid||"")+'"'
+   +' data-cts="'+esc(ced.dataset.cts||"")+'" data-cname-val="'+esc(ced.dataset.cnameVal||"")+'"'
+   +' data-ctext-val="'+esc(ced.dataset.ctextVal||"")+'"'
+   +' style="background:#9be815;color:#12240a">✅ Save comment</button>'
+   +'<button class="btn" type="button" data-cedit-cancel="1">Cancel</button></div>'
+   +'<p class="muted" data-cedit-msg></p>';
+  var ta=cdiv.querySelector("[data-cedit-text]");if(ta)ta.focus();
+  return}
+ var cec=e.target.closest("[data-cedit-cancel]");
+ if(cec){editLock=false;render();return}
+ var ces=e.target.closest("[data-cedit-save]");
+ if(ces&&isAdmin()){
+  var k3=ces.dataset.k,cid=ces.dataset.cid,cts=ces.dataset.cts;
+  var cname=decodeURIComponent(ces.dataset.cnameVal||"Guest");
+  var cold=decodeURIComponent(ces.dataset.ctextVal||"");
+  var cbox3=ces.closest(".comment");
+  var ntext=(cbox3.querySelector("[data-cedit-text]").value||"").trim().slice(0,500);
+  var cmsg3=cbox3.querySelector("[data-cedit-msg]");
+  if(!ntext){cmsg3.textContent="⚠️ Comment cannot be empty — use Delete instead.";return}
+  ces.disabled=true;cmsg3.textContent="⏳ Saving...";
+  purgeLocalComment(k3,cname,cold,cts);
+  function commentSaved(){
+   (remoteComments[k3]||[]).forEach(function(c){
+    if((cid&&c.id===cid)||(!cid&&String(c.ts||"")===String(cts)&&c.text===cold))c.text=ntext});
+   if(!cid){var all3=lsGet("xhub_comments",{});
+    all3[k3]=(all3[k3]||[]).concat([{name:cname,text:ntext,ts:Number(cts)||Date.now()}]);
+    lsSet("xhub_comments",all3)}
+   editLock=false;render()}
+  if(cid){
+   var cref=db.collection("xhubSocial").doc(k3).collection("comments").doc(cid);
+   cref.update({text:ntext}).then(commentSaved).catch(function(){
+    /* older published rules block comment update: delete + re-add the
+       same comment (same name/time, new text) — both are allowed */
+    cref.delete().then(function(){
+     return db.collection("xhubSocial").doc(k3).collection("comments")
+      .add({name:cname,text:ntext,ts:Number(cts)||Date.now()})})
+    .then(commentSaved)
+    .catch(function(err){ces.disabled=false;
+     cmsg3.textContent="❌ Save failed: "+err.message+" — check internet and try again."})});
+  }else commentSaved();
+  return}
+ var cdel=e.target.closest("[data-cdel]");
+ if(cdel&&isAdmin()){
+  if(!confirm("Delete this comment?"))return;
+  var k4=cdel.dataset.k;
+  purgeLocalComment(k4,decodeURIComponent(cdel.dataset.cnameVal||"Guest"),
+   decodeURIComponent(cdel.dataset.ctextVal||""),cdel.dataset.cts);
+  if(cdel.dataset.cid){
+   remoteComments[k4]=(remoteComments[k4]||[]).filter(function(c){return c.id!==cdel.dataset.cid});
+   db.collection("xhubSocial").doc(k4).collection("comments").doc(cdel.dataset.cid)
+    .delete().catch(function(err){alert("❌ Comment delete failed: "+err.message)})}
+  render();return}
  var d=e.target.closest("[data-del]");if(!d||!isAdmin())return;
  if(confirm("Delete this item?")){
   var docId=d.dataset.del;
   var it=items.filter(function(x){return x.docId===docId})[0];
-  db.collection("posts").doc(docId).delete();
+  editLock=false;
+  db.collection("posts").doc(docId).delete()
+   .catch(function(err){alert("❌ Delete failed: "+err.message)});
   if(it&&it.fileId)db.collection("posts").where("fileId","==",it.fileId).get()
    .then(function(snap){snap.docs.forEach(function(c){
      if(c.data().kind==="videochunk")c.ref.delete()})})

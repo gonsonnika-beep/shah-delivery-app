@@ -153,7 +153,15 @@ service cloud.firestore {
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 500
           && request.resource.data.ts is int;
-        allow update: if false;
+        // Admin (Shah) can edit any comment's text/name; nobody else can.
+        allow update: if isXhubAdmin()
+          && request.resource.data.keys().hasOnly(['name','text','ts'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 40
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.ts is int;
         allow delete: if isXhubAdmin();
       }
     }
