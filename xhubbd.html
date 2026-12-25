@@ -503,12 +503,15 @@ document.getElementById("pass").addEventListener("keydown",function(e){
  if(e.key==="Enter")document.getElementById("login").click()});
 document.getElementById("logout").onclick=function(){auth.signOut()};
 var photoData="",videoPosterData="",videoPosterFor="";
+var videoPosterPromise=null,videoPosterPromiseFor="";
 document.getElementById("videoFile").onchange=function(){
  var f=this.files[0],box=document.getElementById("videoPreview");
  videoPosterData="";videoPosterFor="";
- if(!f){box.innerHTML="";return}
+ if(!f){box.innerHTML="";videoPosterPromise=null;videoPosterPromiseFor="";return}
  box.innerHTML='<p class="muted">🎬 Making video thumbnail preview...</p>';
- makePosterForFile(f).then(function(poster){
+ videoPosterPromiseFor=f.name+"|"+f.size+"|"+(f.lastModified||0);
+ videoPosterPromise=makePosterForFile(f);
+ videoPosterPromise.then(function(poster){
   videoPosterData=poster;videoPosterFor=f.name+"|"+f.size;
   box.innerHTML=poster?'<p class="muted">✅ Video thumbnail preview (visitors will see this):</p><img src="'+poster+'" alt="">'
    :'<p class="muted">⚠️ Thumbnail could not be made from this file — the video will still publish and a preview will be generated when visitors open the page.</p>'})};
@@ -520,38 +523,92 @@ document.getElementById("photo").onchange=function(){
    photoData=c.toDataURL("image/jpeg",0.72);
    document.getElementById("pubMsg").textContent="✅ Photo ready";};
   img.src=r.result};r.readAsDataURL(f)};
-function readChunkB64(blob){return new Promise(function(res,rej){
- var r=new FileReader();
- r.onload=function(){res(String(r.result).split(",")[1]||"")};
- r.onerror=function(){rej(new Error("Could not read the video file"))};
- r.readAsDataURL(blob)})}
-/* Direct video upload: file is split into ~450KB pieces stored as docs in
-   the posts collection (xhub:false, so they never show in the feed).
-   Current published rules already allow this: admin create, public read.
+/* Streaming chunk read: only ONE ~450KB slice is in memory at a time.
+   The whole file is never read (no file.arrayBuffer(), no readAsDataURL
+   on the full file). Slice -> arrayBuffer -> base64 in 32KB sub-pieces. */
+function bytesToB64(buf){
+ var bytes=new Uint8Array(buf),bin="",STEP=32768;
+ for(var i=0;i<bytes.length;i+=STEP){
+  bin+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+STEP,bytes.length)))}
+ return btoa(bin)}
+function readChunkB64(blob){
+ if(blob.arrayBuffer)return blob.arrayBuffer().then(bytesToB64);
+ return new Promise(function(res,rej){
+  var r=new FileReader();
+  r.onload=function(){try{res(bytesToB64(r.result))}catch(e){rej(e)}};
+  r.onerror=function(){rej(r.error||new Error("read error"))};
+  r.onabort=function(){rej(new Error("read aborted"))};
+  r.readAsArrayBuffer(blob)})}
+/* Direct video upload, streaming + resumable:
+   - file.slice() one piece at a time, uploaded SEQUENTIALLY (parallel reads
+     of a big file on Android phones caused "Could not read the video file").
+   - pieces stored as docs in posts (xhub:false, never in feed) with
+     deterministic ids fileId_idx, so a retry overwrites, never duplicates.
+   - progress + done-piece list saved on this device after every piece:
+     if upload fails / page closes, choose the SAME file and tap Publish
+     again and it resumes from where it stopped instead of starting over.
    Firebase Storage is not enabled on this project, so it is not used. */
 function uploadVideoFile(file,msg){
  var CH=450*1024,total=Math.ceil(file.size/CH);
- var fileId="vf"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
- var nextIdx=0,done=0;
+ var skey="xhub_upload_"+file.name+"|"+file.size+"|"+(file.lastModified||0);
+ var session=null;
+ try{session=JSON.parse(localStorage.getItem(skey)||"null")}catch(e){}
+ if(!session||session.total!==total||session.ch!==CH||!session.fileId){
+  session={fileId:"vf"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
+   total:total,ch:CH,done:[]}}
+ var fileId=session.fileId,doneSet={};
+ (session.done||[]).forEach(function(i){doneSet[i]=true});
+ var done=Object.keys(doneSet).length,resumed=done;
+ var startedAt=Date.now(),uploadedThisRun=0,wakeLock=null;
+ try{if(navigator.wakeLock)navigator.wakeLock.request("screen")
+  .then(function(w){wakeLock=w}).catch(function(){})}catch(e){}
+ function saveSession(){
+  session.done=Object.keys(doneSet).map(Number);
+  try{localStorage.setItem(skey,JSON.stringify(session))}catch(e){}}
+ function showProgress(){
+  var pct=total?Math.round(done/total*100):100;
+  var mbDone=Math.min(file.size,done*CH)/1048576,mbTotal=file.size/1048576;
+  var eta="";
+  if(uploadedThisRun>2){
+   var per=(Date.now()-startedAt)/uploadedThisRun;
+   var left=Math.round(per*(total-done)/1000);
+   eta=" — about "+(left>=60?Math.floor(left/60)+"m "+(left%60)+"s":left+"s")+" left"}
+  msg.textContent="⏳ Uploading video... "+pct+"% ("+mbDone.toFixed(1)+"/"
+   +mbTotal.toFixed(1)+" MB, piece "+done+"/"+total+")"+eta
+   +" — do not close this page."}
  function uploadOne(cur,attempt){
-  var part=file.slice(cur*CH,(cur+1)*CH);
+  var start=cur*CH,end=Math.min(file.size,start+CH);
+  var part=file.slice(start,end); /* fresh slice on every attempt */
+  if(!part||part.size!==end-start)
+   return Promise.reject(new Error("Could not read piece "+(cur+1)+" of the video file"));
   return readChunkB64(part).then(function(b64){
-   return db.collection("posts").add({xhub:false,kind:"videochunk",type:"XHubBDChunk",
-    fileId:fileId,idx:cur,total:total,data:b64,authorEmail:user.email,
-    createdAt:firebase.firestore.FieldValue.serverTimestamp()})})
+   return db.collection("posts").doc(fileId+"_"+cur)
+    .set({xhub:false,kind:"videochunk",type:"XHubBDChunk",
+     fileId:fileId,idx:cur,total:total,data:b64,authorEmail:user.email,
+     createdAt:firebase.firestore.FieldValue.serverTimestamp()})})
   .catch(function(e){
-   if(attempt>=3)throw e;
-   return new Promise(function(r){setTimeout(r,1000*attempt)}).then(function(){
-    return uploadOne(cur,attempt+1)})})}
- function worker(){
-  if(nextIdx>=total)return Promise.resolve();
-  var cur=nextIdx++;
-  return uploadOne(cur,1).then(function(){done++;
-   msg.textContent="⏳ Uploading video... "+Math.round(done/total*100)+"% ("+done+"/"+total+") — do not close this page.";
-   return worker()})}
- var workers=[],parallel=Math.min(4,total);
- for(var i=0;i<parallel;i++)workers.push(worker());
- return Promise.all(workers).then(function(){return fileId})}
+   if(attempt>=5)throw new Error("Piece "+(cur+1)+"/"+total+" failed: "
+    +(e&&e.message?e.message:e));
+   return new Promise(function(r){setTimeout(r,1000*Math.pow(2,attempt-1))})
+    .then(function(){return uploadOne(cur,attempt+1)})})}
+ function next(cur){
+  if(cur>=total)return Promise.resolve();
+  if(doneSet[cur])return next(cur+1); /* already uploaded: resume skip */
+  return uploadOne(cur,1).then(function(){
+   doneSet[cur]=true;done++;uploadedThisRun++;saveSession();showProgress();
+   return next(cur+1)})}
+ saveSession();showProgress();
+ if(resumed>0)msg.textContent="⏳ Resuming upload from "
+  +Math.round(resumed/total*100)+"% ("+resumed+"/"+total
+  +" pieces already uploaded) — do not close this page.";
+ return next(0).then(function(){
+  try{localStorage.removeItem(skey)}catch(e){}
+  if(wakeLock)wakeLock.release().catch(function(){});
+  return fileId},function(e){
+  saveSession();
+  if(wakeLock)wakeLock.release().catch(function(){});
+  e.resumePct=total?Math.round(done/total*100):0;
+  throw e})}
 document.getElementById("publish").onclick=function(){
  if(!isAdmin())return;
  var msg=document.getElementById("pubMsg");
@@ -573,12 +630,18 @@ document.getElementById("publish").onclick=function(){
    msg.textContent="Upload cancelled — paste a YouTube link for this big video, or choose a smaller file.";return}
   msg.textContent="⏳ Uploading video... 0% — do not close this page."}
  var btn=document.getElementById("publish");btn.disabled=true;
+ /* thumbnail first, THEN streaming upload — never read/decode the big
+    file two ways at the same time (that broke 146 MB uploads on phones) */
  var posterPrep=(kind==="video"&&vf)
   ?(videoPosterFor===vf.name+"|"+vf.size&&videoPosterData
-     ?Promise.resolve(videoPosterData):makePosterForFile(vf))
+     ?Promise.resolve(videoPosterData)
+     :(videoPosterPromise&&videoPosterPromiseFor===vf.name+"|"+vf.size+"|"+(vf.lastModified||0)
+        ?videoPosterPromise:makePosterForFile(vf)))
   :Promise.resolve("");
- var prep=(kind==="video"&&vf)?uploadVideoFile(vf,msg):Promise.resolve("");
- Promise.all([prep,posterPrep]).then(function(res){
+ var prep=posterPrep.then(function(poster){
+  var up=(kind==="video"&&vf)?uploadVideoFile(vf,msg):Promise.resolve("");
+  return up.then(function(fileId){return[fileId,poster]})});
+ prep.then(function(res){
   var fileId=res[0],poster=res[1];
   return db.collection("posts").add({xhub:true,kind:kind,title:t,
    text:document.getElementById("text").value.trim(),
@@ -601,7 +664,10 @@ document.getElementById("publish").onclick=function(){
   msg.textContent="✅ Published — everyone can see it below! Tap the 📧 Notify button to email subscribers.";
   document.getElementById("feed").scrollIntoView({behavior:"smooth"})})
  .catch(function(e){msg.textContent="❌ Publish failed: "+e.message
-   +" — nothing was published. Check internet and try again. For a big video this can also mean the free storage/quota is full — use a YouTube link for big videos."})
+   +(e.resumePct?" — uploaded pieces are saved ("+e.resumePct
+     +"% done). Keep the same video file selected and tap Publish again to RESUME from there, not from 0%."
+    :" — nothing was published.")
+   +" Check internet and try again. For a big video this can also mean the free storage/quota is full — use a YouTube link for big videos."})
  .then(function(){btn.disabled=false})};
 document.addEventListener("click",function(e){
  var sh=e.target.closest("[data-share]");
