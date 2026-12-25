@@ -1234,33 +1234,85 @@ function ghRelease(){
      body:"Video files for XHubBD website."})}).then(function(r2){
     if(!r2.ok)throw new Error("GitHub release create failed ("+r2.status+")");
     return r2.json()})})}
-function uploadToGitHub(file,msg){
- if(!ghToken())return Promise.reject(new Error("GitHub token saved নেই"));
+/* Direct browser upload to uploads.github.com is impossible: that host
+   sends no CORS headers, so the browser kills it as "network error"
+   before GitHub ever sees the file. Instead the page sends a
+   repository_dispatch via api.github.com (CORS-enabled; the saved
+   Contents:write token is enough) and a GitHub Actions workflow
+   (.github/workflows/xhubbd-media.yml) assembles the Firestore chunks
+   server-side and uploads the release asset. The page then polls the
+   release assets until the verified file appears. */
+function ghApi(path,opts,attempt){
+ attempt=attempt||1;
+ return fetch("https://api.github.com/repos/"+GH_REPO+path,
+  Object.assign({headers:ghHeaders()},opts||{})).then(function(r){
+  return r.text().then(function(t){
+   var d=null;try{d=JSON.parse(t)}catch(e){}
+   if(r.ok)return d;
+   var err=new Error("GitHub API "+r.status
+    +((d&&d.message)?": "+d.message:"")
+    +(r.status===401?" — token expired/wrong, Save token আবার করো":"")
+    +(r.status===403?" — token permission: only this repo, Contents Read and write লাগবে":"")
+    +(r.status===404?" — repo/release not found, token repo access দেখো":""));
+   err.status=r.status;throw err})},
+  function(e){
+   if(attempt>=3)throw new Error("GitHub network error after 3 tries ("
+    +(e&&e.message||e)+") — internet check করে আবার try করো");
+   return new Promise(function(r){setTimeout(r,1500*attempt)})
+    .then(function(){return ghApi(path,opts,attempt+1)})})
+ .catch(function(e){
+  if(e.status>=500&&attempt<3)
+   return new Promise(function(r){setTimeout(r,1500*attempt)})
+    .then(function(){return ghApi(path,opts,attempt+1)});
+  throw e})}
+function ghAssetUrl(name,size){
  return ghRelease().then(function(rel){
-  var safe=file.name.replace(/[^\w.\-]+/g,"-").slice(-80)||"video.mp4";
-  var name="xhub-"+Date.now().toString(36)+"-"+safe;
-  return new Promise(function(resolve,reject){
-   var x=new XMLHttpRequest();
-   x.open("POST","https://uploads.github.com/repos/"+GH_REPO+"/releases/"
-    +rel.id+"/assets?name="+encodeURIComponent(name));
-   x.setRequestHeader("Authorization","Bearer "+ghToken());
-   x.setRequestHeader("Accept","application/vnd.github+json");
-   x.setRequestHeader("Content-Type",file.type||"application/octet-stream");
-   x.upload.onprogress=function(e){if(e.lengthComputable&&msg)
-    msg.textContent="⏳ Uploading to GitHub free storage... "
-     +Math.round(e.loaded/e.total*100)+"% ("
-     +(e.loaded/1048576).toFixed(1)+"/"+(e.total/1048576).toFixed(1)
-     +" MB) — do not close this page."};
-   x.onload=function(){
-    var d=null;try{d=JSON.parse(x.responseText)}catch(e){}
-    if(x.status>=200&&x.status<300&&d&&d.browser_download_url){
-     if(d.size&&file.size&&d.size!==file.size)
-      return reject(new Error("GitHub upload size mismatch"));
-     resolve(d.browser_download_url)}
-    else reject(new Error("GitHub upload failed ("+x.status+") "
-     +((d&&d.message)||"")))};
-   x.onerror=function(){reject(new Error("GitHub upload network error"))};
-   x.send(file)})})}
+  function page(n){
+   return ghApi("/releases/"+rel.id+"/assets?per_page=100&page="+n)
+   .then(function(list){
+    for(var i=0;i<(list||[]).length;i++)
+     if(list[i].name===name&&(!size||list[i].size===size))
+      return list[i].browser_download_url;
+    return (list&&list.length===100&&n<10)?page(n+1):null})}
+  return page(1)})}
+function moveToGitHub(fileId,filename,size,chunkCount,msg){
+ if(!ghToken())return Promise.reject(new Error("GitHub token saved নেই"));
+ var safe=String(filename||"video.mp4").replace(/[^\w.\-]+/g,"-")
+  .replace(/^-+/,"").slice(-70)||"video.mp4";
+ if(!/\.(mp4|webm|mov|3gp|m4v)$/i.test(safe))safe+=".mp4";
+ /* deterministic name: retry/resume finds the same asset, no duplicates */
+ var name="xhub-"+fileId+"-"+safe;
+ return ghAssetUrl(name,size).then(function(existing){
+  if(existing)return existing;
+  if(msg)msg.textContent="🚚 GitHub server-এ move শুরু হচ্ছে... page বন্ধ কোরো না।";
+  return ghApi("/dispatches",{method:"POST",
+   headers:Object.assign({"Content-Type":"application/json"},ghHeaders()),
+   body:JSON.stringify({event_type:"xhubbd-media-move",
+    client_payload:{fileId:fileId,assetName:name,
+     size:size||0,chunkCount:chunkCount||0}})})
+  .then(function(){
+   var started=Date.now();
+   function poll(){
+    return ghAssetUrl(name,size).then(function(url){
+     if(url)return url;
+     var mins=Math.round((Date.now()-started)/60000);
+     if(Date.now()-started>12*60*1000)
+      throw new Error("GitHub move 12 minute-এ শেষ হয়নি — "
+       +"github.com/"+GH_REPO+"/actions-এ run দেখো, তারপর আবার Move দাও "
+       +"(same file, duplicate হবে না)");
+     if(msg)msg.textContent="🚚 GitHub server video move করতেছে... "
+      +(mins?mins+" min":"")+" page বন্ধ কোরো না।";
+     return new Promise(function(r){setTimeout(r,6000)}).then(poll)})}
+   return new Promise(function(r){setTimeout(r,8000)}).then(poll)})})}
+function uploadToGitHub(file,msg){
+ /* New video: chunks to site backend first (browser cannot post the file
+    to GitHub directly, see above), then server-side move to Releases.
+    Caller deletes the chunks after the post points at GitHub. */
+ return uploadVideoFile(file,msg).then(function(fileId){
+  var count=Math.ceil(file.size/(450*1024));
+  return moveToGitHub(fileId,file.name,file.size,count,msg)
+   .then(function(url){return{url:url,fileId:fileId}},
+    function(e){return{url:"",fileId:fileId,error:e}})})}
 function updateStorageMeter(){
  var el=document.getElementById("storageMeter");if(!el)return;
  var fs=0,gh=0,n=0;
@@ -1311,14 +1363,9 @@ document.getElementById("ghMigrateYes").onclick=function(){
    m.textContent="✅ Move শেষ — প্রায় "+(freed/1048576).toFixed(0)
     +" MB site storage free হইছে।";updateStorageMeter();return}
   var p=olds[i++];
-  m.textContent="🚚 Moving ("+i+"/"+olds.length+") "+(p.title||"video")+" — downloading pieces...";
-  loadChunkBlob(p.fileId,p.mime||"video/mp4",function(d,t){
-   m.textContent="🚚 Moving ("+i+"/"+olds.length+") "+(p.title||"video")
-    +" — pieces "+d+"/"+t},p.chunkCount||0,p.size||0)
-  .then(function(blob){
-   var f=new File([blob],videoFileName(p.title,p.mime,""),
-    {type:p.mime||"video/mp4"});
-   return uploadToGitHub(f,m)})
+  m.textContent="🚚 Moving ("+i+"/"+olds.length+") "+(p.title||"video")+" — GitHub server-এ পাঠাচ্ছি...";
+  moveToGitHub(p.fileId,videoFileName(p.title,p.mime,""),p.size||0,
+   p.chunkCount||0,m)
   .then(function(url){
    return db.collection("posts").doc(p.docId).update(
     {url:url,fileId:"",chunkCount:0,storage:"github"})
@@ -1365,23 +1412,30 @@ document.getElementById("publish").onclick=function(){
   :Promise.resolve("");
  var prep=posterPrep.then(function(poster){
   if(kind==="video"&&vf&&ghToken())
-   return uploadToGitHub(vf,msg).then(function(ghUrl){
-    return["",poster,ghUrl]});
+   return uploadToGitHub(vf,msg).then(function(res){
+    if(res.error)msg.textContent="⚠️ GitHub move হয়নি ("+res.error.message
+     +") — video site storage-এই publish হচ্ছে, পরে Move দিলে free হবে।";
+    return[res.fileId,poster,res.url]});
   var up=(kind==="video"&&vf)?uploadVideoFile(vf,msg):Promise.resolve("");
   return up.then(function(fileId){return[fileId,poster,""]})});
  prep.then(function(res){
   var fileId=res[0],poster=res[1],ghUrl=res[2]||"";
   return db.collection("posts").add({xhub:true,kind:kind,title:t,
    text:document.getElementById("text").value.trim(),
-   url:ghUrl||(fileId?"":url),fileId:fileId||"",
+   url:ghUrl||(fileId?"":url),fileId:ghUrl?"":(fileId||""),
    storage:ghUrl?"github":(fileId?"site":"link"),
    mime:vf?(vf.type||"video/mp4"):"",size:vf?vf.size:0,poster:poster||"",
    chunkCount:(kind==="video"&&vf&&!ghUrl)?Math.ceil(vf.size/(450*1024)):0,
    version:document.getElementById("version").value.trim(),
    type:"XHubBD",image:photoData,adult:document.getElementById("adult").checked,
    createdAt:firebase.firestore.FieldValue.serverTimestamp(),
-   authorEmail:user.email})})
- .then(function(ref){photoData="";document.getElementById("title").value="";
+   authorEmail:user.email}).then(function(ref){
+    return{ref:ref,cleanupId:ghUrl?fileId:""}})})
+ .then(function(out){var ref=out.ref;
+  if(out.cleanupId)db.collection("posts").where("fileId","==",out.cleanupId).get()
+   .then(function(snap){snap.forEach(function(c){
+    if(c.data().kind==="videochunk")c.ref.delete()})}).catch(function(){});
+  photoData="";document.getElementById("title").value="";
   document.getElementById("text").value="";document.getElementById("url").value="";
   document.getElementById("videoFile").value="";
   videoPosterData="";videoPosterFor="";
