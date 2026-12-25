@@ -84,8 +84,9 @@ body.locked header,body.locked .wrap,body.locked footer{display:none}
 <input id="title" placeholder="Title">
 <textarea id="text" rows="3" placeholder="Description"></textarea>
 <input id="url" placeholder="Video link (YouTube / MP4) or APK download link">
-<label class="muted" style="display:block;margin:8px 0">🎬 OR upload a video file directly (max 30 MB): <input id="videoFile" type="file" accept="video/*"></label>
+<label class="muted" style="display:block;margin:8px 0">🎬 OR upload a video file directly (max 2 GB): <input id="videoFile" type="file" accept="video/*"></label>
 <p class="muted">For a video: choose a video file above OR paste a YouTube/MP4 link. One of the two is required — publishing a video with neither is blocked.</p>
+<p class="muted" style="border:1px solid #6b5a1e;background:#241f0d;border-radius:12px;padding:10px">⚠️ <b>Free quota warning:</b> the 2 GB limit is set here, but this free backend has only about <b>1 GB total storage</b> for the whole site (plus daily read/write limits), and stored video takes about 1.3× its file size. So a very big video — especially near 2 GB — will likely fail part-way or fill the quota for everyone, and playing/downloading it uses a lot of quota and phone memory. For big videos, YouTube link is the safe free way. Keep direct uploads small when you can.</p>
 <input id="version" placeholder="Version (for APK, e.g. 1.0)">
 <label class="muted">Photo (optional): <input id="photo" type="file" accept="image/*"></label>
 <label class="muted" style="display:block;margin:8px 0"><input id="adult" type="checkbox" style="width:auto"> 🔞 Mark as 18+ (only shown after age confirmation)</label>
@@ -93,7 +94,7 @@ body.locked header,body.locked .wrap,body.locked footer{display:none}
 <div class="row"><button class="btn" id="publish" style="background:#9be815;color:#12240a">✅ Publish — everyone will see it</button>
 <button class="btn" id="logout">Logout</button></div>
 <p class="muted" id="pubMsg"></p>
-<p class="muted">Video files up to 30 MB upload directly here. Bigger videos: upload to YouTube first, then paste the link. APK: paste the download link. Photos upload directly.</p>
+<p class="muted">Video files up to 2 GB can be selected for direct upload here, but the free backend quota (about 1 GB total storage) means very large uploads may fail — for big videos, upload to YouTube first, then paste the link. APK: paste the download link. Photos upload directly.</p>
 <hr style="border-color:#24402a;margin:18px 0">
 <h3>📩 Subscriber email list (<span id="subCount">0</span>)</h3>
 <p class="muted">Visitor emails appear here when they subscribe. After publishing a new post, tap “Notify” below to email all subscribers at once from your mail app. Automatic email needs a separate email service (e.g. Mailchimp/Brevo) — export the CSV to import there.</p>
@@ -373,18 +374,26 @@ function readChunkB64(blob){return new Promise(function(res,rej){
 function uploadVideoFile(file,msg){
  var CH=450*1024,total=Math.ceil(file.size/CH);
  var fileId="vf"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
- var idx=0;
- function next(){
-  if(idx>=total)return Promise.resolve(fileId);
-  var part=file.slice(idx*CH,(idx+1)*CH),cur=idx;
+ var nextIdx=0,done=0;
+ function uploadOne(cur,attempt){
+  var part=file.slice(cur*CH,(cur+1)*CH);
   return readChunkB64(part).then(function(b64){
    return db.collection("posts").add({xhub:false,kind:"videochunk",type:"XHubBDChunk",
     fileId:fileId,idx:cur,total:total,data:b64,authorEmail:user.email,
     createdAt:firebase.firestore.FieldValue.serverTimestamp()})})
-  .then(function(){idx++;
-   msg.textContent="⏳ Uploading video... "+Math.round(idx/total*100)+"% ("+idx+"/"+total+") — do not close this page.";
-   return next()})}
- return next()}
+  .catch(function(e){
+   if(attempt>=3)throw e;
+   return new Promise(function(r){setTimeout(r,1000*attempt)}).then(function(){
+    return uploadOne(cur,attempt+1)})})}
+ function worker(){
+  if(nextIdx>=total)return Promise.resolve();
+  var cur=nextIdx++;
+  return uploadOne(cur,1).then(function(){done++;
+   msg.textContent="⏳ Uploading video... "+Math.round(done/total*100)+"% ("+done+"/"+total+") — do not close this page.";
+   return worker()})}
+ var workers=[],parallel=Math.min(4,total);
+ for(var i=0;i<parallel;i++)workers.push(worker());
+ return Promise.all(workers).then(function(){return fileId})}
 document.getElementById("publish").onclick=function(){
  if(!isAdmin())return;
  var msg=document.getElementById("pubMsg");
@@ -399,8 +408,11 @@ document.getElementById("publish").onclick=function(){
   document.getElementById("videoFile").scrollIntoView({behavior:"smooth",block:"center"});return}
  if(kind==="apk"&&!url){msg.textContent="⚠️ Paste the APK download link first, then tap Publish.";return}
  if(kind==="video"&&vf){
-  if(vf.size>30*1024*1024){msg.textContent="⚠️ Video is too big ("+Math.round(vf.size/1048576)
-    +" MB). Max 30 MB here — upload bigger videos to YouTube and paste the link.";return}
+  if(vf.size>2*1024*1024*1024){msg.textContent="⚠️ Video is too big ("
+    +(vf.size/1073741824).toFixed(2)+" GB). Max 2 GB here — upload bigger videos to YouTube and paste the link.";return}
+  if(vf.size>100*1024*1024&&!confirm("⚠️ This video is "+Math.round(vf.size/1048576)
+    +" MB.\n\nFree quota warning: this site's free backend has only about 1 GB total storage, and stored video takes about 1.3x its file size. A very big upload may fail part-way or fill the quota for everyone. YouTube link is safer for big videos.\n\nUpload this file anyway?")){
+   msg.textContent="Upload cancelled — paste a YouTube link for this big video, or choose a smaller file.";return}
   msg.textContent="⏳ Uploading video... 0% — do not close this page."}
  var btn=document.getElementById("publish");btn.disabled=true;
  var prep=(kind==="video"&&vf)?uploadVideoFile(vf,msg):Promise.resolve("");
@@ -424,7 +436,7 @@ document.getElementById("publish").onclick=function(){
   msg.textContent="✅ Published — everyone can see it below! Tap the 📧 Notify button to email subscribers.";
   document.getElementById("feed").scrollIntoView({behavior:"smooth"})})
  .catch(function(e){msg.textContent="❌ Publish failed: "+e.message
-   +" — nothing was published. Check internet and try again."})
+   +" — nothing was published. Check internet and try again. For a big video this can also mean the free storage/quota is full — use a YouTube link for big videos."})
  .then(function(){btn.disabled=false})};
 document.addEventListener("click",function(e){
  var lk=e.target.closest("[data-like]");
