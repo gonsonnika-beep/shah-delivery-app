@@ -27,6 +27,7 @@ footer{text-align:center;color:#7d9a7d;padding:24px}
 .social{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;border-top:1px solid #24402a;padding-top:12px}
 .social button{background:#1a2a1c;color:#eef5ee;border:1px solid #2e4a30;border-radius:99px;padding:9px 16px;font-weight:700;cursor:pointer;font-size:15px}
 .social button.liked{background:#9be815;color:#12240a;border-color:#9be815}
+.card.shared{outline:3px solid #9be815;outline-offset:2px}
 .cbox{display:block;margin-top:10px}
 #gate{position:fixed;inset:0;background:rgba(4,10,5,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #gate.open{display:flex}
@@ -113,7 +114,7 @@ body.locked header,body.locked .wrap,body.locked footer{display:none}
 <div id="feed"><p class="muted">Loading...</p></div>
 <div class="ad" data-ad-slot="bottom">📢 Advertisement — Ad ON<br><small>Real ads will run here after AdSense approval</small></div>
 </div>
-<footer>XHubBD © Shah Shakil Ahmed · Connect with Google to view, like and comment</footer>
+<footer>XHubBD © Shah Shakil Ahmed · Connect with Google to view, like, comment and share</footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -238,10 +239,50 @@ function loadRemoteComments(k){
         .then(function(){commentsLoaded[k]=false;loadRemoteComments(k)})
         .catch(function(){})})},
   function(e){console.warn("xhubSocial comments:",e.code||e.message)})}
+/* share: native share sheet where available, copy-link fallback elsewhere.
+   The shared link carries ?item=<key> so the receiver lands on this card
+   after the mandatory Google connect + age step. */
+function shareUrl(k){
+ try{var u=new URL(location.href);u.searchParams.delete("admin");
+  u.searchParams.set("item",k);u.hash="";return u.toString()}
+ catch(e){return location.origin+location.pathname+"?item="+encodeURIComponent(k)}}
+function copyShareLink(url){
+ function legacy(){var ta=document.createElement("textarea");ta.value=url;
+  ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+  ta.focus();ta.select();var ok=false;
+  try{ok=document.execCommand("copy")}catch(e){}
+  ta.remove();return ok?Promise.resolve():Promise.reject(new Error("copy failed"))}
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  return navigator.clipboard.writeText(url).catch(legacy);
+ return legacy()}
+function shareItem(btn){
+ var k=btn.dataset.share,title=btn.dataset.title||"XHubBD";
+ var url=shareUrl(k);
+ var msg=document.querySelector('[data-smsg="'+k+'"]');
+ function say(t){if(msg)msg.textContent=t}
+ function copied(){say("✅ Link copied — paste it anywhere to share this "+(btn.dataset.kind||"item")+".")}
+ function copyFallback(){
+  copyShareLink(url).then(copied).catch(function(){
+   say("📋 Copy this link to share: "+url);
+   try{prompt("Copy this link to share:",url)}catch(e){}})}
+ if(navigator.share){
+  var data={title:title+" — XHubBD",
+   text:"Watch/open \""+title+"\" on XHubBD",url:url};
+  if(!navigator.canShare||navigator.canShare(data)){
+   navigator.share(data).then(function(){say("✅ Shared!")})
+    .catch(function(e){
+     /* user closing the share sheet is not an error — do not then copy */
+     if(e&&e.name==="AbortError"){say("");return}
+     copyFallback()});
+   return}}
+ copyFallback()}
 function socialHtml(p){var k=slugKey(p),cs=commentsFor(p);
  var h='<div class="social"><button data-like="'+esc(k)+'" class="'+(isLiked(p)?"liked":"")+'">'
   +(isLiked(p)?"❤️":"🤍")+' Like · '+likeCount(p)+'</button>'
-  +'<button data-ctoggle="'+esc(k)+'">💬 Comment · '+cs.length+'</button></div>';
+  +'<button data-ctoggle="'+esc(k)+'">💬 Comment · '+cs.length+'</button>'
+  +'<button data-share="'+esc(k)+'" data-title="'+esc(p.title||"XHubBD")
+  +'" data-kind="'+esc(p.kind||"item")+'" type="button">🔗 Share</button></div>'
+  +'<p class="muted" data-smsg="'+esc(k)+'"></p>';
  h+='<div class="cbox open" id="cbox-'+esc(k)+'"><div id="clist-'+esc(k)+'">'
   +(cs.length?cs.map(function(c){return '<div class="comment"><b>'+esc(c.name||"Guest")+'</b> '
     +'<small>'+(c.ts?new Date(c.ts).toLocaleDateString():"")+'</small><div>'+esc(c.text)+'</div></div>'}).join("")
@@ -254,10 +295,10 @@ function socialHtml(p){var k=slugKey(p),cs=commentsFor(p);
 function ageConfirmed(){return lsGet("xhub_age_confirmed","")==="yes"}
 function card(p){
  if(p.adult&&!ageConfirmed()&&!isAdmin()){
-  return '<div class="card"><span class="badge">🔞 18+</span><h3>Age-restricted content</h3>'
+  return '<div class="card" id="item-'+esc(slugKey(p))+'"><span class="badge">🔞 18+</span><h3>Age-restricted content</h3>'
    +'<div class="muted">Connect with Google and confirm you are 18 or older to view this item.</div>'
    +socialHtml(p)+'</div>'}
- var h='<div class="card"><span class="badge">'+(p.kind==="video"?"🎬 VIDEO":p.kind==="apk"?"📱 APK APP":"📝 POST")+'</span>'
+ var h='<div class="card" id="item-'+esc(slugKey(p))+'"><span class="badge">'+(p.kind==="video"?"🎬 VIDEO":p.kind==="apk"?"📱 APK APP":"📝 POST")+'</span>'
   +(p.adult?' <span class="badge">🔞 18+</span>':'');
  if(p.image)h+='<img src="'+esc(p.image)+'" alt="">';
  h+='<h3>'+esc(p.title)+(p.version?' <small class="muted">v'+esc(p.version)+'</small>':'')+'</h3>';
@@ -287,6 +328,13 @@ function card(p){
  return h+'</div>';
 }
 function siteLocked(){return document.body.classList.contains("locked")}
+var sharedItemScrolled=false;
+function scrollToSharedItem(){
+ if(sharedItemScrolled||siteLocked())return;
+ var k=new URLSearchParams(location.search).get("item");if(!k)return;
+ var el=document.getElementById("item-"+k);if(!el)return;
+ sharedItemScrolled=true;el.classList.add("shared");
+ setTimeout(function(){el.scrollIntoView({behavior:"smooth",block:"start"})},150)}
 function render(){
  if(siteLocked()){document.getElementById("feed").innerHTML='<p class="muted">Connect with Google to view XHubBD.</p>';return}
  var q=document.getElementById("q").value.toLowerCase();
@@ -296,6 +344,7 @@ function render(){
  document.getElementById("feed").innerHTML=all.length?all.map(function(p,i){
    return card(p)+((i+1)%3===0&&i<all.length-1?'<div class="ad" data-ad-slot="feed">📢 Advertisement — Ad ON</div>':"")}).join("")
   :'<div class="card muted">Nothing here yet. New posts from the admin will appear here.</div>';
+ scrollToSharedItem();
 }
 document.querySelectorAll(".tabs button[data-tab]").forEach(function(b){b.onclick=function(){
  document.querySelectorAll(".tabs button[data-tab]").forEach(function(x){x.classList.remove("on")});
@@ -439,6 +488,8 @@ document.getElementById("publish").onclick=function(){
    +" — nothing was published. Check internet and try again. For a big video this can also mean the free storage/quota is full — use a YouTube link for big videos."})
  .then(function(){btn.disabled=false})};
 document.addEventListener("click",function(e){
+ var sh=e.target.closest("[data-share]");
+ if(sh){shareItem(sh);return}
  var lk=e.target.closest("[data-like]");
  if(lk){var k=lk.dataset.like,l=lsGet("xhub_likes",{});
   var cur=l[k]||{count:remoteLikes[k]||0,liked:false};
