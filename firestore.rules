@@ -6,10 +6,10 @@ service cloud.firestore {
       return request.auth != null;
     }
     function isAdmin() {
-      return signedIn() && request.auth.token.email in ['arafi3366@gmail.com','gonsonnika@gmail.com'];
+      return signedIn() && request.auth.token.get('email', '') in ['arafi3366@gmail.com','gonsonnika@gmail.com'];
     }
     function isXhubAdmin() {
-      return signedIn() && request.auth.token.email == 'gonsonnika@gmail.com';
+      return signedIn() && request.auth.token.get('email', '') == 'gonsonnika@gmail.com';
     }
     function onlyChanged(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
@@ -226,8 +226,8 @@ service cloud.firestore {
         && request.resource.data.uid == uid
         && request.resource.data.ts is int;
       allow update: if false;
-      allow delete: if isXhubAdmin()
-        || (signedIn() && request.auth.uid == uid);
+      allow delete: if (signedIn() && request.auth.uid == uid)
+        || isXhubAdmin();
     }
 
     // XHubBD Chat profiles: signed-in users see the people list
@@ -291,7 +291,8 @@ service cloud.firestore {
         allow create: if signedIn()
           && request.resource.data.senderUid == request.auth.uid
           && request.auth.uid in parentParticipants()
-          && get(/databases/$(database)/documents/xhubUsers/$(request.auth.uid)).data.get('banned', false) != true
+          && (!exists(/databases/$(database)/documents/xhubUsers/$(request.auth.uid))
+              || get(/databases/$(database)/documents/xhubUsers/$(request.auth.uid)).data.get('banned', false) != true)
           && request.resource.data.keys().hasOnly(['senderUid','senderName','text','ts'])
           && request.resource.data.senderName is string
           && request.resource.data.senderName.size() <= 60

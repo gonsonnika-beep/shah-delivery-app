@@ -168,7 +168,8 @@ body.adult-warning-open{overflow:hidden}
    bypasses the warning (admin login is inside that page). */
 (function(){try{
  if(new URLSearchParams(location.search).has("admin")){
-   document.getElementById("adultWarning").classList.remove("open");
+   window.__xhubAgeConfirmed=true;
+  document.getElementById("adultWarning").classList.remove("open");
    document.body.classList.remove("adult-warning-open");return}
  document.getElementById("adultWarning").classList.add("open");
  document.body.classList.add("adult-warning-open");
@@ -341,16 +342,28 @@ function isAdminPage(){return new URLSearchParams(location.search).has("admin")}
 /* Guest identity for Follow/Chat only: anonymous Firebase sign-in, so
    visitors never need Google/Gmail. Watching/downloading/like/comment
    work even if this fails. Never runs on the ?admin page. */
-var guestAuthPromise=null;
-function ensureGuestAuth(){
+var guestAuthPromise=null,lastGuestError="";
+function ensureGuestAuth(force){
+ if(auth.currentUser){user=auth.currentUser;return Promise.resolve(user)}
  if(user)return Promise.resolve(user);
  if(isAdminPage())return Promise.resolve(null);
- try{if(JSON.parse(localStorage.getItem("xhub_age_confirmed")||'""')!=="yes")
-   return Promise.resolve(null)}catch(e){return Promise.resolve(null)}
- if(!guestAuthPromise)guestAuthPromise=authPersistenceReady.then(function(){
-   return auth.signInAnonymously()}).then(function(res){return res.user})
-  .catch(function(e){guestAuthPromise=null;
-   console.warn("guest sign-in:",e.code||e.message);return null});
+ /* Auto guest sign-in only after the 18+ Enter. An explicit Follow/Chat
+    tap (force) can only happen after Enter closed the warning, so it
+    must not depend on localStorage, which in-app browsers may block. */
+ var ageOk=force||window.__xhubAgeConfirmed;
+ if(!ageOk){try{ageOk=JSON.parse(localStorage.getItem("xhub_age_confirmed")||'""')==="yes"}catch(e){ageOk=false}}
+ if(!ageOk)return Promise.resolve(null);
+ if(!guestAuthPromise)guestAuthPromise=authPersistenceReady
+  .then(function(){return auth.signInAnonymously()})
+  .catch(function(e1){
+   /* LOCAL persistence (IndexedDB) can fail in some phone browsers:
+      retry once with no persistence so Follow/Chat still work. */
+   console.warn("guest sign-in retry:",e1.code||e1.message);
+   return auth.setPersistence(firebase.auth.Auth.Persistence.NONE)
+    .then(function(){return auth.signInAnonymously()})})
+  .then(function(res){user=res.user;lastGuestError="";return res.user})
+  .catch(function(e){guestAuthPromise=null;lastGuestError=e.code||e.message||"unknown";
+   console.warn("guest sign-in:",lastGuestError);return null});
  return guestAuthPromise}
 function ytId(u){u=String(u||"");
  var m=u.match(/(?:youtube\.com\/(?:shorts\/|live\/|embed\/|v\/)|youtu\.be\/)([\w-]{6,})/);if(m)return m[1];
@@ -675,24 +688,27 @@ db.collection("xhubFollowers").onSnapshot(function(snap){
  snap.docs.forEach(function(d){followerIds[d.id]=1});
  followersLoaded=true;renderFollowers();
 },function(e){console.warn("xhubFollowers:",e.code||e.message);renderFollowers()});
-document.getElementById("followBtn").onclick=function(){
- var u=auth.currentUser;
- if(!u){
-  if(followBusy)return;followBusy=true;renderFollowers();
-  ensureGuestAuth().then(function(gu){followBusy=false;renderFollowers();
-   if(gu)document.getElementById("followBtn").click();
-   else alert("Follow could not be saved yet. Please try again in a little while.")});
-  return}
- if(followBusy)return;
+function toggleFollow(u){
+ if(followBusy||!u)return;
  followBusy=true;renderFollowers();
  var ref=db.collection("xhubFollowers").doc(u.uid);
  var following=!!followerIds[u.uid];
  var op=following?ref.delete()
   :ref.set({uid:u.uid,ts:Date.now()});
- op.then(function(){followBusy=false;renderFollowers()})
+ op.then(function(){
+  if(following)delete followerIds[u.uid];else followerIds[u.uid]=1;
+  followBusy=false;renderFollowers()})
  .catch(function(e){followBusy=false;renderFollowers();
   console.warn("follow toggle:",e.code||e.message);
-  alert("Follow could not be saved yet. Please try again in a little while.")})};
+  alert("Follow could not be saved ("+(e.code||e.message)+"). Please try again.")})}
+document.getElementById("followBtn").onclick=function(){
+ var u=auth.currentUser||user;
+ if(u){toggleFollow(u);return}
+ if(followBusy)return;followBusy=true;renderFollowers();
+ ensureGuestAuth(true).then(function(gu){followBusy=false;renderFollowers();
+  if(gu)toggleFollow(gu);
+  else alert("Follow could not start ("+(lastGuestError||"guest sign-in failed")+
+   "). Check internet and try again.")})};
 /* Real video views: +1 once per device, on first actual play tap.
    No fake/seeded counts — a video nobody played shows 0. Stored live
    in xhubSocial/{key}.views (rules allow views +1 only). If the write
@@ -978,10 +994,11 @@ function render(){
  scrollToSharedItem();
 }
 document.querySelectorAll(".tabs button[data-tab]").forEach(function(b){b.onclick=function(){
- if(b.dataset.tab==="chat"&&!user){
-   ensureGuestAuth().then(function(gu){
-     if(gu)b.click();
-     else alert("Chat could not start yet. Please try again in a little while.")});
+ if(b.dataset.tab==="chat"&&!user&&!auth.currentUser){
+   ensureGuestAuth(true).then(function(gu){
+     if(gu){user=gu;chatOnAuth(gu);b.click()}
+     else alert("Chat could not start ("+(lastGuestError||"guest sign-in failed")+
+      "). Check internet and try again.")});
    return}
  document.querySelectorAll(".tabs button[data-tab]").forEach(function(x){x.classList.remove("on")});
  b.classList.add("on");tab=b.dataset.tab;render();
@@ -1863,26 +1880,34 @@ document.getElementById("subCopy").onclick=function(){
    message/chat and ban/unban users. Rules: see firestore.rules
    (xhubUsers/xhubChats must be published in Firebase Console). */
 var chatUsers=[],chatChats=[],chatAllChats=[],chatOpenId="",chatOpenWith=null,
- chatUnsubs=[],chatMsgUnsub=null,chatPresenceTimer=null,chatMyBanned=false;
+ chatUnsubs=[],chatMsgUnsub=null,chatPresenceTimer=null,chatMyBanned=false,chatAuthUid="";
 function chatName(u){return (u&&(u.displayName||(u.email||"").split("@")[0]))||("Guest-"+String((u&&u.uid)||"").slice(0,4))}
 function chatIdFor(a,b){return [a,b].sort().join("_")}
 function chatTime(ts){if(!ts)return"";var d=new Date(ts);
  return d.toLocaleDateString([],{day:"numeric",month:"short"})+" "+
   d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
+function chatEnsureProfile(u){
+ if(!u)return Promise.resolve(false);
+ var prof={name:chatName(u).slice(0,60),photo:(u.photoURL||"").slice(0,500),
+  lastSeen:Date.now(),isAdminUser:isAdmin()};
+ return db.collection("xhubUsers").doc(u.uid).set(prof,{merge:true})
+  .then(function(){return true})
+  .catch(function(e){console.warn("chat profile:",e.code||e.message);
+   var h=document.getElementById("chatHint");
+   if(h)h.textContent="⚠️ Chat profile could not save ("+(e.code||e.message)+
+    "). You can still open Chat; tap Chat again to retry.";
+   return false})}
 function chatOnAuth(u){
+ if(u&&chatAuthUid===u.uid&&chatUnsubs.length){chatRenderUsers();return}
+ chatAuthUid=u?u.uid:"";
  chatUnsubs.forEach(function(f){try{f()}catch(e){}});chatUnsubs=[];
  if(chatMsgUnsub){try{chatMsgUnsub()}catch(e){}chatMsgUnsub=null}
  if(chatPresenceTimer){clearInterval(chatPresenceTimer);chatPresenceTimer=null}
  chatUsers=[];chatChats=[];chatAllChats=[];chatOpenId="";chatOpenWith=null;
  var badge=document.getElementById("chatBadge");if(badge)badge.textContent="";
  if(!u)return;
- var prof={name:chatName(u).slice(0,60),photo:(u.photoURL||"").slice(0,500),
-  lastSeen:Date.now(),isAdminUser:isAdmin()};
- db.collection("xhubUsers").doc(u.uid).set(prof,{merge:true})
-  .catch(function(e){console.warn("chat profile:",e.code||e.message)});
- chatPresenceTimer=setInterval(function(){if(user)
-  db.collection("xhubUsers").doc(user.uid)
-   .set({lastSeen:Date.now()},{merge:true}).catch(function(){})},120000);
+ chatEnsureProfile(u);
+ chatPresenceTimer=setInterval(function(){if(user)chatEnsureProfile(user)},120000);
  chatUnsubs.push(db.collection("xhubUsers").orderBy("lastSeen","desc").limit(200)
   .onSnapshot(function(snap){
    chatUsers=snap.docs.map(function(d){var x=d.data();x.uid=d.id;return x});
@@ -1918,16 +1943,18 @@ function chatBadgeUpdate(){
  if(b)b.innerHTML=n?' <span class="unread">'+n+'</span>':""}
 function chatFor(uid){if(!user)return null;var id=chatIdFor(user.uid,uid);
  return chatChats.filter(function(c){return c.id===id})[0]||null}
-function chatRefresh(){chatRenderUsers();chatRenderAdminAll();chatBadgeUpdate()}
+function chatRefresh(){if(user)chatEnsureProfile(user);chatRenderUsers();chatRenderAdminAll();chatBadgeUpdate()}
 function chatRenderUsers(){
  var el=document.getElementById("chatUsers");if(!el||!user)return;
  var q=(document.getElementById("chatSearch").value||"").toLowerCase();
  var list=chatUsers.filter(function(x){return x.uid!==user.uid&&
    (isAdmin()||!x.banned)&&(!q||(x.name||"").toLowerCase().indexOf(q)>=0)});
- if(!list.length){el.innerHTML='<p class="muted">No other users yet. '+
+ var meLine='<p class="muted">✅ You are in Chat as <b>'+esc(chatName(user))+
+  '</b> (guest, no sign-in). Tap a person below to message them.</p>';
+ if(!list.length){el.innerHTML=meLine+'<p class="muted">No other users yet. '+
   'People appear here after they visit XHubBD (guest chat, no sign-in). '+
   'Share the website link with your friends!</p>';return}
- el.innerHTML=list.map(function(x){
+ el.innerHTML=meLine+list.map(function(x){
   var c=chatFor(x.uid),online=(Date.now()-(x.lastSeen||0))<180000;
   var unread=c&&c.lastSender&&c.lastSender!==user.uid&&
    (c.lastTs||0)>(((c.readAt||{})[user.uid])||0);
