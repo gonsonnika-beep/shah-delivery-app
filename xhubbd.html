@@ -1879,7 +1879,7 @@ document.getElementById("subCopy").onclick=function(){
    Admin (gonsonnika@gmail.com) sees all chats, can delete any
    message/chat and ban/unban users. Rules: see firestore.rules
    (xhubUsers/xhubChats must be published in Firebase Console). */
-var chatUsers=[],chatChats=[],chatAllChats=[],chatOpenId="",chatOpenWith=null,
+var chatUsers=[],chatChats=[],chatAllChats=[],chatOpenId="",chatOpenWith=null,chatReadyId="",
  chatUnsubs=[],chatMsgUnsub=null,chatPresenceTimer=null,chatMyBanned=false,chatAuthUid="";
 function chatName(u){return (u&&(u.displayName||(u.email||"").split("@")[0]))||("Guest-"+String((u&&u.uid)||"").slice(0,4))}
 function chatIdFor(a,b){return [a,b].sort().join("_")}
@@ -1986,19 +1986,29 @@ function chatOpen(uid){
  if(!other)return;chatOpenWith=other;chatOpenId=chatIdFor(user.uid,uid);
  chatShowConv();
  var ref=db.collection("xhubChats").doc(chatOpenId);
- ref.get().then(function(d){
-  if(!d.exists){var names={};names[user.uid]=chatName(user);
-   names[uid]=other.name||"User";
-   return ref.set({participants:[user.uid,uid].sort(),names:names,
-    lastText:"",lastTs:Date.now(),lastSender:"",readAt:{}})}
- }).then(function(){chatMarkRead()})
- .catch(function(e){chatSay("⚠️ "+(e.code||e.message))});
- chatListenMsgs()}
+ var names={};names[user.uid]=chatName(user);names[uid]=other.name||"User";
+ var createChat=function(){
+  return ref.set({participants:[user.uid,uid].sort(),names:names,
+   lastText:"",lastTs:Date.now(),lastSender:"",readAt:{}})};
+ /* Create the chat doc FIRST, then listen to messages: listening
+    under a not-yet-created parent (or get()-ing a missing chat under
+    older rules) dies permission-denied and the listener never
+    recovers, so a brand-new chat could not be created or read. */
+ ref.get().then(function(d){if(!d.exists)return createChat()})
+ .catch(function(e){
+  /* Older published rules deny get() on a missing chat doc; if this
+     chat is not already in our list, create it directly instead. */
+  if(e&&e.code==="permission-denied"&&!chatFor(uid))return createChat();
+  throw e})
+ .then(function(){chatReadyId=chatOpenId;chatListenMsgs();chatMarkRead()})
+ .catch(function(e){chatListenMsgs();
+  chatSay("⚠️ "+(e.code||e.message))})}
 function chatOpenExisting(c){
  if(!user||!c)return;chatOpenId=c.id;
  var otherUid=(c.participants||[]).filter(function(x){return x!==user.uid})[0];
  chatOpenWith=chatUsers.filter(function(x){return x.uid===otherUid})[0]||
   {uid:otherUid||"",name:(c.names||{})[otherUid]||"Chat"};
+ chatReadyId=chatOpenId;
  chatShowConv();chatListenMsgs();chatMarkRead()}
 function chatShowConv(){
  document.getElementById("chatConv").style.display="block";
@@ -2042,6 +2052,7 @@ function chatSay(t){var el=document.getElementById("chatMsg");
  if(el)el.textContent=t||""}
 function chatSend(){
  if(!user||!chatOpenId||chatMyBanned)return;
+ if(chatReadyId!==chatOpenId){chatSay("⏳ Chat is opening, tap Send again in a second.");return}
  var inp=document.getElementById("chatInput"),text=inp.value.trim();
  if(!text)return;inp.value="";chatSay("");
  var ts=Date.now(),chatRef=db.collection("xhubChats").doc(chatOpenId);
