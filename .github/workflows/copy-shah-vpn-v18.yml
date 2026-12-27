@@ -1,0 +1,22 @@
+name: Copy shah vpn v18
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/copy-shah-vpn-v18.yml']
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace both VPN APKs with v18
+        run: |
+          cp ciphra-vpn-v18.apk ciphra-vpn.apk
+          cp ciphra-vpn-v18.apk shah-vpn.apk
+          rm -f ciphra-vpn-v17.apk ciphra-vpn-v18.apk .github/workflows/copy-shah-vpn-v18.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Replace both VPN APKs with v18"
+          git push
