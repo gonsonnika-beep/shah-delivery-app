@@ -1,4 +1,4 @@
-name: Copy shah VPN v14
+name: Copy hardened v14
 on:
   push:
     paths:
@@ -10,11 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Copy APK
+      - name: Copy hardened APK to both names
         run: |
-          cp ciphra-vpn.apk shah-vpn.apk
+          cp ciphra-vpn-v14-hardened.apk ciphra-vpn.apk
+          cp ciphra-vpn-v14-hardened.apk shah-vpn.apk
+          rm ciphra-vpn-v14-hardened.apk
+          rm .github/workflows/copy-shah-vpn-v14.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add shah-vpn.apk
-          git commit -m "Replace shah-vpn.apk with v14"
+          git add -A
+          git commit -m "Replace both VPN APKs with hardened v14"
           git push
