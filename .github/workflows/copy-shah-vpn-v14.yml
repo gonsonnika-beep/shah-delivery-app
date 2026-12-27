@@ -1,0 +1,20 @@
+name: Copy shah VPN v14
+on:
+  push:
+    paths:
+      - '.github/workflows/copy-shah-vpn-v14.yml'
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy APK
+        run: |
+          cp ciphra-vpn.apk shah-vpn.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shah-vpn.apk
+          git commit -m "Replace shah-vpn.apk with v14"
+          git push
