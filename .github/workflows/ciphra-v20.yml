@@ -1,0 +1,25 @@
+name: Ciphra v20 replace
+on:
+  push:
+    branches: [main]
+    paths: ['ciphra-vpn-v20.apk']
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          test "$(stat -c%s ciphra-vpn-v20.apk)" = "22832805"
+          cp ciphra-vpn-v20.apk ciphra-vpn.apk
+          cp ciphra-vpn-v20.apk shah-vpn.apk
+          rm ciphra-vpn-v20.apk .github/workflows/ciphra-v20.yml
+          test "$(stat -c%s ciphra-vpn.apk)" = "22832805"
+          test "$(stat -c%s shah-vpn.apk)" = "22832805"
+          cmp ciphra-vpn.apk shah-vpn.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ciphra-vpn.apk shah-vpn.apk ciphra-vpn-v20.apk .github/workflows/ciphra-v20.yml
+          git commit -m "Ciphra VPN v20 auto-ovpn OpenVPN countries"
+          git push
