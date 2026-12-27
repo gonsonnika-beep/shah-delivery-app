@@ -1,0 +1,22 @@
+name: Replace VPN APKs v19
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace both APKs and clean up
+        run: |
+          set -eu
+          test "$(stat -c%s ciphra-vpn-v19.apk)" = "10589717"
+          cp ciphra-vpn-v19.apk ciphra-vpn.apk
+          cp ciphra-vpn-v19.apk shah-vpn.apk
+          rm ciphra-vpn-v19.apk .github/workflows/replace-vpn-v19.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ciphra-vpn.apk shah-vpn.apk ciphra-vpn-v19.apk .github/workflows/replace-vpn-v19.yml
+          git commit -m "Ciphra VPN v19 config-nai connect fix"
+          git push
